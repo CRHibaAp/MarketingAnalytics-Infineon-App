@@ -1,0 +1,36 @@
+export const formatValue = (value, type = 'number', decimals = 2) => {
+    if (value === null || value === undefined || value === '' || value === '--') {
+        return 'N/A';
+    }
+
+    const numValue = parseFloat(value);
+
+    if (isNaN(numValue) || numValue === 0) {
+        return 'N/A';
+    }
+
+    switch (type) {
+        case 'currency':
+            return `€${numValue.toFixed(decimals)}`;
+        case 'percent':
+            return `${numValue.toFixed(decimals)}%`;
+        case 'integer':
+            return parseInt(numValue).toLocaleString();
+        case 'number':
+        default:
+            return numValue.toFixed(decimals);
+    }
+};
+
+export const formatBoolean = (value) => {
+    if (value === true || value === 'true' || value === 1 || value === '1') return 'True';
+    if (value === false || value === 'false' || value === 0 || value === '0') return 'False';
+    if (value === null || value === undefined || value === '') return 'N/A';
+
+    const numValue = parseFloat(value);
+    if (!isNaN(numValue)) {
+        return numValue > 0 ? 'True' : 'False';
+    }
+
+    return 'N/A';
+};

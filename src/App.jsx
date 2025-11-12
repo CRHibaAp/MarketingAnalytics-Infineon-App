@@ -1,15 +1,23 @@
 import { useState, useEffect } from 'react';
-import { BarChart3, TrendingUp, MapPin, Target, Euro, MousePointerClick, Hash } from 'lucide-react';
+import { BarChart3, TrendingUp, MapPin, Target, Euro, MousePointerClick, Hash, Moon, Sun, Bot } from 'lucide-react';
 import Dashboard from './components/Dashboard';
 import CampaignView from './components/CampaignView';
 import LocationView from './components/LocationView';
 import AdView from './components/AdView';
 import KeywordView from './components/KeywordView';
+import Chatbot from './components/Chatbot';
+import ChatbotView from './components/ChatbotView';
 import { supabase } from './lib/supabase';
 import './App.css';
 
 function App() {
     const [activeView, setActiveView] = useState('dashboard');
+    const [selectedFilter, setSelectedFilter] = useState(null);
+    const [darkMode, setDarkMode] = useState(() => {
+        const saved = localStorage.getItem('darkMode');
+        return saved !== null ? JSON.parse(saved) : false;
+    });
+    const [sidebarVisible, setSidebarVisible] = useState(true);
     const [stats, setStats] = useState({
         totalCampaigns: 0,
         totalCost: 0,
@@ -22,7 +30,27 @@ function App() {
 
     useEffect(() => {
         loadStats();
+
+        // Auto-refresh every 30 seconds
+        const refreshInterval = setInterval(() => {
+            loadStats();
+        }, 30000);
+
+        return () => clearInterval(refreshInterval);
     }, []);
+
+    useEffect(() => {
+        document.documentElement.setAttribute('data-theme', darkMode ? 'dark' : 'light');
+        localStorage.setItem('darkMode', JSON.stringify(darkMode));
+    }, [darkMode]);
+
+    const toggleTheme = () => {
+        setDarkMode(!darkMode);
+    };
+
+    const toggleSidebar = () => {
+        setSidebarVisible(!sidebarVisible);
+    };
 
     const loadStats = async () => {
         try {
@@ -32,20 +60,51 @@ function App() {
                 supabase.from('ads').select('*')
             ]);
 
-            const campaigns = campaignsRes.data || [];
-            const locations = locationsRes.data || [];
-            const ads = adsRes.data || [];
+            const campaignsData = campaignsRes.data || [];
+            const locationsData = locationsRes.data || [];
+            const adsData = adsRes.data || [];
 
-            const totalCost = locations.reduce((sum, loc) => sum + (parseFloat(loc.cost) || 0), 0);
-            const totalClicks = locations.reduce((sum, loc) => sum + (parseInt(loc.clicks) || 0), 0);
-            const totalConversions = locations.reduce((sum, loc) => sum + (parseFloat(loc.conversions) || 0), 0);
-            const totalRevenue = ads.reduce((sum, ad) => sum + (parseFloat(ad.revenue) || 0), 0);
-            const avgCTR = locations.length > 0
-                ? locations.reduce((sum, loc) => sum + (parseFloat(loc.ctr) || 0), 0) / locations.length
-                : 0;
+            const campaignMap = {};
+            campaignsData.forEach(camp => {
+                if (!camp.campaign || camp.campaign.trim() === '') return;
+                if (!campaignMap[camp.campaign]) {
+                    campaignMap[camp.campaign] = {
+                        cost: 0,
+                        clicks: 0,
+                        conversions: 0,
+                        ctr: 0,
+                        count: 0
+                    };
+                }
+                campaignMap[camp.campaign].cost += parseFloat(camp.cost) || 0;
+                campaignMap[camp.campaign].clicks += parseInt(camp.clicks) || 0;
+                campaignMap[camp.campaign].conversions += parseFloat(camp.conversions) || 0;
+                campaignMap[camp.campaign].ctr += parseFloat(camp.ctr) || 0;
+                campaignMap[camp.campaign].count += 1;
+            });
+
+            const uniqueCampaigns = Object.values(campaignMap);
+            const totalCost = uniqueCampaigns.reduce((sum, c) => sum + c.cost, 0);
+            const totalClicks = uniqueCampaigns.reduce((sum, c) => sum + c.clicks, 0);
+            const totalConversions = uniqueCampaigns.reduce((sum, c) => sum + c.conversions, 0);
+
+            const totalCTRSum = uniqueCampaigns.reduce((sum, c) => sum + c.ctr, 0);
+            const avgCTR = uniqueCampaigns.length > 0 ? totalCTRSum / uniqueCampaigns.length : 0;
+
+            const adMap = {};
+            adsData.forEach(ad => {
+                const adName = ad.ad_name || '--';
+                if (!adName || adName.trim() === '' || adName === '--') return;
+                if (!adMap[adName]) {
+                    adMap[adName] = { revenue: 0 };
+                }
+                adMap[adName].revenue += parseFloat(ad.revenue) || 0;
+            });
+
+            const totalRevenue = Object.values(adMap).reduce((sum, ad) => sum + ad.revenue, 0);
 
             setStats({
-                totalCampaigns: campaigns.length,
+                totalCampaigns: uniqueCampaigns.length,
                 totalCost: totalCost.toFixed(2),
                 totalClicks,
                 totalConversions: totalConversions.toFixed(2),
@@ -64,16 +123,16 @@ function App() {
         { id: 'campaigns', label: 'Campaigns', icon: Target },
         { id: 'locations', label: 'Locations', icon: MapPin },
         { id: 'keywords', label: 'Keywords', icon: Hash },
-        { id: 'ads', label: 'Ads', icon: TrendingUp }
+        { id: 'ads', label: 'Ads', icon: TrendingUp },
+        { id: 'chatbot', label: 'Lexora AI', icon: Bot }
     ];
 
     return (
         <div className="app">
-            <aside className="sidebar">
+            <aside className={`sidebar ${sidebarVisible ? 'visible' : 'hidden'}`}>
                 <div className="sidebar-header">
-                    <div className="logo">
-                        <BarChart3 size={32} strokeWidth={2.5} />
-                        <h1>Infineon Analytics</h1>
+                    <div className="logo" onClick={toggleSidebar}>
+                        <h1>Lexora</h1>
                     </div>
                 </div>
 
@@ -94,20 +153,19 @@ function App() {
                 </nav>
 
                 <div className="sidebar-footer">
-                    <div className="stats-mini">
-                        <div className="stat-item">
-                            <Euro size={16} />
-                            <span>€{stats.totalCost}</span>
-                        </div>
-                        <div className="stat-item">
-                            <MousePointerClick size={16} />
-                            <span>{stats.totalClicks.toLocaleString()}</span>
-                        </div>
-                    </div>
+                    <button className="theme-toggle" onClick={toggleTheme} title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}>
+                        {darkMode ? <Sun size={20} /> : <Moon size={20} />}
+                    </button>
                 </div>
             </aside>
 
-            <main className="main-content">
+            {!sidebarVisible && (
+                <button className="floating-toggle" onClick={toggleSidebar} title="Show sidebar">
+                    <BarChart3 size={24} />
+                </button>
+            )}
+
+            <main className={`main-content ${sidebarVisible ? '' : 'full-width'}`}>
                 <div className="content-wrapper">
                     {loading ? (
                         <div className="loading-container">
@@ -116,15 +174,21 @@ function App() {
                         </div>
                     ) : (
                         <>
-                            {activeView === 'dashboard' && <Dashboard stats={stats} />}
-                            {activeView === 'campaigns' && <CampaignView />}
-                            {activeView === 'locations' && <LocationView />}
-                            {activeView === 'keywords' && <KeywordView />}
-                            {activeView === 'ads' && <AdView />}
+                            {activeView === 'dashboard' && <Dashboard stats={stats} onNavigate={(view, filter) => {
+                                setActiveView(view);
+                                setSelectedFilter(filter);
+                            }} />}
+                            {activeView === 'campaigns' && <CampaignView selectedFilter={selectedFilter} onClearFilter={() => setSelectedFilter(null)} />}
+                            {activeView === 'locations' && <LocationView selectedFilter={selectedFilter} onClearFilter={() => setSelectedFilter(null)} />}
+                            {activeView === 'keywords' && <KeywordView selectedFilter={selectedFilter} onClearFilter={() => setSelectedFilter(null)} />}
+                            {activeView === 'ads' && <AdView selectedFilter={selectedFilter} onClearFilter={() => setSelectedFilter(null)} />}
+                            {activeView === 'chatbot' && <ChatbotView />}
                         </>
                     )}
                 </div>
             </main>
+
+            <Chatbot />
         </div>
     );
 }

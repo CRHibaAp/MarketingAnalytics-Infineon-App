@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
 import { Search, Filter, Download, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { formatValue, formatBoolean } from '../utils/formatters';
 import './TableView.css';
 
-function CampaignView() {
+function CampaignView({ selectedFilter, onClearFilter }) {
     const [campaigns, setCampaigns] = useState([]);
     const [filteredCampaigns, setFilteredCampaigns] = useState([]);
     const [searchTerm, setSearchTerm] = useState('');
@@ -14,7 +15,20 @@ function CampaignView() {
 
     useEffect(() => {
         loadCampaigns();
+
+        // Auto-refresh every 30 seconds
+        const refreshInterval = setInterval(() => {
+            loadCampaigns();
+        }, 30000);
+
+        return () => clearInterval(refreshInterval);
     }, []);
+
+    useEffect(() => {
+        if (selectedFilter && selectedFilter.type === 'campaign') {
+            setSearchTerm(selectedFilter.value);
+        }
+    }, [selectedFilter]);
 
     useEffect(() => {
         filterCampaigns();
@@ -26,7 +40,7 @@ function CampaignView() {
                 .from('campaigns')
                 .select('*')
                 .order('cost', { ascending: false })
-                .limit(5000);
+                .limit(20);
 
             const sheetTypeSet = new Set();
 
@@ -37,16 +51,26 @@ function CampaignView() {
             });
 
             const campaignArray = data?.map(c => ({
+                campaign_id: c.campaign_id || null,
                 name: c.campaign,
-                cost: parseFloat(c.cost) || 0,
                 clicks: parseInt(c.clicks) || 0,
-                conversions: parseFloat(c.conversions) || 0,
-                interactions: parseInt(c.interactions) || 0,
-                engagements: parseInt(c.engagements) || 0,
-                ctr: parseFloat(c.ctr) || 0,
+                cost: parseFloat(c.cost) || 0,
                 avgCost: parseFloat(c.avgcost) || 0,
+                convValue: parseFloat(c.convvalue) || 0,
+                interactions: parseInt(c.interactions) || 0,
+                interactionRate: parseFloat(c.interactionrate) || 0,
+                engagements: parseInt(c.engagements) || 0,
+                engagementRate: parseFloat(c.engagementrate) || 0,
+                ctr: parseFloat(c.ctr) || 0,
+                conversions: parseFloat(c.conversions) || 0,
+                revenue: parseFloat(c.revenue) || 0,
+                avgCpc: parseFloat(c.avgcpc) || 0,
+                globalAverage: c.global_average ? parseFloat(c.global_average) : null,
+                globalAvgCost: c.global_avg_cost !== null && c.global_avg_cost !== undefined ? c.global_avg_cost : null,
+                globalAvgEngagement: c.global_avg_engagement !== null && c.global_avg_engagement !== undefined ? c.global_avg_engagement : null,
                 sheet_types: c.sheet_types || [],
-                max_expenseindex: parseFloat(c.max_expenseindex) || 0
+                maxExpenseIndex: c.max_expenseindex ? parseFloat(c.max_expenseindex) : null,
+                minExpenseIndex: c.min_expenseindex ? parseFloat(c.min_expenseindex) : null
             })) || [];
 
             setCampaigns(campaignArray);
@@ -98,6 +122,9 @@ function CampaignView() {
     const clearFilters = () => {
         setSelectedSheetType('All');
         setSearchTerm('');
+        if (onClearFilter) {
+            onClearFilter();
+        }
     };
 
     if (loading) {
@@ -115,6 +142,14 @@ function CampaignView() {
                 <div>
                     <h2>Campaign Performance</h2>
                     <p>Analyze performance across all campaigns</p>
+                    {selectedFilter && selectedFilter.type === 'campaign' && (
+                        <div className="filter-badge">
+                            Filtered by: <strong>{selectedFilter.value}</strong>
+                            <button onClick={clearFilters} className="clear-badge">
+                                <X size={14} />
+                            </button>
+                        </div>
+                    )}
                 </div>
             </div>
 
@@ -161,32 +196,53 @@ function CampaignView() {
 
             <div className="data-table-card">
                 <div className="table-stats">
-                    <span className="table-count">{filteredCampaigns.length} campaigns</span>
                     <span className="table-total">Total Spend: €{campaigns.reduce((sum, c) => sum + c.cost, 0).toFixed(2)}</span>
                 </div>
                 <div className="table-container">
                     <table className="data-table">
                         <thead>
                             <tr>
-                                <th>Campaign Name</th>
-                                <th>Sheet Type</th>
-                                <th>Cost</th>
+                                <th>Campaign</th>
                                 <th>Clicks</th>
+                                <th>Cost</th>
+                                <th>Avg Cost</th>
+                                <th>Conv Value</th>
+                                <th>Interactions</th>
+                                <th>Interaction Rate</th>
+                                <th>Engagements</th>
+                                <th>Engagement Rate</th>
                                 <th>CTR</th>
                                 <th>Conversions</th>
-                                <th>Engagements</th>
+                                <th>Revenue</th>
+                                <th>Avg CPC</th>
+                                <th>Global Average</th>
+                                <th>Global Avg Cost</th>
+                                <th>Global Avg Engagement</th>
+                                <th>Min ExpenseIndex</th>
+                                <th>Max ExpenseIndex</th>
                             </tr>
                         </thead>
                         <tbody>
                             {filteredCampaigns.map((campaign, index) => (
                                 <tr key={index}>
                                     <td className="campaign-cell">{campaign.name}</td>
-                                    <td><span className="badge-sheet">{campaign.sheet_type}</span></td>
-                                    <td className="highlight-cell">€{campaign.cost.toFixed(2)}</td>
-                                    <td>{campaign.clicks.toLocaleString()}</td>
-                                    <td>{campaign.ctr.toFixed(2)}%</td>
-                                    <td>{campaign.conversions.toFixed(1)}</td>
-                                    <td className="revenue-cell">{campaign.engagements.toLocaleString()}</td>
+                                    <td>{formatValue(campaign.clicks, 'integer')}</td>
+                                    <td className="highlight-cell">{formatValue(campaign.cost, 'currency')}</td>
+                                    <td>{formatValue(campaign.avgCost, 'currency')}</td>
+                                    <td>{formatValue(campaign.convValue, 'currency')}</td>
+                                    <td>{formatValue(campaign.interactions, 'integer')}</td>
+                                    <td>{formatValue(campaign.interactionRate, 'percent')}</td>
+                                    <td>{formatValue(campaign.engagements, 'integer')}</td>
+                                    <td>{formatValue(campaign.engagementRate, 'percent')}</td>
+                                    <td>{formatValue(campaign.ctr, 'percent')}</td>
+                                    <td>{formatValue(campaign.conversions, 'number', 1)}</td>
+                                    <td className="revenue-cell">{formatValue(campaign.revenue, 'currency')}</td>
+                                    <td>{formatValue(campaign.avgCpc, 'currency')}</td>
+                                    <td>{formatValue(campaign.globalAverage, 'number')}</td>
+                                    <td>{formatBoolean(campaign.globalAvgCost)}</td>
+                                    <td>{formatBoolean(campaign.globalAvgEngagement)}</td>
+                                    <td>{formatValue(campaign.minExpenseIndex, 'number')}</td>
+                                    <td>{formatValue(campaign.maxExpenseIndex, 'number')}</td>
                                 </tr>
                             ))}
                         </tbody>

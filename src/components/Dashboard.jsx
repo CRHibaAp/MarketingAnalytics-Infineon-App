@@ -1,16 +1,35 @@
 import { useState, useEffect } from 'react';
-import { TrendingUp, DollarSign, MousePointerClick, Target, Award, BarChart2 } from 'lucide-react';
+import { TrendingUp, TrendingDown, DollarSign, MousePointerClick, Target, MapPin, Hash } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell } from 'recharts';
 import { supabase } from '../lib/supabase';
+import AnalysisCategories from './AnalysisCategories';
 import './Dashboard.css';
 
-function Dashboard({ stats }) {
+function Dashboard({ stats, onNavigate }) {
     const [topCampaigns, setTopCampaigns] = useState([]);
     const [topLocations, setTopLocations] = useState([]);
-    const [performanceData, setPerformanceData] = useState([]);
+    const [topKeywords, setTopKeywords] = useState([]);
+    const [topAds, setTopAds] = useState([]);
+    const [trends, setTrends] = useState({
+        costTrend: 0,
+        clicksTrend: 0,
+        conversionsTrend: 0,
+        ctrTrend: 0,
+        costTrendData: [],
+        clicksTrendData: [],
+        conversionsTrendData: [],
+        ctrTrendData: []
+    });
 
     useEffect(() => {
         loadDashboardData();
+
+        // Auto-refresh every 30 seconds
+        const refreshInterval = setInterval(() => {
+            loadDashboardData();
+        }, 30000);
+
+        return () => clearInterval(refreshInterval);
     }, []);
 
     const loadDashboardData = async () => {
@@ -20,6 +39,58 @@ function Dashboard({ stats }) {
                 .select('*')
                 .order('cost', { ascending: false })
                 .limit(1000);
+
+
+            // Group campaigns into buckets for trend visualization
+            const bucketSize = Math.ceil(campaignsData.length / 12);
+            const buckets = [];
+
+            for (let i = 0; i < campaignsData.length; i += bucketSize) {
+                const bucket = campaignsData.slice(i, i + bucketSize);
+                buckets.push({
+                    cost: bucket.reduce((sum, c) => sum + (parseFloat(c.cost) || 0), 0) / bucket.length,
+                    clicks: bucket.reduce((sum, c) => sum + (parseInt(c.clicks) || 0), 0) / bucket.length,
+                    conversions: bucket.reduce((sum, c) => sum + (parseFloat(c.conversions) || 0), 0) / bucket.length,
+                    ctr: bucket.reduce((sum, c) => sum + (parseFloat(c.ctr) || 0), 0) / bucket.length
+                });
+            }
+
+            const costTrendData = buckets.map((b, idx) => ({ value: b.cost, index: idx }));
+            const clicksTrendData = buckets.map((b, idx) => ({ value: b.clicks, index: idx }));
+            const conversionsTrendData = buckets.map((b, idx) => ({ value: b.conversions, index: idx }));
+            const ctrTrendData = buckets.map((b, idx) => ({ value: b.ctr, index: idx }));
+
+            const calculateTrend = (data) => {
+                if (data.length < 2) return 0;
+
+                // Use linear regression for more accurate trend
+                let sumX = 0, sumY = 0, sumXY = 0, sumX2 = 0;
+                const n = data.length;
+
+                data.forEach((point, idx) => {
+                    sumX += idx;
+                    sumY += point.value;
+                    sumXY += idx * point.value;
+                    sumX2 += idx * idx;
+                });
+
+                const slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
+                const avgY = sumY / n;
+
+                // Convert slope to percentage change
+                return avgY !== 0 ? (slope / avgY) * 100 * n : 0;
+            };
+
+            setTrends({
+                costTrend: calculateTrend(costTrendData),
+                clicksTrend: calculateTrend(clicksTrendData),
+                conversionsTrend: calculateTrend(conversionsTrendData),
+                ctrTrend: calculateTrend(ctrTrendData),
+                costTrendData,
+                clicksTrendData,
+                conversionsTrendData,
+                ctrTrendData
+            });
 
             const campaignMap = {};
             campaignsData?.forEach(camp => {
@@ -66,21 +137,62 @@ function Dashboard({ stats }) {
 
             const locationArray = Object.values(locationMap)
                 .sort((a, b) => b.cost - a.cost)
-                .slice(0, 6);
+                .slice(0, 8);
 
             setTopLocations(locationArray);
 
-            const perfData = Object.values(campaignMap)
-                .sort((a, b) => b.clicks - a.clicks)
-                .slice(0, 6)
-                .map(c => ({
-                    name: c.name ? (c.name.split('-')[1]?.substring(0, 15) || c.name.substring(0, 15) || 'Campaign') : 'Campaign',
-                    cost: parseFloat(c.cost.toFixed(2)),
-                    clicks: c.clicks,
-                    conversions: parseFloat(c.conversions || 0)
-                }));
+            const { data: keywordsData } = await supabase
+                .from('keywords')
+                .select('*')
+                .order('cost', { ascending: false })
+                .limit(1000);
 
-            setPerformanceData(perfData);
+            const keywordMap = {};
+            keywordsData?.forEach(kw => {
+                if (!kw.keyword || kw.keyword.trim() === '') return;
+                if (!keywordMap[kw.keyword]) {
+                    keywordMap[kw.keyword] = {
+                        name: kw.keyword,
+                        cost: 0,
+                        clicks: 0
+                    };
+                }
+                keywordMap[kw.keyword].cost += parseFloat(kw.cost) || 0;
+                keywordMap[kw.keyword].clicks += parseInt(kw.clicks) || 0;
+            });
+
+            const keywordArray = Object.values(keywordMap)
+                .sort((a, b) => b.cost - a.cost)
+                .slice(0, 8);
+
+            setTopKeywords(keywordArray);
+
+            const { data: adsData } = await supabase
+                .from('ads')
+                .select('*')
+                .order('cost', { ascending: false })
+                .limit(1000);
+
+            const adMap = {};
+            adsData?.forEach(ad => {
+                const adName = ad.ad_name || '--';
+                if (!adName || adName.trim() === '' || adName === '--') return;
+                if (!adMap[adName]) {
+                    adMap[adName] = {
+                        name: adName,
+                        cost: 0,
+                        clicks: 0
+                    };
+                }
+                adMap[adName].cost += parseFloat(ad.cost) || 0;
+                adMap[adName].clicks += parseInt(ad.clicks) || 0;
+            });
+
+            const adArray = Object.values(adMap)
+                .sort((a, b) => b.cost - a.cost)
+                .slice(0, 8);
+
+            setTopAds(adArray);
         } catch (error) {
             console.error('Error loading dashboard data:', error);
         }
@@ -91,120 +203,116 @@ function Dashboard({ stats }) {
             title: 'Total Spend',
             value: `€${parseFloat(stats.totalCost).toLocaleString()}`,
             icon: DollarSign,
-            color: '#0066cc',
-            change: '+12.5%'
+            color: '#10b981',
+            change: trends.costTrend,
+            trendKey: 'costTrend'
         },
         {
             title: 'Total Clicks',
             value: parseInt(stats.totalClicks).toLocaleString(),
             icon: MousePointerClick,
-            color: '#00b4d8',
-            change: '+8.2%'
+            color: '#34d399',
+            change: trends.clicksTrend,
+            trendKey: 'clicksTrend'
         },
         {
             title: 'Conversions',
             value: parseFloat(stats.totalConversions).toLocaleString(),
             icon: Target,
-            color: '#10b981',
-            change: '+15.7%'
+            color: '#6ee7b7',
+            change: trends.conversionsTrend,
+            trendKey: 'conversionsTrend'
         },
         {
             title: 'Avg CTR',
             value: `${stats.avgCTR}%`,
             icon: TrendingUp,
             color: '#f59e0b',
-            change: '+3.4%'
+            change: trends.ctrTrend,
+            trendKey: 'ctrTrend'
         }
     ];
 
-    const COLORS = ['#0066cc', '#00b4d8', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'];
+    const COLORS = ['#10b981', '#34d399', '#6ee7b7', '#f59e0b', '#ef4444', '#8b5cf6'];
 
     return (
         <div className="dashboard">
             <div className="dashboard-header">
                 <div>
                     <h2>Campaign Performance Overview</h2>
-                    <p>Real-time analytics and insights</p>
+                    <p>Click on any item to view detailed analytics</p>
                 </div>
             </div>
 
             <div className="stats-grid">
-                {statCards.map((stat, index) => {
-                    const Icon = stat.icon;
-                    return (
-                        <div key={index} className="stat-card" style={{ '--accent-color': stat.color }}>
-                            <div className="stat-icon" style={{ background: `${stat.color}15` }}>
-                                <Icon size={24} style={{ color: stat.color }} />
-                            </div>
-                            <div className="stat-content">
-                                <p className="stat-label">{stat.title}</p>
-                                <h3 className="stat-value">{stat.value}</h3>
-                                <span className="stat-change positive">{stat.change}</span>
-                            </div>
+                <div className="stat-card">
+                    <div className="stat-header">
+                        <div className="stat-title-row">
+                            <h3>Total Spend</h3>
+                            {trends.costTrend !== 0 && (
+                                <span className={`trend-indicator ${trends.costTrend >= 0 ? 'trend-up' : 'trend-down'}`}>
+                                    {trends.costTrend >= 0 ? <TrendingUp size={16} /> : <TrendingDown size={16} />}
+                                    {Math.abs(trends.costTrend).toFixed(1)}%
+                                </span>
+                            )}
                         </div>
-                    );
-                })}
-            </div>
-
-            <div className="charts-grid">
-                <div className="chart-card">
-                    <div className="chart-header">
-                        <div>
-                            <h3>Top Campaigns by Spend</h3>
-                            <p>Cost distribution across campaigns</p>
-                        </div>
-                        <BarChart2 size={20} />
+                        <p className="stat-main-value">€{parseFloat(stats.totalCost).toLocaleString()}</p>
                     </div>
-                    <ResponsiveContainer width="100%" height={300}>
-                        <BarChart data={performanceData}>
-                            <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                            <XAxis dataKey="name" tick={{ fill: '#64748b', fontSize: 12 }} />
-                            <YAxis tick={{ fill: '#64748b', fontSize: 12 }} />
-                            <Tooltip
-                                contentStyle={{
-                                    background: 'white',
-                                    border: '1px solid #e2e8f0',
-                                    borderRadius: '8px',
-                                    boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'
-                                }}
-                            />
-                            <Bar dataKey="cost" fill="#0066cc" radius={[8, 8, 0, 0]} />
-                        </BarChart>
-                    </ResponsiveContainer>
                 </div>
 
-                <div className="chart-card">
-                    <div className="chart-header">
-                        <div>
-                            <h3>Clicks & Campaigns</h3>
-                            <p>Click performance across top campaigns</p>
+                <div className="stat-card">
+                    <div className="stat-header">
+                        <div className="stat-title-row">
+                            <h3>Total Clicks</h3>
+                            {trends.clicksTrend !== 0 && (
+                                <span className={`trend-indicator ${trends.clicksTrend >= 0 ? 'trend-up' : 'trend-down'}`}>
+                                    {trends.clicksTrend >= 0 ? <TrendingUp size={16} /> : <TrendingDown size={16} />}
+                                    {Math.abs(trends.clicksTrend).toFixed(1)}%
+                                </span>
+                            )}
                         </div>
-                        <TrendingUp size={20} />
+                        <p className="stat-main-value">{parseInt(stats.totalClicks).toLocaleString()}</p>
                     </div>
-                    <ResponsiveContainer width="100%" height={300}>
-                        <LineChart data={performanceData}>
-                            <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                            <XAxis dataKey="name" tick={{ fill: '#64748b', fontSize: 12 }} />
-                            <YAxis tick={{ fill: '#64748b', fontSize: 12 }} />
-                            <Tooltip
-                                contentStyle={{
-                                    background: 'white',
-                                    border: '1px solid #e2e8f0',
-                                    borderRadius: '8px',
-                                    boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'
-                                }}
-                            />
-                            <Line type="monotone" dataKey="clicks" stroke="#00b4d8" strokeWidth={3} dot={{ fill: '#00b4d8', r: 4 }} />
-                        </LineChart>
-                    </ResponsiveContainer>
+                </div>
+
+                <div className="stat-card">
+                    <div className="stat-header">
+                        <div className="stat-title-row">
+                            <h3>Conversions</h3>
+                            {trends.conversionsTrend !== 0 && (
+                                <span className={`trend-indicator ${trends.conversionsTrend >= 0 ? 'trend-up' : 'trend-down'}`}>
+                                    {trends.conversionsTrend >= 0 ? <TrendingUp size={16} /> : <TrendingDown size={16} />}
+                                    {Math.abs(trends.conversionsTrend).toFixed(1)}%
+                                </span>
+                            )}
+                        </div>
+                        <p className="stat-main-value">{parseFloat(stats.totalConversions).toLocaleString()}</p>
+                    </div>
+                </div>
+
+                <div className="stat-card">
+                    <div className="stat-header">
+                        <div className="stat-title-row">
+                            <h3>Avg CTR</h3>
+                            {trends.ctrTrend !== 0 && (
+                                <span className={`trend-indicator ${trends.ctrTrend >= 0 ? 'trend-up' : 'trend-down'}`}>
+                                    {trends.ctrTrend >= 0 ? <TrendingUp size={16} /> : <TrendingDown size={16} />}
+                                    {Math.abs(trends.ctrTrend).toFixed(1)}%
+                                </span>
+                            )}
+                        </div>
+                        <p className="stat-main-value">{stats.avgCTR}%</p>
+                    </div>
                 </div>
             </div>
+
+            <AnalysisCategories onCategoryClick={(categoryId) => console.log('Category clicked:', categoryId)} />
 
             <div className="tables-grid">
-                <div className="table-card">
+                <div className="table-card clickable-table">
                     <div className="table-header">
-                        <h3>Top Performing Campaigns</h3>
-                        <Award size={20} />
+                        <h3>Top Campaigns by Spend</h3>
+                        <Target size={20} />
                     </div>
                     <div className="table-wrapper">
                         <table>
@@ -213,16 +321,18 @@ function Dashboard({ stats }) {
                                     <th>Campaign</th>
                                     <th>Spend</th>
                                     <th>Clicks</th>
-                                    <th>Conv.</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {topCampaigns.map((campaign, index) => (
-                                    <tr key={index}>
+                                    <tr
+                                        key={index}
+                                        className="clickable-row"
+                                        onClick={() => onNavigate('campaigns', { type: 'campaign', value: campaign.name })}
+                                    >
                                         <td className="campaign-name">{campaign.name}</td>
                                         <td className="cost-cell">€{campaign.cost.toFixed(2)}</td>
                                         <td>{campaign.clicks.toLocaleString()}</td>
-                                        <td>{campaign.conversions.toFixed(1)}</td>
                                     </tr>
                                 ))}
                             </tbody>
@@ -230,10 +340,10 @@ function Dashboard({ stats }) {
                     </div>
                 </div>
 
-                <div className="table-card">
+                <div className="table-card clickable-table">
                     <div className="table-header">
-                        <h3>Top Locations by Performance</h3>
-                        <Award size={20} />
+                        <h3>Top Locations by Spend</h3>
+                        <MapPin size={20} />
                     </div>
                     <div className="table-wrapper">
                         <table>
@@ -246,10 +356,76 @@ function Dashboard({ stats }) {
                             </thead>
                             <tbody>
                                 {topLocations.map((location, index) => (
-                                    <tr key={index}>
+                                    <tr
+                                        key={index}
+                                        className="clickable-row"
+                                        onClick={() => onNavigate('locations', { type: 'location', value: location.name })}
+                                    >
                                         <td className="location-name">{location.name}</td>
                                         <td className="cost-cell">€{location.cost.toFixed(2)}</td>
                                         <td>{location.clicks.toLocaleString()}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div className="table-card clickable-table">
+                    <div className="table-header">
+                        <h3>Top Keywords by Spend</h3>
+                        <Hash size={20} />
+                    </div>
+                    <div className="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Keyword</th>
+                                    <th>Spend</th>
+                                    <th>Clicks</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {topKeywords.map((keyword, index) => (
+                                    <tr
+                                        key={index}
+                                        className="clickable-row"
+                                        onClick={() => onNavigate('keywords', { type: 'keyword', value: keyword.name })}
+                                    >
+                                        <td className="keyword-name">{keyword.name}</td>
+                                        <td className="cost-cell">€{keyword.cost.toFixed(2)}</td>
+                                        <td>{keyword.clicks.toLocaleString()}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div className="table-card clickable-table">
+                    <div className="table-header">
+                        <h3>Top Ads by Spend</h3>
+                        <TrendingUp size={20} />
+                    </div>
+                    <div className="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Ad</th>
+                                    <th>Spend</th>
+                                    <th>Clicks</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {topAds.map((ad, index) => (
+                                    <tr
+                                        key={index}
+                                        className="clickable-row"
+                                        onClick={() => onNavigate('ads', { type: 'ad', value: ad.name })}
+                                    >
+                                        <td className="ad-name">{ad.name}</td>
+                                        <td className="cost-cell">€{ad.cost.toFixed(2)}</td>
+                                        <td>{ad.clicks.toLocaleString()}</td>
                                     </tr>
                                 ))}
                             </tbody>

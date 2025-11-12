@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
 import { Search, Filter, Download, Hash, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { formatValue, formatBoolean } from '../utils/formatters';
 import './TableView.css';
 
-function KeywordView() {
+function KeywordView({ selectedFilter, onClearFilter }) {
     const [keywords, setKeywords] = useState([]);
     const [filteredKeywords, setFilteredKeywords] = useState([]);
     const [searchTerm, setSearchTerm] = useState('');
@@ -14,7 +15,20 @@ function KeywordView() {
 
     useEffect(() => {
         loadKeywords();
+
+        // Auto-refresh every 30 seconds
+        const refreshInterval = setInterval(() => {
+            loadKeywords();
+        }, 30000);
+
+        return () => clearInterval(refreshInterval);
     }, []);
+
+    useEffect(() => {
+        if (selectedFilter && selectedFilter.type === 'keyword') {
+            setSearchTerm(selectedFilter.value);
+        }
+    }, [selectedFilter]);
 
     useEffect(() => {
         filterKeywords();
@@ -26,7 +40,7 @@ function KeywordView() {
                 .from('keywords')
                 .select('*')
                 .order('cost', { ascending: false })
-                .limit(25000);
+                .limit(20);
 
             const sheetTypeSet = new Set();
             const expenseTrendSet = new Set();
@@ -70,8 +84,9 @@ function KeywordView() {
 
         if (searchTerm) {
             filtered = filtered.filter(keyword =>
+                (keyword.keyword_id && keyword.keyword_id.toLowerCase().includes(searchTerm.toLowerCase())) ||
                 (keyword.keyword && keyword.keyword.toLowerCase().includes(searchTerm.toLowerCase())) ||
-                (keyword.location && keyword.location.toLowerCase().includes(searchTerm.toLowerCase())) ||
+                (keyword.campaign_id && keyword.campaign_id.toLowerCase().includes(searchTerm.toLowerCase())) ||
                 (keyword.campaign && keyword.campaign.toLowerCase().includes(searchTerm.toLowerCase()))
             );
         }
@@ -88,6 +103,9 @@ function KeywordView() {
     const clearFilters = () => {
         setSelectedSheetType('All');
         setSearchTerm('');
+        if (onClearFilter) {
+            onClearFilter();
+        }
     };
 
     if (loading) {
@@ -105,6 +123,14 @@ function KeywordView() {
                 <div>
                     <h2>Keyword Performance</h2>
                     <p>Detailed keyword analytics and performance metrics</p>
+                    {selectedFilter && selectedFilter.type === 'keyword' && (
+                        <div className="filter-badge">
+                            Filtered by: <strong>{selectedFilter.value}</strong>
+                            <button onClick={clearFilters} className="clear-badge">
+                                <X size={14} />
+                            </button>
+                        </div>
+                    )}
                 </div>
             </div>
 
@@ -113,7 +139,7 @@ function KeywordView() {
                     <Search size={18} />
                     <input
                         type="text"
-                        placeholder="Search keywords, locations, or campaigns..."
+                        placeholder="Search keywords, keyword IDs, campaigns..."
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                     />
@@ -151,37 +177,51 @@ function KeywordView() {
 
             <div className="data-table-card">
                 <div className="table-stats">
-                    <span className="table-count">
-                        <Hash size={16} />
-                        {filteredKeywords.length} keywords
-                    </span>
                     <span className="table-total">Total Spend: ${filteredKeywords.reduce((sum, k) => sum + (parseFloat(k.cost) || 0), 0).toFixed(2)}</span>
                 </div>
                 <div className="table-container">
                     <table className="data-table">
                         <thead>
                             <tr>
-                                <th>Location</th>
+                                <th>Keyword</th>
                                 <th>Campaign</th>
-                                <th>Sheet Type</th>
                                 <th>Cost</th>
-                                <th>Clicks</th>
+                                <th>Avg Cost</th>
+                                <th>Conv Value</th>
+                                <th>Interactions</th>
+                                <th>Interaction Rate</th>
+                                <th>Engagements</th>
+                                <th>Engagement Rate</th>
                                 <th>CTR</th>
                                 <th>Conversions</th>
-                                <th>Interactions</th>
+                                <th>Revenue</th>
+                                <th>Clicks</th>
+                                <th>Global Average</th>
+                                <th>Global Avg Cost</th>
+                                <th>Min ExpenseIndex</th>
+                                <th>Max ExpenseIndex</th>
                             </tr>
                         </thead>
                         <tbody>
                             {filteredKeywords.map((keyword, index) => (
                                 <tr key={index}>
-                                    <td className="campaign-cell">{keyword.location || '--'}</td>
-                                    <td className="campaign-cell">{keyword.campaign}</td>
-                                    <td><span className="badge-sheet">{keyword.sheet_type}</span></td>
-                                    <td className="highlight-cell">€{parseFloat(keyword.cost).toFixed(2)}</td>
-                                    <td>{parseInt(keyword.clicks).toLocaleString()}</td>
-                                    <td>{parseFloat(keyword.ctr).toFixed(2)}%</td>
-                                    <td>{parseFloat(keyword.conversions).toFixed(1)}</td>
-                                    <td>{parseInt(keyword.interactions).toLocaleString()}</td>
+                                    <td className="campaign-cell">{keyword.keyword || 'N/A'}</td>
+                                    <td className="campaign-cell">{keyword.campaign || 'N/A'}</td>
+                                    <td className="highlight-cell">{formatValue(keyword.cost, 'currency')}</td>
+                                    <td>{formatValue(keyword.avgcost, 'currency')}</td>
+                                    <td>{formatValue(keyword.convvalue, 'currency')}</td>
+                                    <td>{formatValue(keyword.interactions, 'integer')}</td>
+                                    <td>{formatValue(keyword.interactionrate, 'percent')}</td>
+                                    <td>{formatValue(keyword.engagements, 'integer')}</td>
+                                    <td>{formatValue(keyword.engagementrate, 'percent')}</td>
+                                    <td>{formatValue(keyword.ctr, 'percent')}</td>
+                                    <td>{formatValue(keyword.conversions, 'number')}</td>
+                                    <td className="revenue-cell">{formatValue(keyword.revenue, 'currency')}</td>
+                                    <td>{formatValue(keyword.clicks, 'integer')}</td>
+                                    <td>{formatValue(keyword.global_average, 'number')}</td>
+                                    <td>{formatBoolean(keyword.global_avg_cost)}</td>
+                                    <td>{formatValue(keyword.min_expenseindex, 'number')}</td>
+                                    <td>{formatValue(keyword.max_expenseindex, 'number')}</td>
                                 </tr>
                             ))}
                         </tbody>

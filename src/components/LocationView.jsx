@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
 import { Search, Filter, Download, MapPin, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { formatValue, formatBoolean } from '../utils/formatters';
 import './TableView.css';
 
-function LocationView() {
+function LocationView({ selectedFilter, onClearFilter }) {
     const [locations, setLocations] = useState([]);
     const [filteredLocations, setFilteredLocations] = useState([]);
     const [searchTerm, setSearchTerm] = useState('');
@@ -14,7 +15,20 @@ function LocationView() {
 
     useEffect(() => {
         loadLocations();
+
+        // Auto-refresh every 30 seconds
+        const refreshInterval = setInterval(() => {
+            loadLocations();
+        }, 30000);
+
+        return () => clearInterval(refreshInterval);
     }, []);
+
+    useEffect(() => {
+        if (selectedFilter && selectedFilter.type === 'location') {
+            setSearchTerm(selectedFilter.value);
+        }
+    }, [selectedFilter]);
 
     useEffect(() => {
         filterLocations();
@@ -26,7 +40,7 @@ function LocationView() {
                 .from('locations')
                 .select('*')
                 .order('cost', { ascending: false })
-                .limit(25000);
+                .limit(20);
 
             const sheetTypeSet = new Set();
 
@@ -86,6 +100,9 @@ function LocationView() {
     const clearFilters = () => {
         setSelectedSheetType('All');
         setSearchTerm('');
+        if (onClearFilter) {
+            onClearFilter();
+        }
     };
 
     if (loading) {
@@ -103,6 +120,14 @@ function LocationView() {
                 <div>
                     <h2>Location Performance</h2>
                     <p>Geographic insights with sheet types and trends</p>
+                    {selectedFilter && selectedFilter.type === 'location' && (
+                        <div className="filter-badge">
+                            Filtered by: <strong>{selectedFilter.value}</strong>
+                            <button onClick={clearFilters} className="clear-badge">
+                                <X size={14} />
+                            </button>
+                        </div>
+                    )}
                 </div>
             </div>
 
@@ -149,10 +174,6 @@ function LocationView() {
 
             <div className="data-table-card">
                 <div className="table-stats">
-                    <span className="table-count">
-                        <MapPin size={16} />
-                        {filteredLocations.length} locations
-                    </span>
                     <span className="table-total">Total Spend: ${filteredLocations.reduce((sum, l) => sum + (parseFloat(l.cost) || 0), 0).toFixed(2)}</span>
                 </div>
                 <div className="table-container">
@@ -161,12 +182,20 @@ function LocationView() {
                             <tr>
                                 <th>Location</th>
                                 <th>Campaign</th>
-                                <th>Sheet Type</th>
+                                <th>Adgroup</th>
                                 <th>Cost</th>
-                                <th>Clicks</th>
+                                <th>Avg Cost</th>
+                                <th>Conv Value</th>
+                                <th>Interactions</th>
+                                <th>Interaction Rate</th>
                                 <th>CTR</th>
                                 <th>Conversions</th>
-                                <th>ROAS</th>
+                                <th>Clicks</th>
+                                <th>Avg CPC</th>
+                                <th>Global Average</th>
+                                <th>Global Avg Cost</th>
+                                <th>Min ExpenseIndex</th>
+                                <th>Max ExpenseIndex</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -177,12 +206,20 @@ function LocationView() {
                                         {location.location}
                                     </td>
                                     <td className="campaign-cell">{location.campaign}</td>
-                                    <td><span className="badge-sheet">{location.sheet_type}</span></td>
-                                    <td className="highlight-cell">€{parseFloat(location.cost).toFixed(2)}</td>
-                                    <td>{parseInt(location.clicks).toLocaleString()}</td>
-                                    <td>{parseFloat(location.ctr).toFixed(2)}%</td>
-                                    <td>{parseFloat(location.conversions).toFixed(1)}</td>
-                                    <td className="revenue-cell">{parseFloat(location.roas || 0).toFixed(2)}</td>
+                                    <td>{location.adgroup || 'N/A'}</td>
+                                    <td className="highlight-cell">{formatValue(location.cost, 'currency')}</td>
+                                    <td>{formatValue(location.avgcost, 'currency')}</td>
+                                    <td>{formatValue(location.convvalue, 'currency')}</td>
+                                    <td>{formatValue(location.interactions, 'integer')}</td>
+                                    <td>{formatValue(location.interactionrate, 'percent')}</td>
+                                    <td>{formatValue(location.ctr, 'percent')}</td>
+                                    <td>{formatValue(location.conversions, 'number')}</td>
+                                    <td>{formatValue(location.clicks, 'integer')}</td>
+                                    <td>{formatValue(location.avgcpc, 'currency')}</td>
+                                    <td>{formatValue(location.global_average, 'number')}</td>
+                                    <td>{formatBoolean(location.global_avg_cost)}</td>
+                                    <td>{formatValue(location.min_expenseindex, 'number')}</td>
+                                    <td>{formatValue(location.max_expenseindex, 'number')}</td>
                                 </tr>
                             ))}
                         </tbody>

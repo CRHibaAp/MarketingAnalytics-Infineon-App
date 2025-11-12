@@ -12,12 +12,10 @@ if not supabase_url or not supabase_key:
 
 supabase = create_client(supabase_url, supabase_key)
 
-
 def parse_percentage(value):
     if not value or value == '':
         return 0
     return float(value.replace('%', ''))
-
 
 def parse_number(value):
     if not value or value == '':
@@ -26,7 +24,6 @@ def parse_number(value):
         return float(value.replace(',', ''))
     except:
         return 0
-
 
 def import_locations():
     print("Importing location data...")
@@ -72,7 +69,6 @@ def import_locations():
                 print(f"Error inserting final locations: {e}")
 
     print(f"Total locations imported: {count}")
-
 
 def import_ads():
     print("Importing ad data...")
@@ -125,7 +121,6 @@ def import_ads():
 
     print(f"Total ads imported: {count}")
 
-
 def import_campaigns():
     print("Importing campaign data...")
     with open('data/Campaign-Report_Insight.csv', 'r', encoding='utf-8') as file:
@@ -165,7 +160,6 @@ def import_campaigns():
                 print(f"Error inserting final campaigns: {e}")
 
     print(f"Total campaigns imported: {count}")
-
 
 if __name__ == '__main__':
     print("Starting data import...")

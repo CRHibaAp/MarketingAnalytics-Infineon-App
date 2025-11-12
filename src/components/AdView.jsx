@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
 import { Search, Filter, Download, ExternalLink, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { formatValue, formatBoolean } from '../utils/formatters';
 import './TableView.css';
 
-function AdView() {
+function AdView({ selectedFilter, onClearFilter }) {
     const [ads, setAds] = useState([]);
     const [filteredAds, setFilteredAds] = useState([]);
     const [searchTerm, setSearchTerm] = useState('');
@@ -14,7 +15,20 @@ function AdView() {
 
     useEffect(() => {
         loadAds();
+
+        // Auto-refresh every 30 seconds
+        const refreshInterval = setInterval(() => {
+            loadAds();
+        }, 30000);
+
+        return () => clearInterval(refreshInterval);
     }, []);
+
+    useEffect(() => {
+        if (selectedFilter && selectedFilter.type === 'ad') {
+            setSearchTerm(selectedFilter.value);
+        }
+    }, [selectedFilter]);
 
     useEffect(() => {
         filterAds();
@@ -26,7 +40,7 @@ function AdView() {
                 .from('ads')
                 .select('*')
                 .order('cost', { ascending: false })
-                .limit(10000);
+                .limit(20);
 
             const sheetTypeSet = new Set();
             data?.forEach(ad => {
@@ -84,6 +98,9 @@ function AdView() {
     const clearFilters = () => {
         setSelectedSheetType('All');
         setSearchTerm('');
+        if (onClearFilter) {
+            onClearFilter();
+        }
     };
 
     if (loading) {
@@ -101,6 +118,14 @@ function AdView() {
                 <div>
                     <h2>Ad Performance</h2>
                     <p>Detailed insights into individual ad performance</p>
+                    {selectedFilter && selectedFilter.type === 'ad' && (
+                        <div className="filter-badge">
+                            Filtered by: <strong>{selectedFilter.value}</strong>
+                            <button onClick={clearFilters} className="clear-badge">
+                                <X size={14} />
+                            </button>
+                        </div>
+                    )}
                 </div>
             </div>
 
@@ -147,7 +172,6 @@ function AdView() {
 
             <div className="data-table-card">
                 <div className="table-stats">
-                    <span className="table-count">{filteredAds.length} ads</span>
                     <span className="table-total">
                         Total Revenue: ${filteredAds.reduce((sum, a) => sum + (parseFloat(a.revenue) || 0), 0).toFixed(2)}
                     </span>
@@ -157,31 +181,50 @@ function AdView() {
                         <thead>
                             <tr>
                                 <th>Campaign</th>
+                                <th>Ad Name</th>
                                 <th>Ad Group</th>
-                                <th>Sheet Type</th>
                                 <th>Cost</th>
-                                <th>Impressions</th>
-                                <th>Clicks</th>
-                                <th>CTR</th>
+                                <th>Avg Cost</th>
+                                <th>Conv Value</th>
+                                <th>Interactions</th>
+                                <th>Interaction Rate</th>
+                                <th>Engagements</th>
                                 <th>Engagement Rate</th>
+                                <th>CTR</th>
+                                <th>Conversions</th>
                                 <th>Revenue</th>
-                                <th>Link</th>
+                                <th>Impr</th>
+                                <th>Clicks</th>
+                                <th>Conversions by Conv Time</th>
+                                <th>Final URL</th>
+                                <th>Global Average</th>
+                                <th>Global Avg Engagements</th>
+                                <th>Min ExpenseIndex</th>
+                                <th>Global Avg Cost</th>
+                                <th>Max ExpenseIndex</th>
                             </tr>
                         </thead>
                         <tbody>
                             {filteredAds.map((ad, index) => (
                                 <tr key={index}>
                                     <td className="campaign-cell">{ad.campaign}</td>
-                                    <td>{ad.ad_group || '--'}</td>
-                                    <td><span className="badge-sheet">{ad.sheet_type}</span></td>
-                                    <td className="highlight-cell">€{parseFloat(ad.cost).toFixed(2)}</td>
-                                    <td>{parseInt(ad.impressions || 0).toLocaleString()}</td>
-                                    <td>{parseInt(ad.clicks).toLocaleString()}</td>
-                                    <td>{parseFloat(ad.ctr).toFixed(2)}%</td>
-                                    <td>{parseFloat(ad.engagement_rate || 0).toFixed(2)}%</td>
-                                    <td className="revenue-cell">€{parseFloat(ad.revenue || 0).toFixed(2)}</td>
+                                    <td>{ad.ad_name || 'N/A'}</td>
+                                    <td>{ad.ad_group || 'N/A'}</td>
+                                    <td className="highlight-cell">{formatValue(ad.cost, 'currency')}</td>
+                                    <td>{formatValue(ad.avg_cost, 'currency')}</td>
+                                    <td>{formatValue(ad.conv_value, 'currency')}</td>
+                                    <td>{formatValue(ad.interactions, 'integer')}</td>
+                                    <td>{formatValue(ad.interaction_rate, 'percent')}</td>
+                                    <td>{formatValue(ad.engagements, 'integer')}</td>
+                                    <td>{formatValue(ad.engagement_rate, 'percent')}</td>
+                                    <td>{formatValue(ad.ctr, 'percent')}</td>
+                                    <td>{formatValue(ad.conversions, 'number')}</td>
+                                    <td className="revenue-cell">{formatValue(ad.revenue, 'currency')}</td>
+                                    <td>{formatValue(ad.impressions, 'integer')}</td>
+                                    <td>{formatValue(ad.clicks, 'integer')}</td>
+                                    <td>{formatValue(ad.conversions_by_conv_time, 'number')}</td>
                                     <td>
-                                        {ad.final_url && (
+                                        {ad.final_url && ad.final_url !== 'N/A' ? (
                                             <a
                                                 href={ad.final_url}
                                                 target="_blank"
@@ -191,8 +234,15 @@ function AdView() {
                                             >
                                                 <ExternalLink size={16} />
                                             </a>
+                                        ) : (
+                                            'N/A'
                                         )}
                                     </td>
+                                    <td>{formatValue(ad.global_average, 'number')}</td>
+                                    <td>{formatValue(ad.global_avg_engagements, 'number')}</td>
+                                    <td>{formatValue(ad.min_expenseindex, 'number')}</td>
+                                    <td>{formatBoolean(ad.global_avg_cost)}</td>
+                                    <td>{formatValue(ad.max_expenseindex, 'number')}</td>
                                 </tr>
                             ))}
                         </tbody>

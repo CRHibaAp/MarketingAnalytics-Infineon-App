@@ -21,6 +21,43 @@
     font-size: 0.95rem;
 }
 
+.filter-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--spacing-unit) * 1.5);
+    margin-top: calc(var(--spacing-unit) * 1.5);
+    padding: calc(var(--spacing-unit) * 1.5) calc(var(--spacing-unit) * 2);
+    background: rgba(16, 185, 129, 0.1);
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    border-radius: var(--radius-md);
+    color: var(--color-text);
+    font-size: 0.875rem;
+}
+
+.filter-badge strong {
+    color: var(--color-primary);
+    font-weight: 600;
+}
+
+.clear-badge {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    background: rgba(16, 185, 129, 0.2);
+    border: none;
+    border-radius: var(--radius-sm);
+    color: var(--color-primary);
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.clear-badge:hover {
+    background: rgba(16, 185, 129, 0.3);
+    transform: scale(1.1);
+}
+
 .view-controls {
     display: flex;
     justify-content: space-between;
@@ -289,6 +326,28 @@
 .revenue-cell {
     font-weight: 600;
     color: var(--color-success);
+}
+
+.id-cell {
+    font-family: 'Courier New', monospace;
+    font-size: 0.8rem;
+    color: var(--color-text-light);
+    max-width: 150px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sheet-type-badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    background: rgba(0, 102, 204, 0.1);
+    color: var(--color-primary);
+    border: 1px solid rgba(0, 102, 204, 0.2);
+    white-space: nowrap;
 }
 
 .url-link {
