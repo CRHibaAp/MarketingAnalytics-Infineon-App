@@ -143,7 +143,12 @@ function App() {
                             <button
                                 key={item.id}
                                 className={`nav-item ${activeView === item.id ? 'active' : ''}`}
-                                onClick={() => setActiveView(item.id)}
+                                onClick={() => {
+                                    setActiveView(item.id);
+                                    if (item.id === 'dashboard') {
+                                        setSelectedFilter(null);
+                                    }
+                                }}
                             >
                                 <Icon size={20} />
                                 <span>{item.label}</span>

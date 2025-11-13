@@ -22,7 +22,7 @@ function AdView({ selectedFilter, onClearFilter }) {
         }, 30000);
 
         return () => clearInterval(refreshInterval);
-    }, []);
+    }, [selectedFilter]);
 
     useEffect(() => {
         if (selectedFilter && selectedFilter.type === 'ad') {
@@ -36,11 +36,20 @@ function AdView({ selectedFilter, onClearFilter }) {
 
     const loadAds = async () => {
         try {
-            const { data } = await supabase
+            let query = supabase
                 .from('ads')
                 .select('*')
-                .order('cost', { ascending: false })
-                .limit(20);
+                .order('cost', { ascending: false });
+
+            if (selectedFilter && selectedFilter.type === 'ad') {
+                if (selectedFilter.roas) {
+                    query = query.or(`ad_name.eq.${selectedFilter.value},ad_group.eq.${selectedFilter.value}`);
+                } else {
+                    query = query.ilike('ad_group', `%${selectedFilter.value}%`);
+                }
+            }
+
+            const { data } = await query;
 
             const sheetTypeSet = new Set();
             data?.forEach(ad => {
@@ -193,6 +202,7 @@ function AdView({ selectedFilter, onClearFilter }) {
                                 <th>CTR</th>
                                 <th>Conversions</th>
                                 <th>Revenue</th>
+                                <th>ROAS</th>
                                 <th>Impr</th>
                                 <th>Clicks</th>
                                 <th>Conversions by Conv Time</th>
@@ -220,6 +230,7 @@ function AdView({ selectedFilter, onClearFilter }) {
                                     <td>{formatValue(ad.ctr, 'percent')}</td>
                                     <td>{formatValue(ad.conversions, 'number')}</td>
                                     <td className="revenue-cell">{formatValue(ad.revenue, 'currency')}</td>
+                                    <td className="highlight-cell">{formatValue(ad.roas, 'number', 2)}</td>
                                     <td>{formatValue(ad.impressions, 'integer')}</td>
                                     <td>{formatValue(ad.clicks, 'integer')}</td>
                                     <td>{formatValue(ad.conversions_by_conv_time, 'number')}</td>

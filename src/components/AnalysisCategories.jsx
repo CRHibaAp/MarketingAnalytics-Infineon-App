@@ -3,7 +3,7 @@ import { TrendingUp, TrendingDown, DollarSign, Activity, BarChart3, Globe } from
 import { supabase } from '../lib/supabase';
 import './AnalysisCategories.css';
 
-function AnalysisCategories({ onCategoryClick }) {
+function AnalysisCategories({ onCategoryClick, onNavigate }) {
     const [categoryData, setCategoryData] = useState({
         roas: [],
         expenseTrend: { higher: [], lower: [] },
@@ -28,10 +28,10 @@ function AnalysisCategories({ onCategoryClick }) {
     const loadCategoryData = async () => {
         try {
             const [
-                campaignsRoas,
-                keywordsRoas,
-                locationsRoas,
-                adsRoas,
+                topCampaignRoas,
+                topKeywordRoas,
+                topLocationRoas,
+                topAdRoas,
                 campaignsExpense,
                 keywordsExpense,
                 locationsExpense,
@@ -41,10 +41,10 @@ function AnalysisCategories({ onCategoryClick }) {
                 locationsGlobal,
                 adsGlobal
             ] = await Promise.all([
-                supabase.from('campaigns').select('*').not('roas', 'is', null).gt('roas', 0).order('roas', { ascending: false }).limit(500),
-                supabase.from('keywords').select('*').not('roas', 'is', null).gt('roas', 0).order('roas', { ascending: false }).limit(500),
-                supabase.from('locations').select('*').not('roas', 'is', null).gt('roas', 0).order('roas', { ascending: false }).limit(500),
-                supabase.from('ads').select('*').not('roas', 'is', null).gt('roas', 0).order('roas', { ascending: false }).limit(500),
+                supabase.from('campaigns').select('*').not('roas', 'is', null).gt('roas', 0).order('roas', { ascending: false }).order('id', { ascending: true }).limit(1),
+                supabase.from('keywords').select('*').not('roas', 'is', null).gt('roas', 0).order('roas', { ascending: false }).order('id', { ascending: true }).limit(1),
+                supabase.from('locations').select('*').not('roas', 'is', null).gt('roas', 0).order('roas', { ascending: false }).order('id', { ascending: true }).limit(1),
+                supabase.from('ads').select('*').not('roas', 'is', null).gt('roas', 0).order('roas', { ascending: false }).order('id', { ascending: true }).limit(1),
                 supabase.from('campaigns').select('*').or('max_expenseindex.gt.0,min_expenseindex.gt.0').limit(500),
                 supabase.from('keywords').select('*').or('max_expenseindex.gt.0,min_expenseindex.gt.0').limit(500),
                 supabase.from('locations').select('*').or('max_expenseindex.gt.0,min_expenseindex.gt.0').limit(500),
@@ -55,11 +55,14 @@ function AnalysisCategories({ onCategoryClick }) {
                 supabase.from('ads').select('*').not('global_average', 'is', null).gt('global_average', 0).order('global_average', { ascending: false }).limit(500)
             ]);
 
+            const topROAS = [
+                ...(topCampaignRoas.data && topCampaignRoas.data.length > 0 ? [{ ...topCampaignRoas.data[0], type: 'campaign' }] : []),
+                ...(topKeywordRoas.data && topKeywordRoas.data.length > 0 ? [{ ...topKeywordRoas.data[0], type: 'keyword' }] : []),
+                ...(topLocationRoas.data && topLocationRoas.data.length > 0 ? [{ ...topLocationRoas.data[0], type: 'location' }] : []),
+                ...(topAdRoas.data && topAdRoas.data.length > 0 ? [{ ...topAdRoas.data[0], type: 'ad' }] : [])
+            ].filter(item => item.roas && item.roas > 0).sort((a, b) => (b.roas || 0) - (a.roas || 0));
+
             const allData = [
-                ...(campaignsRoas.data || []).map(d => ({ ...d, type: 'campaign' })),
-                ...(keywordsRoas.data || []).map(d => ({ ...d, type: 'keyword' })),
-                ...(locationsRoas.data || []).map(d => ({ ...d, type: 'location' })),
-                ...(adsRoas.data || []).map(d => ({ ...d, type: 'ad' })),
                 ...(campaignsExpense.data || []).map(d => ({ ...d, type: 'campaign' })),
                 ...(keywordsExpense.data || []).map(d => ({ ...d, type: 'keyword' })),
                 ...(locationsExpense.data || []).map(d => ({ ...d, type: 'location' })),
@@ -69,22 +72,6 @@ function AnalysisCategories({ onCategoryClick }) {
                 ...(locationsGlobal.data || []).map(d => ({ ...d, type: 'location' })),
                 ...(adsGlobal.data || []).map(d => ({ ...d, type: 'ad' }))
             ];
-
-            const getTopROASByType = () => {
-                const topByType = [];
-                const types = ['campaign', 'ad', 'keyword', 'location'];
-
-                types.forEach(type => {
-                    const topItem = allData
-                        .filter(d => d.type === type && d.roas && d.roas > 0)
-                        .sort((a, b) => (b.roas || 0) - (a.roas || 0))[0];
-                    if (topItem) topByType.push(topItem);
-                });
-
-                return topByType.sort((a, b) => (b.roas || 0) - (a.roas || 0));
-            };
-
-            const topROAS = getTopROASByType();
 
             const higherExpense = allData
                 .filter(d => d.max_expenseindex && d.max_expenseindex > 0)
@@ -134,7 +121,35 @@ function AnalysisCategories({ onCategoryClick }) {
     };
 
     const getItemName = (item) => {
-        return item.campaign || item.keyword || item.location || item.ad_name || 'Unknown';
+        switch (item.type) {
+            case 'campaign':
+                return item.campaign || 'Unknown';
+            case 'keyword':
+                return item.keyword || 'Unknown';
+            case 'location':
+                return item.location || 'Unknown';
+            case 'ad':
+                return item.ad_name || item.ad_group || 'Unknown';
+            default:
+                return 'Unknown';
+        }
+    };
+
+    const handleItemClick = (item) => {
+        if (!onNavigate) return;
+
+        const itemName = getItemName(item);
+        const viewMap = {
+            'campaign': 'campaigns',
+            'keyword': 'keywords',
+            'location': 'locations',
+            'ad': 'ads'
+        };
+
+        const view = viewMap[item.type];
+        if (view) {
+            onNavigate(view, { type: item.type, value: itemName, roas: true });
+        }
     };
 
     const categories = [
@@ -142,13 +157,18 @@ function AnalysisCategories({ onCategoryClick }) {
             id: 'roas',
             title: 'ROAS Analysis',
             subtitle: 'Return on Ad Spend',
+            description: 'Revenue/Cost Ratio | Highest performers | Identifies best ROI opportunities',
             icon: DollarSign,
             color: '#10b981',
             data: categoryData.roas,
             renderContent: () => (
                 <div className="category-list">
                     {categoryData.roas.slice(0, 4).map((item, idx) => (
-                        <div key={idx} className="category-item">
+                        <div
+                            key={idx}
+                            className="category-item clickable-item"
+                            onClick={() => handleItemClick(item)}
+                        >
                             <div className="category-item-info">
                                 <span className="category-item-name" title={getItemName(item)}>{getItemName(item)}</span>
                                 <span className="category-item-type">{item.type}</span>
@@ -163,56 +183,22 @@ function AnalysisCategories({ onCategoryClick }) {
         },
         {
             id: 'expense',
-            title: 'Expense Trend',
-            subtitle: 'Higher/Lower Performance',
-            icon: TrendingUp,
+            title: 'Expense Analysis',
+            subtitle: 'Spending distribution',
+            description: 'Expense Index | Count aggregation | Tracks spending patterns above/below threshold',
+            icon: DollarSign,
             color: '#f59e0b',
             data: categoryData.expenseTrend,
             renderContent: () => (
-                <div className="expense-trend-container">
-                    <div className="expense-metric-box">
-                        <div className="expense-icon">
-                            <TrendingUp size={20} />
-                        </div>
-                        <div className="expense-content">
-                            <div className="expense-label">Higher Expense</div>
-                            <div className="expense-number">{categoryData.expenseTrend.higher.length}</div>
-                            <div className="expense-sublabel">items</div>
-                        </div>
+                <div className="global-metrics-grid">
+                    <div className="global-metric-box success">
+                        <div className="metric-label">Higher Expense</div>
+                        <div className="metric-number">{categoryData.expenseTrend.higher.length}</div>
                     </div>
-                    <div className="expense-metric-box lower-expense">
-                        <div className="expense-icon">
-                            <TrendingDown size={20} />
-                        </div>
-                        <div className="expense-content">
-                            <div className="expense-label">Lower Expense</div>
-                            <div className="expense-number">{categoryData.expenseTrend.lower.length}</div>
-                            <div className="expense-sublabel">items</div>
-                        </div>
+                    <div className="global-metric-box warning">
+                        <div className="metric-label">Lower Expense</div>
+                        <div className="metric-number">{categoryData.expenseTrend.lower.length}</div>
                     </div>
-                </div>
-            )
-        },
-        {
-            id: 'aggregated',
-            title: 'Aggregated Performance',
-            subtitle: 'Campaign-level metrics',
-            icon: BarChart3,
-            color: '#8b5cf6',
-            data: categoryData.aggregated,
-            renderContent: () => (
-                <div className="category-list">
-                    {categoryData.aggregated.slice(0, 4).map((item, idx) => (
-                        <div key={idx} className="category-item">
-                            <div className="category-item-info">
-                                <span className="category-item-name" title={getItemName(item)}>{getItemName(item)}</span>
-                                <span className="category-item-type">{item.type}</span>
-                            </div>
-                            <div className="category-item-value">
-                                <span className="global-avg-value">{item.global_average?.toFixed(2) || '0.00'}</span>
-                            </div>
-                        </div>
-                    ))}
                 </div>
             )
         },
@@ -220,6 +206,7 @@ function AnalysisCategories({ onCategoryClick }) {
             id: 'global-metrics',
             title: 'Global Average Metrics',
             subtitle: 'Benchmark comparisons',
+            description: 'Cost/Engagement | Average baseline | Performance vs industry benchmarks',
             icon: Globe,
             color: '#34d399',
             data: categoryData.globalAverage,
@@ -240,6 +227,7 @@ function AnalysisCategories({ onCategoryClick }) {
             id: 'engagement',
             title: 'Global Engagement Rate',
             subtitle: 'Engagement benchmarks',
+            description: 'Engagement Rate % | Count distribution | Identifies high/low audience interaction',
             icon: Activity,
             color: '#ef4444',
             data: categoryData.globalEngagement,
@@ -260,6 +248,7 @@ function AnalysisCategories({ onCategoryClick }) {
             id: 'cost-rate',
             title: 'Global Cost Rate',
             subtitle: 'Cost efficiency analysis',
+            description: 'Average Cost per Click | Count distribution | Benchmark for spend efficiency',
             icon: DollarSign,
             color: '#6ee7b7',
             data: categoryData.globalCost,
@@ -313,6 +302,9 @@ function AnalysisCategories({ onCategoryClick }) {
                                 <div className="category-title">
                                     <h3>{category.title}</h3>
                                     <p>{category.subtitle}</p>
+                                    {category.description && (
+                                        <p className="category-description">{category.description}</p>
+                                    )}
                                 </div>
                             </div>
                             <div className="category-content">

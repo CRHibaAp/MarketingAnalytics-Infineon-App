@@ -3,6 +3,7 @@ import { TrendingUp, TrendingDown, DollarSign, MousePointerClick, Target, MapPin
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell } from 'recharts';
 import { supabase } from '../lib/supabase';
 import AnalysisCategories from './AnalysisCategories';
+import ActionableInsights from './ActionableInsights';
 import './Dashboard.css';
 
 function Dashboard({ stats, onNavigate }) {
@@ -37,8 +38,7 @@ function Dashboard({ stats, onNavigate }) {
             const { data: campaignsData } = await supabase
                 .from('campaigns')
                 .select('*')
-                .order('cost', { ascending: false })
-                .limit(1000);
+                .order('cost', { ascending: false });
 
 
             // Group campaigns into buckets for trend visualization
@@ -94,7 +94,7 @@ function Dashboard({ stats, onNavigate }) {
 
             const campaignMap = {};
             campaignsData?.forEach(camp => {
-                if (!camp.campaign || camp.campaign.trim() === '') return;
+                if (!camp.campaign || camp.campaign.trim() === '' || camp.campaign === '0') return;
                 if (!campaignMap[camp.campaign]) {
                     campaignMap[camp.campaign] = {
                         name: camp.campaign,
@@ -110,20 +110,18 @@ function Dashboard({ stats, onNavigate }) {
             });
 
             const campaignArray = Object.values(campaignMap)
-                .sort((a, b) => b.cost - a.cost)
-                .slice(0, 8);
+                .sort((a, b) => b.cost - a.cost);
 
             setTopCampaigns(campaignArray);
 
             const { data: locationsData } = await supabase
                 .from('locations')
                 .select('*')
-                .order('cost', { ascending: false })
-                .limit(5000);
+                .order('cost', { ascending: false });
 
             const locationMap = {};
             locationsData?.forEach(loc => {
-                if (!loc.location || loc.location.trim() === '') return;
+                if (!loc.location || loc.location.trim() === '' || loc.location === '0') return;
                 if (!locationMap[loc.location]) {
                     locationMap[loc.location] = {
                         name: loc.location,
@@ -136,20 +134,18 @@ function Dashboard({ stats, onNavigate }) {
             });
 
             const locationArray = Object.values(locationMap)
-                .sort((a, b) => b.cost - a.cost)
-                .slice(0, 8);
+                .sort((a, b) => b.cost - a.cost);
 
             setTopLocations(locationArray);
 
             const { data: keywordsData } = await supabase
                 .from('keywords')
                 .select('*')
-                .order('cost', { ascending: false })
-                .limit(1000);
+                .order('cost', { ascending: false });
 
             const keywordMap = {};
             keywordsData?.forEach(kw => {
-                if (!kw.keyword || kw.keyword.trim() === '') return;
+                if (!kw.keyword || kw.keyword.trim() === '' || kw.keyword === '0') return;
                 if (!keywordMap[kw.keyword]) {
                     keywordMap[kw.keyword] = {
                         name: kw.keyword,
@@ -162,35 +158,33 @@ function Dashboard({ stats, onNavigate }) {
             });
 
             const keywordArray = Object.values(keywordMap)
-                .sort((a, b) => b.cost - a.cost)
-                .slice(0, 8);
+                .sort((a, b) => b.cost - a.cost);
 
             setTopKeywords(keywordArray);
 
             const { data: adsData } = await supabase
                 .from('ads')
                 .select('*')
-                .order('cost', { ascending: false })
-                .limit(1000);
+                .order('cost', { ascending: false });
 
             const adMap = {};
             adsData?.forEach(ad => {
-                const adName = ad.ad_name || '--';
-                if (!adName || adName.trim() === '' || adName === '--') return;
-                if (!adMap[adName]) {
-                    adMap[adName] = {
-                        name: adName,
+                // Use ad_group as identifier since most ads don't have ad_name
+                const adIdentifier = ad.ad_group || ad.ad_name || ad.campaign || 'Unknown';
+                if (!adIdentifier || adIdentifier.trim() === '' || adIdentifier === '--' || adIdentifier === '0') return;
+                if (!adMap[adIdentifier]) {
+                    adMap[adIdentifier] = {
+                        name: adIdentifier,
                         cost: 0,
                         clicks: 0
                     };
                 }
-                adMap[adName].cost += parseFloat(ad.cost) || 0;
-                adMap[adName].clicks += parseInt(ad.clicks) || 0;
+                adMap[adIdentifier].cost += parseFloat(ad.cost) || 0;
+                adMap[adIdentifier].clicks += parseInt(ad.clicks) || 0;
             });
 
             const adArray = Object.values(adMap)
-                .sort((a, b) => b.cost - a.cost)
-                .slice(0, 8);
+                .sort((a, b) => b.cost - a.cost);
 
             setTopAds(adArray);
         } catch (error) {
@@ -306,7 +300,9 @@ function Dashboard({ stats, onNavigate }) {
                 </div>
             </div>
 
-            <AnalysisCategories onCategoryClick={(categoryId) => console.log('Category clicked:', categoryId)} />
+            <ActionableInsights />
+
+            <AnalysisCategories onCategoryClick={(categoryId) => console.log('Category clicked:', categoryId)} onNavigate={onNavigate} />
 
             <div className="tables-grid">
                 <div className="table-card clickable-table">
@@ -324,7 +320,7 @@ function Dashboard({ stats, onNavigate }) {
                                 </tr>
                             </thead>
                             <tbody>
-                                {topCampaigns.map((campaign, index) => (
+                                {topCampaigns.slice(0, 10).map((campaign, index) => (
                                     <tr
                                         key={index}
                                         className="clickable-row"
@@ -355,7 +351,7 @@ function Dashboard({ stats, onNavigate }) {
                                 </tr>
                             </thead>
                             <tbody>
-                                {topLocations.map((location, index) => (
+                                {topLocations.slice(0, 10).map((location, index) => (
                                     <tr
                                         key={index}
                                         className="clickable-row"
@@ -386,7 +382,7 @@ function Dashboard({ stats, onNavigate }) {
                                 </tr>
                             </thead>
                             <tbody>
-                                {topKeywords.map((keyword, index) => (
+                                {topKeywords.slice(0, 10).map((keyword, index) => (
                                     <tr
                                         key={index}
                                         className="clickable-row"
@@ -417,7 +413,7 @@ function Dashboard({ stats, onNavigate }) {
                                 </tr>
                             </thead>
                             <tbody>
-                                {topAds.map((ad, index) => (
+                                {topAds.slice(0, 10).map((ad, index) => (
                                     <tr
                                         key={index}
                                         className="clickable-row"

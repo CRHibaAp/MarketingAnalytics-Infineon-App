@@ -22,7 +22,7 @@ function KeywordView({ selectedFilter, onClearFilter }) {
         }, 30000);
 
         return () => clearInterval(refreshInterval);
-    }, []);
+    }, [selectedFilter]);
 
     useEffect(() => {
         if (selectedFilter && selectedFilter.type === 'keyword') {
@@ -36,24 +36,37 @@ function KeywordView({ selectedFilter, onClearFilter }) {
 
     const loadKeywords = async () => {
         try {
-            const { data } = await supabase
+            // Hardcode all known sheet types for Keywords
+            const allSheetTypes = [
+                'AvgCost_Highest_GlobalAvg_False',
+                'AvgCost_Highest_GlobalAvg_True',
+                'AvgEngagement_Highest_GlobalAvg_False',
+                'AvgEngagement_Highest_GlobalAvg_True',
+                'Highest_Expense_Trend_Than500',
+                'Lowest_Expense_Trend_Than500',
+                'ROAS'
+            ];
+
+            // Get the filtered data for display
+            let query = supabase
                 .from('keywords')
                 .select('*')
                 .order('cost', { ascending: false })
-                .limit(20);
+                .limit(1000);
 
-            const sheetTypeSet = new Set();
-            const expenseTrendSet = new Set();
-
-            data?.forEach(kw => {
-                if (kw.sheet_types && Array.isArray(kw.sheet_types)) {
-                    kw.sheet_types.forEach(type => sheetTypeSet.add(type));
+            if (selectedFilter && selectedFilter.type === 'keyword') {
+                if (selectedFilter.roas) {
+                    query = query.eq('keyword', selectedFilter.value);
+                } else {
+                    query = query.ilike('keyword', `%${selectedFilter.value}%`);
                 }
-            });
+            }
+
+            const { data } = await query;
 
             setKeywords(data || []);
             setFilteredKeywords(data || []);
-            setSheetTypes(['All', ...Array.from(sheetTypeSet).sort()]);
+            setSheetTypes(['All', ...allSheetTypes]);
         } catch (error) {
             console.error('Error loading keywords:', error);
         } finally {
@@ -196,6 +209,7 @@ function KeywordView({ selectedFilter, onClearFilter }) {
                                 <th>Conversions</th>
                                 <th>Revenue</th>
                                 <th>Clicks</th>
+                                <th>ROAS</th>
                                 <th>Global Average</th>
                                 <th>Global Avg Cost</th>
                                 <th>Min ExpenseIndex</th>
@@ -218,6 +232,7 @@ function KeywordView({ selectedFilter, onClearFilter }) {
                                     <td>{formatValue(keyword.conversions, 'number')}</td>
                                     <td className="revenue-cell">{formatValue(keyword.revenue, 'currency')}</td>
                                     <td>{formatValue(keyword.clicks, 'integer')}</td>
+                                    <td className="highlight-cell">{formatValue(keyword.roas, 'number', 2)}</td>
                                     <td>{formatValue(keyword.global_average, 'number')}</td>
                                     <td>{formatBoolean(keyword.global_avg_cost)}</td>
                                     <td>{formatValue(keyword.min_expenseindex, 'number')}</td>

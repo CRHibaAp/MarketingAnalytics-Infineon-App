@@ -22,7 +22,7 @@ function CampaignView({ selectedFilter, onClearFilter }) {
         }, 30000);
 
         return () => clearInterval(refreshInterval);
-    }, []);
+    }, [selectedFilter]);
 
     useEffect(() => {
         if (selectedFilter && selectedFilter.type === 'campaign') {
@@ -36,11 +36,20 @@ function CampaignView({ selectedFilter, onClearFilter }) {
 
     const loadCampaigns = async () => {
         try {
-            const { data } = await supabase
+            let query = supabase
                 .from('campaigns')
                 .select('*')
-                .order('cost', { ascending: false })
-                .limit(20);
+                .order('cost', { ascending: false });
+
+            if (selectedFilter && selectedFilter.type === 'campaign') {
+                if (selectedFilter.roas) {
+                    query = query.eq('campaign', selectedFilter.value);
+                } else {
+                    query = query.ilike('campaign', `%${selectedFilter.value}%`);
+                }
+            }
+
+            const { data } = await query;
 
             const sheetTypeSet = new Set();
 
@@ -65,6 +74,7 @@ function CampaignView({ selectedFilter, onClearFilter }) {
                 conversions: parseFloat(c.conversions) || 0,
                 revenue: parseFloat(c.revenue) || 0,
                 avgCpc: parseFloat(c.avgcpc) || 0,
+                roas: c.roas ? parseFloat(c.roas) : null,
                 globalAverage: c.global_average ? parseFloat(c.global_average) : null,
                 globalAvgCost: c.global_avg_cost !== null && c.global_avg_cost !== undefined ? c.global_avg_cost : null,
                 globalAvgEngagement: c.global_avg_engagement !== null && c.global_avg_engagement !== undefined ? c.global_avg_engagement : null,
@@ -215,6 +225,7 @@ function CampaignView({ selectedFilter, onClearFilter }) {
                                 <th>Conversions</th>
                                 <th>Revenue</th>
                                 <th>Avg CPC</th>
+                                <th>ROAS</th>
                                 <th>Global Average</th>
                                 <th>Global Avg Cost</th>
                                 <th>Global Avg Engagement</th>
@@ -238,6 +249,7 @@ function CampaignView({ selectedFilter, onClearFilter }) {
                                     <td>{formatValue(campaign.conversions, 'number', 1)}</td>
                                     <td className="revenue-cell">{formatValue(campaign.revenue, 'currency')}</td>
                                     <td>{formatValue(campaign.avgCpc, 'currency')}</td>
+                                    <td className="highlight-cell">{formatValue(campaign.roas, 'number', 2)}</td>
                                     <td>{formatValue(campaign.globalAverage, 'number')}</td>
                                     <td>{formatBoolean(campaign.globalAvgCost)}</td>
                                     <td>{formatBoolean(campaign.globalAvgEngagement)}</td>

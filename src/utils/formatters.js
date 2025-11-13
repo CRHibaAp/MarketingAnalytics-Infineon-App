@@ -5,7 +5,7 @@ export const formatValue = (value, type = 'number', decimals = 2) => {
 
     const numValue = parseFloat(value);
 
-    if (isNaN(numValue) || numValue === 0) {
+    if (isNaN(numValue)) {
         return 'N/A';
     }
 

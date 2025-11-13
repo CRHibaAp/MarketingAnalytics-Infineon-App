@@ -22,7 +22,7 @@ function LocationView({ selectedFilter, onClearFilter }) {
         }, 30000);
 
         return () => clearInterval(refreshInterval);
-    }, []);
+    }, [selectedFilter]);
 
     useEffect(() => {
         if (selectedFilter && selectedFilter.type === 'location') {
@@ -36,11 +36,20 @@ function LocationView({ selectedFilter, onClearFilter }) {
 
     const loadLocations = async () => {
         try {
-            const { data } = await supabase
+            let query = supabase
                 .from('locations')
                 .select('*')
-                .order('cost', { ascending: false })
-                .limit(20);
+                .order('cost', { ascending: false });
+
+            if (selectedFilter && selectedFilter.type === 'location') {
+                if (selectedFilter.roas) {
+                    query = query.eq('location', selectedFilter.value);
+                } else {
+                    query = query.ilike('location', `%${selectedFilter.value}%`);
+                }
+            }
+
+            const { data } = await query;
 
             const sheetTypeSet = new Set();
 
@@ -192,6 +201,7 @@ function LocationView({ selectedFilter, onClearFilter }) {
                                 <th>Conversions</th>
                                 <th>Clicks</th>
                                 <th>Avg CPC</th>
+                                <th>ROAS</th>
                                 <th>Global Average</th>
                                 <th>Global Avg Cost</th>
                                 <th>Min ExpenseIndex</th>
@@ -216,6 +226,7 @@ function LocationView({ selectedFilter, onClearFilter }) {
                                     <td>{formatValue(location.conversions, 'number')}</td>
                                     <td>{formatValue(location.clicks, 'integer')}</td>
                                     <td>{formatValue(location.avgcpc, 'currency')}</td>
+                                    <td className="highlight-cell">{formatValue(location.roas, 'number', 2)}</td>
                                     <td>{formatValue(location.global_average, 'number')}</td>
                                     <td>{formatBoolean(location.global_avg_cost)}</td>
                                     <td>{formatValue(location.min_expenseindex, 'number')}</td>
