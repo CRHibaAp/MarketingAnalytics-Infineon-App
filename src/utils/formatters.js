@@ -34,3 +34,24 @@ export const formatBoolean = (value) => {
 
     return 'N/A';
 };
+
+export const formatCurrency = (value, decimals = 2) => {
+    if (value === null || value === undefined) return '€0.00';
+    const numValue = parseFloat(value);
+    if (isNaN(numValue)) return '€0.00';
+    return `€${numValue.toFixed(decimals)}`;
+};
+
+export const formatNumber = (value, decimals = 2) => {
+    if (value === null || value === undefined) return '0';
+    const numValue = parseFloat(value);
+    if (isNaN(numValue)) return '0';
+    return numValue.toFixed(decimals);
+};
+
+export const formatPercent = (value, decimals = 2) => {
+    if (value === null || value === undefined) return '0%';
+    const numValue = parseFloat(value);
+    if (isNaN(numValue)) return '0%';
+    return `${numValue.toFixed(decimals)}%`;
+};

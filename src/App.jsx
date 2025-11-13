@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { BarChart3, TrendingUp, MapPin, Target, Euro, MousePointerClick, Hash, Moon, Sun, Bot } from 'lucide-react';
+import { BarChart3, TrendingUp, MapPin, Target, Euro, MousePointerClick, Hash, Moon, Sun, Bot, Database } from 'lucide-react';
 import Dashboard from './components/Dashboard';
 import CampaignView from './components/CampaignView';
 import LocationView from './components/LocationView';
@@ -7,6 +7,7 @@ import AdView from './components/AdView';
 import KeywordView from './components/KeywordView';
 import Chatbot from './components/Chatbot';
 import ChatbotView from './components/ChatbotView';
+import DataExplorer from './components/DataExplorer';
 import { supabase } from './lib/supabase';
 import './App.css';
 
@@ -124,6 +125,7 @@ function App() {
         { id: 'locations', label: 'Locations', icon: MapPin },
         { id: 'keywords', label: 'Keywords', icon: Hash },
         { id: 'ads', label: 'Ads', icon: TrendingUp },
+        { id: 'data-explorer', label: 'Data Explorer', icon: Database },
         { id: 'chatbot', label: 'Lexora AI', icon: Bot }
     ];
 
@@ -187,6 +189,7 @@ function App() {
                             {activeView === 'locations' && <LocationView selectedFilter={selectedFilter} onClearFilter={() => setSelectedFilter(null)} />}
                             {activeView === 'keywords' && <KeywordView selectedFilter={selectedFilter} onClearFilter={() => setSelectedFilter(null)} />}
                             {activeView === 'ads' && <AdView selectedFilter={selectedFilter} onClearFilter={() => setSelectedFilter(null)} />}
+                            {activeView === 'data-explorer' && <DataExplorer />}
                             {activeView === 'chatbot' && <ChatbotView />}
                         </>
                     )}

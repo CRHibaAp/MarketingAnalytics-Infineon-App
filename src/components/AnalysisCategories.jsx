@@ -16,13 +16,6 @@ function AnalysisCategories({ onCategoryClick, onNavigate }) {
 
     useEffect(() => {
         loadCategoryData();
-
-        // Auto-refresh every 30 seconds
-        const refreshInterval = setInterval(() => {
-            loadCategoryData();
-        }, 30000);
-
-        return () => clearInterval(refreshInterval);
     }, []);
 
     const loadCategoryData = async () => {
