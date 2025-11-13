@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Search, Filter, Download, Hash, X } from 'lucide-react';
+import { Search, Filter, Download, Hash, X, Info } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { formatValue, formatBoolean } from '../utils/formatters';
 import './TableView.css';
@@ -121,6 +121,27 @@ function KeywordView({ selectedFilter, onClearFilter }) {
         }
     };
 
+    const getColumnMetadata = () => [
+        { key: 'keyword', label: 'Keyword', description: 'Search keyword used', aggregation: 'None', analysis: 'Identification' },
+        { key: 'campaign', label: 'Campaign', description: 'Associated campaign name', aggregation: 'None', analysis: 'Identification' },
+        { key: 'cost', label: 'Cost', description: 'Total keyword advertising spend', aggregation: 'SUM', analysis: 'Cost Analysis' },
+        { key: 'avgcost', label: 'Avg Cost', description: 'Average cost per action', aggregation: 'AVG', analysis: 'Cost Efficiency' },
+        { key: 'convvalue', label: 'Conv Value', description: 'Total conversion value', aggregation: 'SUM', analysis: 'Revenue Analysis' },
+        { key: 'interactions', label: 'Interactions', description: 'Total user interactions', aggregation: 'SUM', analysis: 'Engagement Analysis' },
+        { key: 'interactionrate', label: 'Interaction Rate', description: 'Percentage of interactions', aggregation: 'AVG', analysis: 'Engagement Analysis' },
+        { key: 'engagements', label: 'Engagements', description: 'User engagement count', aggregation: 'SUM', analysis: 'Engagement Analysis' },
+        { key: 'engagementrate', label: 'Engagement Rate', description: 'User engagement percentage', aggregation: 'AVG', analysis: 'Engagement Analysis' },
+        { key: 'ctr', label: 'CTR', description: 'Click-through rate', aggregation: 'AVG', analysis: 'Performance Metrics' },
+        { key: 'conversions', label: 'Conversions', description: 'Total conversions achieved', aggregation: 'SUM', analysis: 'Performance Metrics' },
+        { key: 'revenue', label: 'Revenue', description: 'Total revenue generated', aggregation: 'SUM', analysis: 'Revenue Analysis' },
+        { key: 'clicks', label: 'Clicks', description: 'Total clicks on keyword', aggregation: 'SUM', analysis: 'Traffic Metrics' },
+        { key: 'roas', label: 'ROAS', description: 'Return on Ad Spend ratio', aggregation: 'AVG', analysis: 'ROI Analysis' },
+        { key: 'global_average', label: 'Global Average', description: 'Global benchmark average', aggregation: 'AVG', analysis: 'Benchmark Comparison' },
+        { key: 'global_avg_cost', label: 'Global Avg Cost', description: 'Above global average cost', aggregation: 'Boolean', analysis: 'Benchmark Comparison' },
+        { key: 'min_expenseindex', label: 'Min ExpenseIndex', description: 'Minimum expense trend index', aggregation: 'MIN', analysis: 'Trend Analysis' },
+        { key: 'max_expenseindex', label: 'Max ExpenseIndex', description: 'Maximum expense trend index', aggregation: 'MAX', analysis: 'Trend Analysis' },
+    ];
+
     if (loading) {
         return (
             <div className="loading-container">
@@ -196,24 +217,27 @@ function KeywordView({ selectedFilter, onClearFilter }) {
                     <table className="data-table">
                         <thead>
                             <tr>
-                                <th>Keyword</th>
-                                <th>Campaign</th>
-                                <th>Cost</th>
-                                <th>Avg Cost</th>
-                                <th>Conv Value</th>
-                                <th>Interactions</th>
-                                <th>Interaction Rate</th>
-                                <th>Engagements</th>
-                                <th>Engagement Rate</th>
-                                <th>CTR</th>
-                                <th>Conversions</th>
-                                <th>Revenue</th>
-                                <th>Clicks</th>
-                                <th>ROAS</th>
-                                <th>Global Average</th>
-                                <th>Global Avg Cost</th>
-                                <th>Min ExpenseIndex</th>
-                                <th>Max ExpenseIndex</th>
+                                {getColumnMetadata().map((col) => (
+                                    <th key={col.key}>
+                                        <div className="column-header">
+                                            <span>{col.label}</span>
+                                            <div className="info-icon-wrapper">
+                                                <Info size={14} className="info-icon" />
+                                                <div className="metric-tooltip">
+                                                    <div className="tooltip-row">
+                                                        <strong>Description:</strong> {col.description}
+                                                    </div>
+                                                    <div className="tooltip-row">
+                                                        <strong>Aggregation:</strong> {col.aggregation}
+                                                    </div>
+                                                    <div className="tooltip-row">
+                                                        <strong>Analysis Type:</strong> {col.analysis}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </th>
+                                ))}
                             </tr>
                         </thead>
                         <tbody>
