@@ -194,7 +194,7 @@ function Dashboard({ stats, onNavigate }) {
 
     const statCards = [
         {
-            title: 'Total Spend',
+            title: 'Total Spend (Annual)',
             value: `€${parseFloat(stats.totalCost).toLocaleString()}`,
             icon: DollarSign,
             color: '#10b981',
@@ -202,7 +202,7 @@ function Dashboard({ stats, onNavigate }) {
             trendKey: 'costTrend'
         },
         {
-            title: 'Total Clicks',
+            title: 'Total Clicks (Annual)',
             value: parseInt(stats.totalClicks).toLocaleString(),
             icon: MousePointerClick,
             color: '#34d399',
@@ -210,7 +210,7 @@ function Dashboard({ stats, onNavigate }) {
             trendKey: 'clicksTrend'
         },
         {
-            title: 'Conversions',
+            title: 'Conversions (Annual)',
             value: parseFloat(stats.totalConversions).toLocaleString(),
             icon: Target,
             color: '#6ee7b7',
@@ -218,7 +218,7 @@ function Dashboard({ stats, onNavigate }) {
             trendKey: 'conversionsTrend'
         },
         {
-            title: 'Avg CTR',
+            title: 'Avg CTR (Annual)',
             value: `${stats.avgCTR}%`,
             icon: TrendingUp,
             color: '#f59e0b',
@@ -234,6 +234,7 @@ function Dashboard({ stats, onNavigate }) {
             <div className="dashboard-header">
                 <div>
                     <h2>Campaign Performance Overview</h2>
+                    <p className="data-period-notice">Annual Performance Data (12-Month Period)</p>
                     <p>Click on any item to view detailed analytics</p>
                 </div>
             </div>
@@ -242,7 +243,7 @@ function Dashboard({ stats, onNavigate }) {
                 <div className="stat-card">
                     <div className="stat-header">
                         <div className="stat-title-row">
-                            <h3>Total Spend</h3>
+                            <h3>Total Spend (Annual)</h3>
                             {trends.costTrend !== 0 && (
                                 <span className={`trend-indicator ${trends.costTrend >= 0 ? 'trend-up' : 'trend-down'}`}>
                                     {trends.costTrend >= 0 ? <TrendingUp size={16} /> : <TrendingDown size={16} />}
@@ -257,7 +258,7 @@ function Dashboard({ stats, onNavigate }) {
                 <div className="stat-card">
                     <div className="stat-header">
                         <div className="stat-title-row">
-                            <h3>Total Clicks</h3>
+                            <h3>Total Clicks (Annual)</h3>
                             {trends.clicksTrend !== 0 && (
                                 <span className={`trend-indicator ${trends.clicksTrend >= 0 ? 'trend-up' : 'trend-down'}`}>
                                     {trends.clicksTrend >= 0 ? <TrendingUp size={16} /> : <TrendingDown size={16} />}
@@ -272,7 +273,7 @@ function Dashboard({ stats, onNavigate }) {
                 <div className="stat-card">
                     <div className="stat-header">
                         <div className="stat-title-row">
-                            <h3>Conversions</h3>
+                            <h3>Conversions (Annual)</h3>
                             {trends.conversionsTrend !== 0 && (
                                 <span className={`trend-indicator ${trends.conversionsTrend >= 0 ? 'trend-up' : 'trend-down'}`}>
                                     {trends.conversionsTrend >= 0 ? <TrendingUp size={16} /> : <TrendingDown size={16} />}
@@ -287,7 +288,7 @@ function Dashboard({ stats, onNavigate }) {
                 <div className="stat-card">
                     <div className="stat-header">
                         <div className="stat-title-row">
-                            <h3>Avg CTR</h3>
+                            <h3>Avg CTR (Annual)</h3>
                             {trends.ctrTrend !== 0 && (
                                 <span className={`trend-indicator ${trends.ctrTrend >= 0 ? 'trend-up' : 'trend-down'}`}>
                                     {trends.ctrTrend >= 0 ? <TrendingUp size={16} /> : <TrendingDown size={16} />}

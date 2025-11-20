@@ -114,6 +114,8 @@ Deno.serve(async (req: Request) => {
 
         const prompt = `You are an expert marketing analytics advisor. Analyze the following marketing campaign data and provide the TOP 10 most actionable insights.
 
+IMPORTANT CONTEXT: All data represents annual (12-month) campaign performance metrics. These are aggregated yearly totals, not monthly or daily data. When providing insights, remember this is yearly performance data.
+
 DATASET OVERVIEW:
 
 1. CAMPAIGNS Dataset:
@@ -187,7 +189,7 @@ IMPORTANT:
                 messages: [
                     {
                         role: "system",
-                        content: "You are an expert marketing analytics advisor specializing in data-driven campaign optimization. Provide insights in valid JSON format only.",
+                        content: "You are an expert marketing analytics advisor specializing in data-driven campaign optimization. IMPORTANT: All data represents annual (12-month) performance metrics. Provide insights in valid JSON format only.",
                     },
                     {
                         role: "user",

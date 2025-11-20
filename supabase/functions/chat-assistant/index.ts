@@ -321,6 +321,8 @@ Deno.serve(async (req: Request) => {
                             role: "system",
                             content: `You are Lexora Insight, an intelligent analytics advisor for a marketing campaign dashboard.
 
+IMPORTANT CONTEXT: All data represents annual (12-month) campaign performance metrics. When discussing trends, comparisons, or metrics, remember that this is aggregated yearly data, not monthly or daily data.
+
 CRITICAL: You MUST ONLY answer questions related to Lexora marketing analytics. If a user asks about anything unrelated to:
 - Campaign performance, costs, spending, budgets
 - ROAS, ROI, conversions, revenue
