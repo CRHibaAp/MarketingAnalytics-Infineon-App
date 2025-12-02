@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const OPENAI_API_KEY = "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";
+const OPENAI_API_KEY = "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";
 
 const corsHeaders = {
     "Access-Control-Allow-Origin": "*",
