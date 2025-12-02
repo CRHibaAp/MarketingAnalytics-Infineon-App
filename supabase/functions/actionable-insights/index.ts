@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const OPENAI_API_KEY = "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";
+const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
 
 const corsHeaders = {
     "Access-Control-Allow-Origin": "*",
