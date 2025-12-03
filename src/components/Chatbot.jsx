@@ -125,7 +125,6 @@ function Chatbot() {
 
     const deleteConversation = async (convId, e) => {
         e.stopPropagation();
-        if (!confirm('Are you sure you want to delete this conversation?')) return;
 
         try {
             const { error } = await supabase
