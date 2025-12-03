@@ -171,8 +171,8 @@ const extractProductsFromCSV = (csvData, category) => {
 };
 
 function LeadGenAssistant() {
-    const [selectedCategory, setSelectedCategory] = useState('Keyword');
-    const [selectedSubcategory, setSelectedSubcategory] = useState('ROAS');
+    const [selectedCategory, setSelectedCategory] = useState('');
+    const [selectedSubcategory, setSelectedSubcategory] = useState('');
     const [products, setProducts] = useState([]);
     const [selectedProduct, setSelectedProduct] = useState('');
     const [csvData, setCsvData] = useState([]);
@@ -188,7 +188,9 @@ function LeadGenAssistant() {
     const [showPreview, setShowPreview] = useState(false);
 
     useEffect(() => {
-        loadCSVData();
+        if (selectedCategory && selectedSubcategory) {
+            loadCSVData();
+        }
     }, [selectedCategory, selectedSubcategory]);
 
     useEffect(() => {
@@ -440,8 +442,8 @@ function LeadGenAssistant() {
     };
 
     const handleClearDataSource = () => {
-        setSelectedCategory('Keyword');
-        setSelectedSubcategory('ROAS');
+        setSelectedCategory('');
+        setSelectedSubcategory('');
         setSelectedProduct('');
         setCsvData([]);
         setPreviewData([]);
@@ -450,7 +452,7 @@ function LeadGenAssistant() {
         setError(null);
     };
 
-    const hasDataSelected = csvData.length > 0 || selectedProduct !== '';
+    const hasDataSelected = selectedCategory !== '' || selectedSubcategory !== '' || selectedProduct !== '';
     const hasResults = leads.length > 0 || salesAsset !== null || intelligence.length > 0 || showPreview;
 
     return (
@@ -478,8 +480,9 @@ function LeadGenAssistant() {
                             <select
                                 value={selectedCategory}
                                 onChange={(e) => {
-                                    setSelectedCategory(e.target.value);
-                                    setSelectedSubcategory(SUBCATEGORIES[e.target.value][0]);
+                                    const newCategory = e.target.value;
+                                    setSelectedCategory(newCategory);
+                                    setSelectedSubcategory(newCategory ? SUBCATEGORIES[newCategory][0] : '');
                                     setProducts([]);
                                     setSelectedProduct('');
                                     setLeads([]);
@@ -488,6 +491,7 @@ function LeadGenAssistant() {
                                     setShowPreview(false);
                                 }}
                             >
+                                <option value="">Select a category...</option>
                                 {CATEGORIES.map(cat => (
                                     <option key={cat} value={cat}>{cat}</option>
                                 ))}
@@ -505,8 +509,10 @@ function LeadGenAssistant() {
                                     setIntelligence([]);
                                     setShowPreview(false);
                                 }}
+                                disabled={!selectedCategory}
                             >
-                                {SUBCATEGORIES[selectedCategory].map(sub => (
+                                <option value="">Select a subcategory...</option>
+                                {selectedCategory && SUBCATEGORIES[selectedCategory].map(sub => (
                                     <option key={sub} value={sub}>{formatSubcategoryName(sub)}</option>
                                 ))}
                             </select>
@@ -517,14 +523,19 @@ function LeadGenAssistant() {
                             <select
                                 value={selectedProduct}
                                 onChange={(e) => setSelectedProduct(e.target.value)}
-                                disabled={products.length === 0}
+                                disabled={!selectedCategory || !selectedSubcategory || products.length === 0}
                             >
-                                {products.length === 0 ? (
+                                {!selectedCategory || !selectedSubcategory ? (
+                                    <option value="">Select category and subcategory first...</option>
+                                ) : products.length === 0 ? (
                                     <option value="">Loading products...</option>
                                 ) : (
-                                    products.map(product => (
-                                        <option key={product.id} value={product.id}>{product.name}</option>
-                                    ))
+                                    <>
+                                        <option value="">Select a product...</option>
+                                        {products.map(product => (
+                                            <option key={product.id} value={product.id}>{product.name}</option>
+                                        ))}
+                                    </>
                                 )}
                             </select>
                         </div>
