@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Search, Filter, Download, MapPin, X, Info } from 'lucide-react';
+import { Search, Filter, Download, MapPin, X, Info, Network } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { formatValue, formatBoolean } from '../utils/formatters';
 import './TableView.css';
@@ -12,6 +12,10 @@ function LocationView({ selectedFilter, onClearFilter }) {
     const [selectedSheetType, setSelectedSheetType] = useState('All');
     const [showFilters, setShowFilters] = useState(false);
     const [sheetTypes, setSheetTypes] = useState([]);
+    const [showClustering, setShowClustering] = useState(false);
+    const [clusters, setClusters] = useState([]);
+    const [clusteringLoading, setClusteringLoading] = useState(false);
+    const [expandedClusters, setExpandedClusters] = useState({});
 
     useEffect(() => {
         loadLocations();
@@ -114,6 +118,43 @@ function LocationView({ selectedFilter, onClearFilter }) {
         }
     };
 
+    const handleClustering = async () => {
+        setClusteringLoading(true);
+        setShowClustering(true);
+        setExpandedClusters({});
+
+        try {
+            const apiUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/location-clustering`;
+
+            const response = await fetch(apiUrl, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+
+            if (!response.ok) {
+                throw new Error('Failed to fetch clustering data');
+            }
+
+            const data = await response.json();
+            setClusters(data.clusters || []);
+        } catch (error) {
+            console.error('Error fetching clusters:', error);
+            setClusters([]);
+        } finally {
+            setClusteringLoading(false);
+        }
+    };
+
+    const handleExpandCluster = (clusterIndex) => {
+        setExpandedClusters(prev => ({
+            ...prev,
+            [clusterIndex]: (prev[clusterIndex] || 5) + 5
+        }));
+    };
+
     const getColumnMetadata = () => [
         { key: 'location', label: 'Location', description: 'Geographic location', aggregation: 'None', analysis: 'Identification' },
         { key: 'campaign', label: 'Campaign', description: 'Campaign name identifier', aggregation: 'None', analysis: 'Identification' },
@@ -171,6 +212,10 @@ function LocationView({ selectedFilter, onClearFilter }) {
                     />
                 </div>
                 <div className="control-buttons">
+                    <button className="btn-secondary" onClick={handleClustering}>
+                        <Network size={18} />
+                        Clustering
+                    </button>
                     <button className="btn-secondary" onClick={() => setShowFilters(!showFilters)}>
                         <Filter size={18} />
                         Filters
@@ -198,6 +243,109 @@ function LocationView({ selectedFilter, onClearFilter }) {
                             ))}
                         </select>
                     </div>
+                </div>
+            )}
+
+            {showClustering && (
+                <div className="clustering-panel">
+                    <div className="clustering-header">
+                        <h3>Location Clusters</h3>
+                        <button className="close-button" onClick={() => setShowClustering(false)}>
+                            <X size={20} />
+                        </button>
+                    </div>
+
+                    {clusteringLoading ? (
+                        <div className="clustering-loading">
+                            <div className="spinner"></div>
+                            <p>Analyzing locations and creating clusters...</p>
+                        </div>
+                    ) : clusters.length > 0 ? (
+                        <div className="clusters-grid">
+                            {clusters.map((cluster, index) => (
+                                <div key={index} className="cluster-card">
+                                    <div className="cluster-header">
+                                        <div className="cluster-title-group">
+                                            <h4>{cluster.name}</h4>
+                                            <div className="info-icon-wrapper">
+                                                <Info size={14} className="info-icon" />
+                                                <div className="metric-tooltip">
+                                                    <strong>Cluster Name:</strong> A descriptive label grouping similar locations based on their performance patterns and metrics
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <span className="cluster-count">{cluster.campaigns.length} locations</span>
+                                    </div>
+                                    <p className="cluster-description">{cluster.description}</p>
+
+                                    <div className="cluster-characteristics">
+                                        <div className="cluster-section-header">
+                                            <strong>Characteristics:</strong>
+                                            <div className="info-icon-wrapper">
+                                                <Info size={12} className="info-icon" />
+                                                <div className="metric-tooltip">
+                                                    <strong>Characteristics:</strong> Key performance indicators and metrics that define this cluster's behavior
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <ul>
+                                            {cluster.characteristics.map((char, i) => (
+                                                <li key={i}>{char}</li>
+                                            ))}
+                                        </ul>
+                                    </div>
+
+                                    <div className="cluster-recommendation">
+                                        <div className="cluster-section-header">
+                                            <strong>Recommendation:</strong>
+                                            <div className="info-icon-wrapper">
+                                                <Info size={12} className="info-icon" />
+                                                <div className="metric-tooltip">
+                                                    <strong>Recommendation:</strong> Actionable insights and suggested optimization strategies for locations in this cluster
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <p>{cluster.recommendation}</p>
+                                    </div>
+
+                                    <div className="cluster-campaigns">
+                                        <div className="cluster-section-header">
+                                            <strong>Locations in this cluster:</strong>
+                                            <div className="info-icon-wrapper">
+                                                <Info size={12} className="info-icon" />
+                                                <div className="metric-tooltip">
+                                                    <strong>Locations List:</strong> All locations belonging to this cluster, showing their cost and ROAS performance
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div className="campaign-list">
+                                            {cluster.campaigns.slice(0, expandedClusters[index] || 5).map((loc, i) => (
+                                                <div key={i} className="campaign-item">
+                                                    <span className="campaign-name">{loc.name}</span>
+                                                    <span className="campaign-metrics">
+                                                        {formatValue(loc.cost, 'currency')} •
+                                                        {loc.roas ? ` ROAS: ${formatValue(loc.roas, 'number', 2)}` : ' No ROAS'}
+                                                    </span>
+                                                </div>
+                                            ))}
+                                            {cluster.campaigns.length > (expandedClusters[index] || 5) && (
+                                                <button
+                                                    className="campaign-item more"
+                                                    onClick={() => handleExpandCluster(index)}
+                                                >
+                                                    +{Math.min(5, cluster.campaigns.length - (expandedClusters[index] || 5))} more locations
+                                                </button>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    ) : (
+                        <div className="clustering-empty">
+                            <p>No clusters found. Please try again.</p>
+                        </div>
+                    )}
                 </div>
             )}
 

@@ -209,12 +209,13 @@
 }
 
 .loading-spinner {
-    width: 48px;
-    height: 48px;
-    border: 4px solid #e5e7eb;
+    width: 56px;
+    height: 56px;
+    border: 5px solid rgba(59, 130, 246, 0.2);
     border-top-color: #3b82f6;
+    border-right-color: #3b82f6;
     border-radius: 50%;
-    animation: spin 0.8s linear infinite;
+    animation: spin 0.7s cubic-bezier(0.68, -0.55, 0.265, 1.55) infinite;
     margin-bottom: 16px;
 }
 
@@ -259,17 +260,20 @@
 }
 
 .column-header {
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    gap: 6px;
-    position: relative;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
 }
 
 .info-icon-wrapper {
     position: relative;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     cursor: help;
+    flex-shrink: 0;
 }
 
 .info-icon {
@@ -281,30 +285,36 @@
     color: #3b82f6;
 }
 
-.metric-tooltip {
+.cluster-card .info-icon-wrapper {
+    position: relative;
+}
+
+.cluster-card .metric-tooltip {
     position: absolute;
     top: calc(100% + 8px);
     left: 50%;
     transform: translateX(-50%);
     background: #1f2937;
     color: white;
-    padding: 12px;
+    padding: 16px 20px;
     border-radius: 8px;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: normal;
     text-transform: none;
     letter-spacing: normal;
-    white-space: nowrap;
+    white-space: normal;
     z-index: 1000;
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
     opacity: 0;
     visibility: hidden;
     transition: opacity 0.2s, visibility 0.2s;
     pointer-events: none;
-    min-width: 250px;
+    width: 400px;
+    line-height: 1.6;
+    text-align: left;
 }
 
-.metric-tooltip::before {
+.cluster-card .metric-tooltip::before {
     content: '';
     position: absolute;
     bottom: 100%;
@@ -312,6 +322,30 @@
     transform: translateX(-50%);
     border: 6px solid transparent;
     border-bottom-color: #1f2937;
+}
+
+.metric-tooltip {
+    position: fixed;
+    background: #1f2937;
+    color: white;
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: normal;
+    text-transform: none;
+    letter-spacing: normal;
+    white-space: normal;
+    z-index: 1000;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s, visibility 0.2s;
+    pointer-events: none;
+    width: max-content;
+    max-width: 350px;
+    line-height: 1.6;
+    word-wrap: break-word;
+    text-align: left;
 }
 
 .info-icon-wrapper:hover .metric-tooltip {
@@ -334,4 +368,9 @@
     font-weight: 600;
     color: #60a5fa;
     min-width: 90px;
+}
+
+.metric-tooltip strong {
+    font-weight: 600;
+    color: #60a5fa;
 }

@@ -1,8 +1,104 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Database, TrendingUp, TrendingDown, AlertCircle, Info } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { formatCurrency, formatNumber, formatPercent } from '../utils/formatters';
 import './DataExplorer.css';
+
+function InfoTooltip({ description, aggregation, analysis }) {
+    const [tooltipStyle, setTooltipStyle] = useState({});
+    const [isVisible, setIsVisible] = useState(false);
+    const iconRef = useRef(null);
+    const tooltipRef = useRef(null);
+
+    const handleMouseEnter = () => {
+        setIsVisible(true);
+        setTimeout(() => {
+            if (iconRef.current && tooltipRef.current) {
+                const iconRect = iconRef.current.getBoundingClientRect();
+                const tooltipRect = tooltipRef.current.getBoundingClientRect();
+
+                const margin = 20;
+                const offset = 12;
+
+                let top;
+                let left;
+
+                const spaceBelow = window.innerHeight - iconRect.bottom;
+                const spaceAbove = iconRect.top;
+                const spaceRight = window.innerWidth - iconRect.right;
+                const spaceLeft = iconRect.left;
+
+                if (spaceBelow >= tooltipRect.height + offset) {
+                    top = iconRect.bottom + offset;
+                    left = iconRect.right - tooltipRect.width;
+                } else if (spaceAbove >= tooltipRect.height + offset) {
+                    top = iconRect.top - tooltipRect.height - offset;
+                    left = iconRect.right - tooltipRect.width;
+                } else if (spaceRight >= tooltipRect.width + offset) {
+                    top = iconRect.top + (iconRect.height / 2) - (tooltipRect.height / 2);
+                    left = iconRect.right + offset;
+                } else {
+                    top = iconRect.top + (iconRect.height / 2) - (tooltipRect.height / 2);
+                    left = iconRect.left - tooltipRect.width - offset;
+                }
+
+                if (left < margin) {
+                    left = margin;
+                }
+                if (left + tooltipRect.width > window.innerWidth - margin) {
+                    left = window.innerWidth - tooltipRect.width - margin;
+                }
+
+                if (top < margin) {
+                    top = margin;
+                }
+                if (top + tooltipRect.height > window.innerHeight - margin) {
+                    top = window.innerHeight - tooltipRect.height - margin;
+                }
+
+                setTooltipStyle({
+                    top: `${top}px`,
+                    left: `${left}px`,
+                    opacity: 1,
+                    visibility: 'visible'
+                });
+            }
+        }, 0);
+    };
+
+    const handleMouseLeave = () => {
+        setIsVisible(false);
+        setTooltipStyle({});
+    };
+
+    return (
+        <div
+            className="info-icon-wrapper"
+            ref={iconRef}
+            onMouseEnter={handleMouseEnter}
+            onMouseLeave={handleMouseLeave}
+        >
+            <Info size={14} className="info-icon" />
+            {isVisible && (
+                <div
+                    ref={tooltipRef}
+                    className="metric-tooltip"
+                    style={tooltipStyle}
+                >
+                    <div className="tooltip-row">
+                        <strong>Description:</strong> {description}
+                    </div>
+                    <div className="tooltip-row">
+                        <strong>Aggregation:</strong> {aggregation}
+                    </div>
+                    <div className="tooltip-row">
+                        <strong>Analysis Type:</strong> {analysis}
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+}
 
 function DataExplorer() {
     const [dataType, setDataType] = useState('campaigns');
@@ -130,20 +226,11 @@ function DataExplorer() {
                                         <div className="column-header">
                                             <span>{col.label}</span>
                                             {col.description && (
-                                                <div className="info-icon-wrapper">
-                                                    <Info size={14} className="info-icon" />
-                                                    <div className="metric-tooltip">
-                                                        <div className="tooltip-row">
-                                                            <strong>Description:</strong> {col.description}
-                                                        </div>
-                                                        <div className="tooltip-row">
-                                                            <strong>Aggregation:</strong> {col.aggregation}
-                                                        </div>
-                                                        <div className="tooltip-row">
-                                                            <strong>Analysis Type:</strong> {col.analysis}
-                                                        </div>
-                                                    </div>
-                                                </div>
+                                                <InfoTooltip
+                                                    description={col.description}
+                                                    aggregation={col.aggregation}
+                                                    analysis={col.analysis}
+                                                />
                                             )}
                                         </div>
                                     </th>
