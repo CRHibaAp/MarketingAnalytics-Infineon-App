@@ -13,12 +13,12 @@
 
 .dashboard-header h2 {
   font-size: 1.875rem;
-  color: var(--color-text);
+  color: #f5f5f5;
   margin-bottom: calc(var(--spacing-unit) / 2);
 }
 
 .dashboard-header p {
-  color: var(--color-text-light);
+  color: #a3a3a3;
   font-size: 0.95rem;
 }
 
@@ -36,17 +36,15 @@
 }
 
 .stat-card {
-  background: rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  background: #ffffff !important;
   border-radius: var(--radius-lg);
   padding: calc(var(--spacing-unit) * 2.5);
-  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
   display: flex;
   flex-direction: column;
   gap: calc(var(--spacing-unit) * 2);
   transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(0, 0, 0, 0.08);
   position: relative;
   overflow: hidden;
 }
@@ -58,13 +56,13 @@
   left: 0;
   width: 100%;
   height: 3px;
-  background: linear-gradient(90deg, var(--accent-color, #10b981), transparent);
-  opacity: 0.7;
+  background: #10b981;
+  opacity: 1;
 }
 
 .stat-card:hover {
   transform: translateY(-6px) scale(1.02);
-  box-shadow: 0 8px 32px 0 rgba(16, 185, 129, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.15);
   border-color: rgba(16, 185, 129, 0.3);
 }
 
@@ -89,7 +87,7 @@
 .stat-header h3 {
   font-size: 0.875rem;
   font-weight: 600;
-  color: var(--color-text-light);
+  color: #6b7280;
   margin: 0;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -98,7 +96,7 @@
 .stat-main-value {
   font-size: 2rem;
   font-weight: 700;
-  color: var(--color-text);
+  color: #1a1a1a;
   margin: 0;
   line-height: 1;
 }
@@ -155,17 +153,17 @@
 
 .chart-header h3 {
   font-size: 1.125rem;
-  color: var(--color-text);
+  color: #f5f5f5;
   margin-bottom: calc(var(--spacing-unit) / 2);
 }
 
 .chart-header p {
-  color: var(--color-text-light);
+  color: #a3a3a3;
   font-size: 0.875rem;
 }
 
 .chart-header svg {
-  color: var(--color-text-light);
+  color: #a3a3a3;
 }
 
 .tables-grid {
@@ -176,12 +174,10 @@
 }
 
 .table-card {
-  background: var(--color-surface-glass);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  background: #ffffff;
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md), inset 0 1px 0 rgba(255, 255, 255, 0.1);
-  border: 1px solid var(--color-border);
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  border: 1px solid rgba(0, 0, 0, 0.08);
   overflow: hidden;
   transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
   display: flex;
@@ -190,9 +186,9 @@
 }
 
 .table-card:hover {
-  box-shadow: var(--shadow-lg), var(--shadow-glow), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.15);
   transform: translateY(-2px);
-  border-color: rgba(16, 185, 129, 0.15);
+  border-color: rgba(16, 185, 129, 0.3);
 }
 
 .table-header {
@@ -200,14 +196,14 @@
   justify-content: space-between;
   align-items: center;
   padding: calc(var(--spacing-unit) * 3);
-  border-bottom: 1px solid var(--color-border);
-  background: rgba(255, 255, 255, 0.03);
-  backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  background: #f9fafb;
 }
 
 .table-header h3 {
   font-size: 1.125rem;
-  color: var(--color-text);
+  color: #1a1a1a;
+  font-weight: 600;
 }
 
 .table-header svg {
@@ -227,8 +223,7 @@ table {
 }
 
 thead {
-  background: rgba(255, 255, 255, 0.03);
-  backdrop-filter: blur(10px);
+  background: #f9fafb;
 }
 
 th {
@@ -236,19 +231,18 @@ th {
   text-align: left;
   font-size: 0.875rem;
   font-weight: 600;
-  color: var(--color-text-light);
+  color: #6b7280;
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
 
 tbody tr {
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
   transition: background-color 0.2s ease;
 }
 
 tbody tr:hover {
-  background: var(--color-hover);
-  backdrop-filter: blur(10px);
+  background: #f9fafb;
 }
 
 .clickable-table .clickable-row {
@@ -257,7 +251,7 @@ tbody tr:hover {
 }
 
 .clickable-table .clickable-row:hover {
-  background: rgba(16, 185, 129, 0.08) !important;
+  background: rgba(16, 185, 129, 0.05) !important;
   transform: translateX(4px);
 }
 
@@ -268,13 +262,13 @@ tbody tr:last-child {
 td {
   padding: calc(var(--spacing-unit) * 2);
   font-size: 0.9rem;
-  color: var(--color-text);
+  color: #1a1a1a;
 }
 
 .campaign-name,
 .location-name {
   font-weight: 500;
-  color: var(--color-text);
+  color: #1a1a1a;
   max-width: 250px;
   overflow: hidden;
   text-overflow: ellipsis;

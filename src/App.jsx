@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { BarChart3, TrendingUp, MapPin, Target, Euro, MousePointerClick, Hash, Moon, Sun, Bot, Database, Users } from 'lucide-react';
+import { BarChart3, TrendingUp, MapPin, Target, Euro, MousePointerClick, Hash, Moon, Sun, Bot, Database, Users, Briefcase } from 'lucide-react';
 import Dashboard from './components/Dashboard';
 import CampaignView from './components/CampaignView';
 import LocationView from './components/LocationView';
@@ -9,6 +9,7 @@ import Chatbot from './components/Chatbot';
 import ChatbotView from './components/ChatbotView';
 import DataExplorer from './components/DataExplorer';
 import LeadGenAssistant from './components/LeadGenAssistant';
+import SalesAssistant from './components/SalesAssistant';
 import { supabase } from './lib/supabase';
 import './App.css';
 
@@ -29,6 +30,8 @@ function App() {
         totalRevenue: 0
     });
     const [loading, setLoading] = useState(true);
+    const [isTransitioning, setIsTransitioning] = useState(false);
+    const [animationDirection, setAnimationDirection] = useState(null);
 
     useEffect(() => {
         loadStats();
@@ -120,19 +123,61 @@ function App() {
         }
     };
 
-    const navigation = [
-        { id: 'dashboard', label: 'Overview', icon: BarChart3 },
-        { id: 'campaigns', label: 'Campaigns', icon: Target },
-        { id: 'locations', label: 'Locations', icon: MapPin },
-        { id: 'keywords', label: 'Keywords', icon: Hash },
-        { id: 'ads', label: 'Ads', icon: TrendingUp },
-        { id: 'data-explorer', label: 'Data Explorer', icon: Database },
-        { id: 'lead-gen', label: 'Lead Gen Assistant', icon: Users },
-        { id: 'chatbot', label: 'Lexora AI', icon: Bot }
+    const navigationGroups = [
+        {
+            items: [
+                { id: 'dashboard', label: 'Overview', icon: BarChart3 }
+            ]
+        },
+        {
+            title: 'CAMPAIGN ANALYTICS',
+            items: [
+                { id: 'campaigns', label: 'Campaigns', icon: Target },
+                { id: 'locations', label: 'Locations', icon: MapPin },
+                { id: 'keywords', label: 'Keywords', icon: Hash },
+                { id: 'ads', label: 'Ads', icon: TrendingUp },
+                { id: 'data-explorer', label: 'Data Explorer', icon: Database }
+            ]
+        },
+        {
+            title: 'AI ASSISTANTS',
+            items: [
+                { id: 'lead-gen', label: 'Lead Gen Assistant', icon: Users },
+                { id: 'sales-assistant', label: 'Sales Assistant', icon: Briefcase },
+                { id: 'chatbot', label: 'Lexora AI', icon: Bot }
+            ]
+        }
     ];
 
+    const handleNavigateToSales = () => {
+        setAnimationDirection('enter');
+        setIsTransitioning(true);
+        setTimeout(() => {
+            setActiveView('sales-assistant');
+            setIsTransitioning(false);
+        }, 300);
+    };
+
+    const handleBackToMain = () => {
+        setAnimationDirection('exit');
+        setIsTransitioning(true);
+        setTimeout(() => {
+            setActiveView('dashboard');
+            setIsTransitioning(false);
+            setAnimationDirection(null);
+        }, 300);
+    };
+
+    if (activeView === 'sales-assistant') {
+        return (
+            <div className={`view-transition ${animationDirection === 'enter' ? 'slide-in-right' : animationDirection === 'exit' ? 'slide-out-right' : ''}`}>
+                <SalesAssistant onBackToLexora={handleBackToMain} />
+            </div>
+        );
+    }
+
     return (
-        <div className="app">
+        <div className={`app view-transition ${animationDirection === 'enter' ? 'slide-out-left' : animationDirection === 'exit' ? 'slide-in-left' : ''}`}>
             <aside className={`sidebar ${sidebarVisible ? 'visible' : 'hidden'}`}>
                 <div className="sidebar-header">
                     <div className="logo" onClick={toggleSidebar}>
@@ -141,24 +186,33 @@ function App() {
                 </div>
 
                 <nav className="nav">
-                    {navigation.map((item) => {
-                        const Icon = item.icon;
-                        return (
-                            <button
-                                key={item.id}
-                                className={`nav-item ${activeView === item.id ? 'active' : ''}`}
-                                onClick={() => {
-                                    setActiveView(item.id);
-                                    if (item.id === 'dashboard') {
-                                        setSelectedFilter(null);
-                                    }
-                                }}
-                            >
-                                <Icon size={20} />
-                                <span>{item.label}</span>
-                            </button>
-                        );
-                    })}
+                    {navigationGroups.map((group, groupIndex) => (
+                        <div key={groupIndex} className="nav-group">
+                            {group.title && <div className="nav-group-title">{group.title}</div>}
+                            {group.items.map((item) => {
+                                const Icon = item.icon;
+                                return (
+                                    <button
+                                        key={item.id}
+                                        className={`nav-item ${activeView === item.id ? 'active' : ''}`}
+                                        onClick={() => {
+                                            if (item.id === 'sales-assistant') {
+                                                handleNavigateToSales();
+                                            } else {
+                                                setActiveView(item.id);
+                                                if (item.id === 'dashboard') {
+                                                    setSelectedFilter(null);
+                                                }
+                                            }
+                                        }}
+                                    >
+                                        <Icon size={20} />
+                                        <span>{item.label}</span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    ))}
                 </nav>
 
                 <div className="sidebar-footer">

@@ -1,0 +1,966 @@
+import { useState, useEffect, useRef } from 'react';
+import {
+    Cpu,
+    LayoutDashboard,
+    Compass,
+    Mic,
+    Sword,
+    BookOpen,
+    CheckCircle,
+    Zap,
+    BarChart3,
+    PlayCircle,
+    StopCircle,
+    AlertCircle,
+    DollarSign,
+    UserPlus,
+    AlertTriangle,
+    HelpCircle,
+    Target,
+    Activity,
+    Search,
+    ArrowRight,
+    X,
+    Filter,
+    ArrowLeft
+} from 'lucide-react';
+import './SalesAssistant.css';
+
+const products = [
+    {
+        id: 'aurix',
+        name: 'AURIX™ TriCore Microcontroller',
+        category: 'MCU',
+        description: 'Safety-focused multi-core microcontroller family for automotive domain controllers and ADAS.',
+        fitTags: ['automotive', 'ASIL-D', 'ADAS', 'real-time'],
+        benefits: 'Designed for safety-critical systems with lockstep cores and comprehensive toolchain support.',
+        price: '$$$',
+        url: 'https://www.infineon.com/cms/en/product/microcontroller/aurix/'
+    },
+    {
+        id: 'xmc4000',
+        name: 'XMC4000 Series',
+        category: 'MCU',
+        description: '32-bit ARM Cortex-M microcontrollers optimized for industrial control and motor management.',
+        fitTags: ['industrial', 'motor-control', 'power-electronics'],
+        benefits: 'High efficiency for motor drives and industrial automation applications.',
+        price: '$$',
+        url: 'https://www.infineon.com/cms/en/product/microcontroller/32-bit-microcontroller/'
+    },
+    {
+        id: 'coolmos',
+        name: 'CoolMOS™ MOSFET',
+        category: 'Power',
+        description: 'High-efficiency superjunction MOSFET technology for power supplies and converters.',
+        fitTags: ['smps', 'power-supply', 'ev-charger'],
+        benefits: 'Lower switching loss and improved thermal performance for compact power designs.',
+        price: '$$',
+        url: 'https://www.infineon.com/cms/en/product/power/mosfet/'
+    },
+    {
+        id: 'igbt7',
+        name: 'IGBT7',
+        category: 'Power',
+        description: 'Next-generation IGBT family for EV traction inverters and industrial drives.',
+        fitTags: ['ev', 'traction', 'high-voltage'],
+        benefits: 'Improved conduction and switching characteristics for high-power systems.',
+        price: '$$$$',
+        url: 'https://www.infineon.com/cms/en/product/power/igbt/'
+    },
+    {
+        id: 'sic-modules',
+        name: 'SiC Power Modules',
+        category: 'Power',
+        description: 'Silicon Carbide (SiC) MOSFET modules for high-efficiency chargers and inverters.',
+        fitTags: ['sic', 'ev', 'charging', 'high-efficiency'],
+        benefits: 'Higher switching frequencies and lower losses for compact and efficient topologies.',
+        price: '$$$$',
+        url: 'https://www.infineon.com/cms/en/product/power/sic/'
+    },
+    {
+        id: 'optiga-tpm',
+        name: 'OPTIGA™ Trust & TPM',
+        category: 'Security',
+        description: 'Trusted Platform Modules and secure elements for device identity and lifecycle management.',
+        fitTags: ['security', 'iot', 'provisioning'],
+        benefits: 'Hardware-rooted trust and secure provisioning for connected devices.',
+        price: '$$',
+        url: 'https://www.infineon.com/cms/en/product/security/'
+    },
+    {
+        id: 'sensors',
+        name: 'MEMS & Magnetic Sensors',
+        category: 'Sensors',
+        description: 'High-performance sensors for automotive and industrial sensing tasks.',
+        fitTags: ['sensing', 'position', 'brake-systems'],
+        benefits: 'Accurate and robust sensing solutions for demanding environments.',
+        price: '$$',
+        url: 'https://www.infineon.com/cms/en/product/sensor/'
+    },
+    {
+        id: 'power-modules-dc',
+        name: 'Power Modules for Data Centers',
+        category: 'Power',
+        description: 'High-efficiency power conversion modules tailored for datacenter infrastructure.',
+        fitTags: ['datacenter', 'efficiency', 'power-conversion'],
+        benefits: 'Improved energy efficiency and power density for hyperscale deployments.',
+        price: '$$$',
+        url: '#'
+    },
+    {
+        id: 'wireless',
+        name: 'Connectivity & Wireless Solutions',
+        category: 'Connectivity',
+        description: 'Embedded wireless and connectivity components for IoT endpoints.',
+        fitTags: ['iot', 'connectivity', 'bluetooth'],
+        benefits: 'Low-power connectivity building blocks for smart devices.',
+        price: '$$',
+        url: '#'
+    }
+];
+
+const battlecards = [
+    {
+        id: 'nxp-mcu',
+        competitor: 'NXP',
+        topic: 'Automotive MCU',
+        claim: '"We already standardized on NXP S32 family for our controllers."',
+        rebuttal_points: [
+            { title: 'Automotive Safety Credentials', text: 'AURIX targets ASIL-D and is proven in numerous production ECUs.' },
+            { title: 'Toolchain & Integration', text: 'Infineon offers reference designs, AUTOSAR support, and partner ecosystems for faster integration.' },
+        ],
+        pricing_intel: 'NXP may offer volume discounts; compare complete system TCO including verification & porting.',
+        stakeholder_focus: 'Safety Architects, System Integrators, Head of R&D',
+        trap_questions: [
+            { question: "Is NXP cheaper at volume?", response: "Volume matters, but rework and verification for safety-critical software can outweigh initial savings." }
+        ],
+        pivot_questions: [
+            "How much of your BOM needs ASIL-D certification?",
+            "What is your target time-to-market for the vehicle program?"
+        ],
+        win_theme: 'Safety-First Domain Control',
+        proof_point: 'AURIX widely used across EV traction and powertrain domain controllers.'
+    },
+    {
+        id: 'renesas',
+        competitor: 'Renesas',
+        topic: 'Mixed-signal MCU & Analog Integration',
+        claim: '"Renesas provides integrated analog + MCU options that simplify our board design."',
+        rebuttal_points: [
+            { title: 'System-Level Efficiency', text: 'Infineon\'s power devices can enable simpler analog front-ends, reducing BOM and thermal complexity.' },
+            { title: 'Automotive Roadmap', text: 'Infineon invests in automotive-grade programs and long-term supply commitments.' }
+        ],
+        pricing_intel: 'Renesas bundles analog IP; evaluate system-level savings vs. performance trade-offs.',
+        stakeholder_focus: 'Powertrain Leads, Electronics Architects',
+        trap_questions: [
+            { question: "Does Infineon have comparable analog integration?", response: "We provide optimized system reference designs to reduce analog complexity." }
+        ],
+        pivot_questions: [
+            "Which part of your system is most sensitive to thermal constraints?",
+            "Do you have in-house analog expertise for integration?"
+        ],
+        win_theme: 'System-Level Efficiency',
+        proof_point: 'Multiple OEMs reduced board complexity using Infineon MCUs with integrated power solutions.'
+    },
+    {
+        id: 'st-power',
+        competitor: 'STMicroelectronics',
+        topic: 'Power & Discrete Devices',
+        claim: '"ST has a broad discrete portfolio and global supply chain."',
+        rebuttal_points: [
+            { title: 'Technology Leadership', text: 'Infineon CoolMOS and SiC modules demonstrate measurable efficiency gains in benchmark topologies.' },
+            { title: 'EV & Charger Focus', text: 'Infineon prioritizes SiC & module roadmaps tailored for EV and fast-charging applications.' }
+        ],
+        pricing_intel: 'ST is competitive on some legacy parts; validate efficiency and module-level benefits for your design.',
+        stakeholder_focus: 'Power Electronics Engineers, CTO',
+        trap_questions: [
+            { question: "Is ST's SiC similar?", response: "Compare system-level loss and module thermal characteristics — small device advantages can scale to system savings." }
+        ],
+        pivot_questions: [
+            "What efficiency target are you trying to reach?",
+            "Are you targeting vehicle traction or ultra-fast charging?"
+        ],
+        win_theme: 'Higher Power Density',
+        proof_point: 'Infineon SiC modules adopted by leading EV charger manufacturers.'
+    },
+    {
+        id: 'ti',
+        competitor: 'Texas Instruments',
+        topic: 'Industrial & Analog',
+        claim: '"TI has robust analog and industrial MCUs for motor control."',
+        rebuttal_points: [
+            { title: 'Performance & Ecosystem', text: 'XMC and AURIX families offer deterministic control and strong partner tooling for motor and drive applications.' },
+            { title: 'Power Device Synergy', text: 'Infineon\'s power semiconductors pair tightly with our MCUs for optimized motor drive solutions.' }
+        ],
+        pricing_intel: 'TI has strong pricing on mixed-signal MCU combos; focus on system-level integration benefits.',
+        stakeholder_focus: 'Motor Control Engineers, System Architects',
+        trap_questions: [
+            { question: "Why choose Infineon over TI for motor control?", response: "Infineon provides combined MCU + power reference designs to minimize board-level tradeoffs." }
+        ],
+        pivot_questions: [
+            "How critical is deterministic real-time performance for your application?",
+            "What are your requirements for thermal and EMI performance?"
+        ],
+        win_theme: 'Deterministic Motor Control',
+        proof_point: 'Industrial customers simplified drive stacks using Infineon MCUs plus power modules.'
+    },
+    {
+        id: 'microchip',
+        competitor: 'Microchip',
+        topic: 'Security & TPM',
+        claim: '"Microchip TPMs are widely used and priced competitively."',
+        rebuttal_points: [
+            { title: 'Lifecycle & Provisioning', text: 'OPTIGA provides lifecycle services and provisioning support tailored for automotive and industrial deployments.' },
+            { title: 'Certification & Support', text: 'Infineon emphasizes certification and long-term security services for critical applications.' }
+        ],
+        pricing_intel: 'Microchip can be cheaper for simple TPM use; enterprise deployments need lifecycle and provisioning services.',
+        stakeholder_focus: 'Security Architects, Supply Chain Leads',
+        trap_questions: [
+            { question: "Why pay more for OPTIGA?", response: "You pay for certified supply-chain security, provisioning services, and long-term support." }
+        ],
+        pivot_questions: [
+            "Do you require secure provisioning and lifecycle management?",
+            "Are you operating in air-gapped or safety-critical environments?"
+        ],
+        win_theme: 'Hardware-rooted Trust',
+        proof_point: 'OPTIGA used in industrial gateways and automotive security solutions.'
+    }
+];
+
+const playbooks = {
+    'MCU': {
+        questions: [
+            {
+                id: 'design_goal',
+                text: 'Primary constraint for your controller?',
+                options: [
+                    { label: 'Safety (ASIL-D)', value: 'ASIL-D' },
+                    { label: 'Real-time determinism', value: 'real-time' },
+                    { label: 'Low power', value: 'low-power' },
+                    { label: 'Sensor integration', value: 'sensor-integration' }
+                ]
+            },
+            {
+                id: 'target_domain',
+                text: 'Target domain for this controller?',
+                options: [
+                    { label: 'Powertrain / Electric Drive', value: 'powertrain' },
+                    { label: 'ADAS / Autonomous', value: 'adas' },
+                    { label: 'Industrial Motor Control', value: 'industrial' }
+                ]
+            }
+        ]
+    },
+    'Power': {
+        questions: [
+            {
+                id: 'power_goal',
+                text: 'Primary power design objective?',
+                options: [
+                    { label: 'EV traction efficiency', value: 'ev-traction' },
+                    { label: 'Fast charging', value: 'fast-charging' },
+                    { label: 'Datacenter efficiency', value: 'datacenter' }
+                ]
+            },
+            {
+                id: 'voltage_level',
+                text: 'Voltage domain?',
+                options: [
+                    { label: 'Up to 48V', value: '48v' },
+                    { label: '400V - 800V', value: 'high-voltage' },
+                    { label: '1kV+', value: 'ultra-high' }
+                ]
+            }
+        ]
+    },
+    'Security': {
+        questions: [
+            {
+                id: 'security_focus',
+                text: 'Main security concern?',
+                options: [
+                    { label: 'Secure boot & firmware', value: 'secure-boot' },
+                    { label: 'Device identity & provisioning', value: 'provisioning' },
+                    { label: 'Runtime integrity', value: 'runtime' }
+                ]
+            }
+        ]
+    },
+    'Connectivity': {
+        questions: [
+            {
+                id: 'connect_goal',
+                text: 'Primary connectivity need?',
+                options: [
+                    { label: 'Low-power wireless', value: 'low-power' },
+                    { label: 'High-throughput', value: 'high-throughput' },
+                    { label: 'Edge analytics', value: 'edge-analytics' }
+                ]
+            }
+        ]
+    }
+};
+
+const mockConversation = [
+    { speaker: 'Seller', text: "Thanks for taking the time. Are you evaluating new components for your EV traction inverter?" },
+    { speaker: 'Customer', text: "Yes — we're focused on improving efficiency and reducing thermal footprint." },
+    { speaker: 'AI', type: 'cue', title: 'Pain Point: Efficiency', content: 'Recommend SiC modules + IGBT7: "Combine SiC modules with optimized gate drivers for higher system efficiency."' },
+    { speaker: 'Seller', text: "Do you have ASIL requirements for the controller?" },
+    { speaker: 'Customer', text: "Yes, ASIL-B now with plans to move to ASIL-D for next-gen." },
+    { speaker: 'AI', type: 'cue', title: 'Opportunity: AURIX', content: 'Suggest AURIX: "AURIX supports ASIL-D targeted designs and provides deterministic real-time performance."' },
+    { speaker: 'Seller', text: "Are you concerned about secure provisioning for OTA updates?" },
+    { speaker: 'Customer', text: "Yes — secure provisioning and lifecycle management are must-haves." },
+    { speaker: 'AI', type: 'cue', title: 'Cross-Sell: OPTIGA', content: 'Recommend OPTIGA: "Hardware-rooted trust and provisioning services reduce long-term security risk."' }
+];
+
+const NavButton = ({ active, onClick, icon: Icon, label }) => (
+    <button onClick={onClick} className={`nav-button ${active ? 'active' : ''}`}>
+        <Icon size={20} />
+        <span>{label}</span>
+    </button>
+);
+
+const StatCard = ({ title, value, subtext, icon: Icon }) => (
+    <div className="stat-card">
+        <div className="stat-card-icon">
+            <Icon size={24} />
+        </div>
+        <div className="stat-card-content">
+            <div className="stat-card-title">{title}</div>
+            <div className="stat-card-value">{value}</div>
+            <div className="stat-card-subtext">{subtext}</div>
+        </div>
+    </div>
+);
+
+const ActionItem = ({ priority, text, type }) => (
+    <div className="action-item">
+        <div className="action-item-left">
+            <div className={`priority-dot priority-${priority.toLowerCase()}`} />
+            <span className="action-item-text">{text}</span>
+        </div>
+        <span className="action-item-badge">{type}</span>
+    </div>
+);
+
+const Dashboard = () => (
+    <div className="sales-dashboard">
+        <div className="stats-grid">
+            <StatCard title="Pipeline Velocity" value="+18%" subtext="Deals moving faster vs last Q" icon={Zap} />
+            <StatCard title="Playbook Usage" value="76%" subtext="Team adherence to guided flows" icon={CheckCircle} />
+            <StatCard title="Win Rate" value="41%" subtext="Top products: AURIX" icon={BarChart3} />
+        </div>
+
+        <div className="dashboard-grid">
+            <div className="dashboard-card actions-card">
+                <h3>Recommended Actions (AI Driven)</h3>
+                <div className="actions-list">
+                    <ActionItem priority="High" text="Send 'EV Traction Case Study' to OEM - Deal Stalled 3 Days" type="Content" />
+                    <ActionItem priority="Medium" text="Schedule Power Electronics Deep Dive with Engineering" type="Meeting" />
+                    <ActionItem priority="Low" text="Update Q4 Forecast for SiC modules" type="Admin" />
+                </div>
+            </div>
+
+            <div className="dashboard-card">
+                <h3>Recent Wins</h3>
+                <div className="wins-list">
+                    <div className="win-item">
+                        <div className="win-avatar">T</div>
+                        <div className="win-details">
+                            <div className="win-name">Tier-1 Automotive</div>
+                            <div className="win-product">AURIX • $2.1M</div>
+                        </div>
+                    </div>
+                    <div className="win-item">
+                        <div className="win-avatar">S</div>
+                        <div className="win-details">
+                            <div className="win-name">Charger OEM</div>
+                            <div className="win-product">SiC Module • $1.4M</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+);
+
+const GuidedSellingWizard = ({ currentDeal, setCurrentDeal }) => {
+    const [step, setStep] = useState(1);
+    const [loading, setLoading] = useState(false);
+
+    const resetFlow = () => {
+        setStep(1);
+        setCurrentDeal({ segment: null, answers: {}, recommendations: [] });
+    };
+
+    const handleSegmentSelect = (segment) => {
+        setCurrentDeal({ ...currentDeal, segment, answers: {} });
+        setStep(2);
+    };
+
+    const handleAnswer = (questionId, value) => {
+        const currentAnswers = currentDeal.answers[questionId] || [];
+        let newAnswers;
+        if (currentAnswers.includes(value)) {
+            newAnswers = currentAnswers.filter(item => item !== value);
+        } else {
+            newAnswers = [...currentAnswers, value];
+        }
+        const updatedAnswers = { ...currentDeal.answers, [questionId]: newAnswers };
+        setCurrentDeal({ ...currentDeal, answers: updatedAnswers });
+    };
+
+    const generateRecommendations = () => {
+        setLoading(true);
+        setTimeout(() => {
+            const allSelectedTags = Object.values(currentDeal.answers).flat().map(v => v.toString().toLowerCase());
+            const recs = products.filter(p =>
+                p.category === currentDeal.segment &&
+                p.fitTags.some(tag => allSelectedTags.includes(tag.toString().toLowerCase()))
+            );
+            const finalRecs = recs.length > 0 ? recs : products.filter(p => p.category === currentDeal.segment).slice(0, 2);
+            setCurrentDeal(prev => ({ ...prev, recommendations: finalRecs }));
+            setLoading(false);
+            setStep(3);
+        }, 900);
+    };
+
+    const isQuestionAnswered = (questionId) => currentDeal.answers[questionId] && currentDeal.answers[questionId].length > 0;
+
+    const allQuestionsAnswered = () => {
+        if (!currentDeal.segment) return false;
+        const requiredQuestions = playbooks[currentDeal.segment].questions;
+        return requiredQuestions.every(q => isQuestionAnswered(q.id));
+    };
+
+    return (
+        <div className="wizard-container">
+            <div className="wizard-steps">
+                {[1, 2, 3].map((s) => (
+                    <div key={s} className="wizard-step-wrapper">
+                        <div className={`wizard-step ${step >= s ? 'active' : ''}`}>{s}</div>
+                        <span className="wizard-step-label">{s === 1 ? 'Context' : s === 2 ? 'Discovery' : 'Solution'}</span>
+                    </div>
+                ))}
+            </div>
+
+            <div className="wizard-card">
+                {step === 1 && (
+                    <div className="wizard-content">
+                        <h2>Who are you speaking with?</h2>
+                        <p className="wizard-subtitle">Select the prospect's primary domain to load the correct Infineon playbook.</p>
+
+                        <div className="segment-grid">
+                            {[
+                                { id: 'MCU', desc: 'Microcontrollers for automotive & industrial' },
+                                { id: 'Power', desc: 'Power semiconductors & modules' },
+                                { id: 'Security', desc: 'Device security & provisioning' },
+                                { id: 'Connectivity', desc: 'IoT connectivity & wireless' }
+                            ].map(option => (
+                                <button key={option.id} onClick={() => handleSegmentSelect(option.id)} className="segment-card">
+                                    <div className="segment-icon"><Cpu size={32} /></div>
+                                    <h3>{option.id}</h3>
+                                    <p>{option.desc}</p>
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                )}
+
+                {step === 2 && currentDeal.segment && (
+                    <div className="wizard-content">
+                        <div className="wizard-badge">{currentDeal.segment} Track</div>
+                        <h2>Discovery & Needs Analysis</h2>
+
+                        <div className="questions-list">
+                            {playbooks[currentDeal.segment].questions.map(q => (
+                                <div key={q.id} className="question-block">
+                                    <label className="question-label">{q.text} <span className="question-hint">(Multi-select)</span></label>
+                                    <div className="options-grid">
+                                        {q.options.map(opt => {
+                                            const isSelected = currentDeal.answers[q.id]?.includes(opt.value);
+                                            return (
+                                                <button
+                                                    key={opt.value}
+                                                    onClick={() => handleAnswer(q.id, opt.value)}
+                                                    className={`option-button ${isSelected ? 'selected' : ''}`}
+                                                >
+                                                    {isSelected && <CheckCircle size={14} />}
+                                                    {opt.label}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+
+                        <div className="wizard-actions">
+                            <button onClick={() => setStep(1)} className="btn-secondary">
+                                <ArrowLeft size={18} />
+                                Back
+                            </button>
+                            <button onClick={generateRecommendations} disabled={!allQuestionsAnswered()} className="btn-primary">
+                                Generate Solution
+                                <ArrowRight size={18} />
+                            </button>
+                        </div>
+                    </div>
+                )}
+
+                {loading && (
+                    <div className="wizard-loading">
+                        <div className="spinner"></div>
+                        <p>Analyzing inputs against Infineon portfolio...</p>
+                    </div>
+                )}
+
+                {step === 3 && !loading && (
+                    <div className="wizard-results">
+                        <div className="results-header">
+                            <div>
+                                <h2>Recommended Solution Strategy</h2>
+                                <p className="results-subtitle">Based on needs: {Object.values(currentDeal.answers).flat().map(a => a.toString().replace('_', ' ')).join(', ')}</p>
+                            </div>
+                            <button onClick={resetFlow} className="btn-reset">Start Over</button>
+                        </div>
+
+                        <div className="results-content">
+                            <h3 className="results-section-title">Primary Product Fit</h3>
+                            <div className="products-grid">
+                                {currentDeal.recommendations.map(prod => (
+                                    <div key={prod.id} className="product-card">
+                                        <div className="product-icon">
+                                            <Cpu size={32} />
+                                        </div>
+                                        <div className="product-details">
+                                            <div className="product-header">
+                                                <div>
+                                                    <h3>{prod.name}</h3>
+                                                    <span className="product-category">{prod.category}</span>
+                                                </div>
+                                                <span className="product-price">{prod.price}</span>
+                                            </div>
+                                            <p className="product-description">{prod.description}</p>
+
+                                            <div className="product-benefits">
+                                                <div className="benefits-header">
+                                                    <CheckCircle size={14} />
+                                                    <span>Why this wins</span>
+                                                </div>
+                                                <p>{prod.benefits}</p>
+                                            </div>
+
+                                            <a href={prod.url} target="_blank" rel="noopener noreferrer" className="product-link">
+                                                View Official Spec Sheet <ArrowRight size={14} />
+                                            </a>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+
+                            <div className="cross-sell-section">
+                                <h3 className="results-section-title">Cross-Sell Opportunity</h3>
+                                <div className="cross-sell-card">
+                                    <div>
+                                        <h4>Add SiC Module?</h4>
+                                        <p>Many traction customers evaluating IGBT also qualify SiC modules for higher efficiency.</p>
+                                    </div>
+                                    <button className="btn-secondary">Add to Quote</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+};
+
+const LiveAssistModule = () => {
+    const [isRecording, setIsRecording] = useState(false);
+    const [transcript, setTranscript] = useState([]);
+    const [suggestions, setSuggestions] = useState([]);
+    const [conversationIndex, setConversationIndex] = useState(0);
+    const transcriptEndRef = useRef(null);
+
+    useEffect(() => {
+        let interval;
+        if (isRecording && conversationIndex < mockConversation.length) {
+            interval = setInterval(() => {
+                const nextItem = mockConversation[conversationIndex];
+                if (nextItem.type === 'cue') {
+                    setSuggestions(prev => [nextItem, ...prev]);
+                } else {
+                    setTranscript(prev => [...prev, nextItem]);
+                }
+                setConversationIndex(prev => prev + 1);
+            }, 2000);
+        }
+        return () => clearInterval(interval);
+    }, [isRecording, conversationIndex]);
+
+    useEffect(() => {
+        transcriptEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }, [transcript]);
+
+    const toggleRecording = () => {
+        if (!isRecording && conversationIndex === mockConversation.length) {
+            setTranscript([]);
+            setSuggestions([]);
+            setConversationIndex(0);
+        }
+        setIsRecording(!isRecording);
+    };
+
+    return (
+        <div className="live-assist-grid">
+            <div className="transcript-panel">
+                <div className="panel-header">
+                    <div className="panel-header-left">
+                        <div className={`recording-indicator ${isRecording ? 'active' : ''}`} />
+                        <h3>Live Transcript</h3>
+                    </div>
+                    <button onClick={toggleRecording} className={`btn-recording ${isRecording ? 'recording' : ''}`}>
+                        {isRecording ? <><StopCircle size={18} /> Stop Listening</> : <><PlayCircle size={18} /> Start Call</>}
+                    </button>
+                </div>
+
+                <div className="transcript-content">
+                    {transcript.length === 0 && (
+                        <div className="transcript-empty">
+                            <Mic size={48} />
+                            <p>Ready to transcribe. Click "Start Call" to begin simulation.</p>
+                        </div>
+                    )}
+
+                    {transcript.map((line, idx) => (
+                        <div key={idx} className={`transcript-line ${line.speaker === 'Seller' ? 'seller' : 'customer'}`}>
+                            <div className="transcript-avatar">
+                                {line.speaker === 'Seller' ? 'YOU' : 'CUST'}
+                            </div>
+                            <div className="transcript-bubble">
+                                {line.text}
+                            </div>
+                        </div>
+                    ))}
+
+                    <div ref={transcriptEndRef} />
+                </div>
+            </div>
+
+            <div className="cues-panel">
+                <div className="panel-header">
+                    <Activity size={18} />
+                    <h3>Real-time Cues</h3>
+                </div>
+
+                <div className="cues-content">
+                    {suggestions.length === 0 ? (
+                        <div className="cues-empty">
+                            <p>Listening for keywords...</p>
+                            <p className="cues-hint">Infineon product suggestions and battlecards will appear here.</p>
+                        </div>
+                    ) : (
+                        suggestions.map((cue, idx) => (
+                            <div key={idx} className="cue-card">
+                                <div className="cue-header">
+                                    <span className="cue-title">{cue.title}</span>
+                                    <button className="cue-close"><X size={14} /></button>
+                                </div>
+                                <p className="cue-content">{cue.content}</p>
+                                <button className="btn-cue-action">View Full Battlecard</button>
+                            </div>
+                        ))
+                    )}
+                </div>
+            </div>
+        </div>
+    );
+};
+
+const BattlecardsModule = () => {
+    const [selectedCard, setSelectedCard] = useState(null);
+
+    return (
+        <div className="battlecards-grid">
+            <div className="battlecards-list">
+                <div className="panel-header">
+                    <h3>Competitors</h3>
+                </div>
+                <div className="battlecards-scroll">
+                    {battlecards.map((card, idx) => (
+                        <div
+                            key={idx}
+                            onClick={() => setSelectedCard(card)}
+                            className={`battlecard-item ${selectedCard === card ? 'active' : ''}`}
+                        >
+                            <div className="battlecard-item-header">
+                                <span className="battlecard-competitor">{card.competitor}</span>
+                                <span className="battlecard-topic">{card.topic}</span>
+                            </div>
+                            <p className="battlecard-claim">"{card.claim}"</p>
+                        </div>
+                    ))}
+                </div>
+            </div>
+
+            <div className="battlecard-detail">
+                {selectedCard ? (
+                    <>
+                        <div className="battlecard-detail-header">
+                            <div className="battlecard-detail-icon">
+                                <Sword size={24} />
+                            </div>
+                            <div>
+                                <h2>Defending against {selectedCard.competitor}</h2>
+                                <div className="battlecard-detail-meta">
+                                    <span className="battlecard-badge">{selectedCard.topic}</span>
+                                    <span className="battlecard-theme">Win Theme: <b>{selectedCard.win_theme}</b></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="battlecard-detail-content">
+                            <div className="competitor-claim">
+                                <div className="claim-header">
+                                    <AlertCircle size={18} />
+                                    <h4>Competitor Claim</h4>
+                                </div>
+                                <p className="claim-text">"{selectedCard.claim}"</p>
+                            </div>
+
+                            <div className="rebuttal-section">
+                                <h4 className="section-title">Your Winning Rebuttal</h4>
+                                <div className="rebuttal-points">
+                                    {selectedCard.rebuttal_points.map((point, idx) => (
+                                        <div key={idx} className="rebuttal-point">
+                                            <div className="rebuttal-number">{idx + 1}</div>
+                                            <div>
+                                                <h5>{point.title}</h5>
+                                                <p>{point.text}</p>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <div className="intel-grid">
+                                <div className="intel-card pricing">
+                                    <div className="intel-header">
+                                        <DollarSign size={16} />
+                                        <h5>Pricing Intel</h5>
+                                    </div>
+                                    <p>{selectedCard.pricing_intel}</p>
+                                </div>
+
+                                <div className="intel-card stakeholder">
+                                    <div className="intel-header">
+                                        <UserPlus size={16} />
+                                        <h5>Stakeholder Focus</h5>
+                                    </div>
+                                    <p>{selectedCard.stakeholder_focus}</p>
+                                </div>
+                            </div>
+
+                            <div className="questions-grid">
+                                <div>
+                                    <h4 className="section-title">Pivot Questions (Ask This)</h4>
+                                    <div className="questions-list">
+                                        {selectedCard.pivot_questions.map((q, idx) => (
+                                            <div key={idx} className="question-card pivot">
+                                                <HelpCircle size={18} />
+                                                <p>"{q}"</p>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <h4 className="section-title">Trap Questions (Avoid This)</h4>
+                                    <div className="questions-list">
+                                        {selectedCard.trap_questions.map((item, idx) => (
+                                            <div key={idx} className="question-card trap">
+                                                <div className="trap-header">
+                                                    <AlertTriangle size={14} />
+                                                    <span>Competitor Trap</span>
+                                                </div>
+                                                <p className="trap-question">"{item.question}"</p>
+                                                <p className="trap-tip">Tip: {item.response}</p>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="proof-point">
+                                <div className="proof-header">
+                                    <Target size={16} />
+                                    <span>Proof Point</span>
+                                </div>
+                                <p>{selectedCard.proof_point}</p>
+                            </div>
+                        </div>
+                    </>
+                ) : (
+                    <div className="battlecard-empty">
+                        <Sword size={48} />
+                        <p>Select a competitor scenario to view comprehensive battlecards</p>
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+};
+
+const ProductCatalog = ({ searchTerm }) => {
+    const [activeFilter, setActiveFilter] = useState('All');
+    const categories = ['All', ...new Set(products.map(p => p.category))];
+
+    const filteredProducts = products.filter(product => {
+        const searchLower = (searchTerm || '').toLowerCase();
+        const matchesSearch =
+            product.name.toLowerCase().includes(searchLower) ||
+            product.description.toLowerCase().includes(searchLower) ||
+            product.fitTags.some(tag => tag.toLowerCase().includes(searchLower));
+        const matchesCategory = activeFilter === 'All' || product.category === activeFilter;
+        return matchesSearch && matchesCategory;
+    });
+
+    return (
+        <div className="catalog-container">
+            <div className="catalog-filters">
+                <Filter size={20} />
+                {categories.map(cat => (
+                    <button
+                        key={cat}
+                        onClick={() => setActiveFilter(cat)}
+                        className={`filter-button ${activeFilter === cat ? 'active' : ''}`}
+                    >
+                        {cat}
+                    </button>
+                ))}
+            </div>
+
+            <div className="products-catalog-grid">
+                {filteredProducts.length > 0 ? (
+                    filteredProducts.map(prod => (
+                        <div key={prod.id} className="catalog-product-card">
+                            <div className="catalog-product-header">
+                                <div className="catalog-product-icon">
+                                    <Cpu size={20} />
+                                </div>
+                                <span className="catalog-product-badge">{prod.category}</span>
+                            </div>
+                            <h3>{prod.name}</h3>
+                            <p className="catalog-product-desc">{prod.description}</p>
+                            <div className="catalog-product-tags">
+                                {prod.fitTags.slice(0, 3).map(tag => (
+                                    <span key={tag} className="catalog-tag">{tag}</span>
+                                ))}
+                            </div>
+                            <a href={prod.url} target="_blank" rel="noopener noreferrer" className="catalog-product-link">
+                                View Spec Sheet
+                            </a>
+                        </div>
+                    ))
+                ) : (
+                    <div className="catalog-empty">
+                        <Search size={48} />
+                        <p className="catalog-empty-title">No products found</p>
+                        <p className="catalog-empty-text">Try adjusting your search or filter</p>
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+};
+
+function SalesAssistant({ onBackToLexora }) {
+    const [activeTab, setActiveTab] = useState('dashboard');
+    const [searchTerm, setSearchTerm] = useState('');
+    const [currentDeal, setCurrentDeal] = useState({ segment: null, answers: {}, recommendations: [] });
+
+    useEffect(() => {
+        if (activeTab !== 'catalog') setSearchTerm('');
+    }, [activeTab]);
+
+    return (
+        <div className="sales-assistant">
+            <div className="sales-top-bar">
+                <button onClick={onBackToLexora} className="back-to-main-app">
+                    <ArrowLeft size={16} />
+                    <span>Back to Main App</span>
+                </button>
+            </div>
+
+            <nav className="sales-navbar">
+                <div className="navbar-left">
+                    <div className="sales-logo">
+                        <div className="sales-logo-icon">IF</div>
+                        <div className="sales-logo-text">
+                            <span className="sales-logo-name">Infineon</span>
+                            <span className="sales-subtitle">Sales Navigator</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div className="navbar-center">
+                    <NavButton active={activeTab === 'dashboard'} onClick={() => setActiveTab('dashboard')} icon={LayoutDashboard} label="Dashboard" />
+                    <NavButton active={activeTab === 'guided-sell'} onClick={() => setActiveTab('guided-sell')} icon={Compass} label="Guided Sell" />
+                    <NavButton active={activeTab === 'live-assist'} onClick={() => setActiveTab('live-assist')} icon={Mic} label="Live Assist" />
+                    <NavButton active={activeTab === 'battlecards'} onClick={() => setActiveTab('battlecards')} icon={Sword} label="Battlecards" />
+                    <NavButton active={activeTab === 'catalog'} onClick={() => setActiveTab('catalog')} icon={BookOpen} label="Catalog" />
+                </div>
+
+                <div className="navbar-right">
+                    {activeTab === 'catalog' && (
+                        <div className="search-box">
+                            <Search size={16} />
+                            <input
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                                placeholder="Search products..."
+                            />
+                        </div>
+                    )}
+                    <div className="sales-user-profile">
+                        <div className="sales-user-avatar">
+                            <span>IF</span>
+                        </div>
+                        <span className="user-name">Infineon Sales</span>
+                    </div>
+                </div>
+            </nav>
+
+            <div className="sales-main">
+                <div className="page-header">
+                    <h1>
+                        {activeTab === 'dashboard' && 'Territory Overview'}
+                        {activeTab === 'guided-sell' && 'Guided Sell'}
+                        {activeTab === 'live-assist' && 'Live Assist'}
+                        {activeTab === 'battlecards' && 'Battlecards'}
+                        {activeTab === 'catalog' && 'Product Catalog'}
+                    </h1>
+                    <p className="page-subtitle">
+                        {activeTab === 'dashboard' && 'Real-time insights into your sales performance'}
+                        {activeTab === 'guided-sell' && 'AI-powered product recommendations for your deals'}
+                        {activeTab === 'live-assist' && 'Real-time conversation intelligence'}
+                        {activeTab === 'battlecards' && 'Win against your top competitors'}
+                        {activeTab === 'catalog' && 'Browse the complete Infineon product portfolio'}
+                    </p>
+                </div>
+
+                <main className="sales-content">
+                    {activeTab === 'dashboard' && <Dashboard />}
+                    {activeTab === 'guided-sell' && <GuidedSellingWizard currentDeal={currentDeal} setCurrentDeal={setCurrentDeal} />}
+                    {activeTab === 'live-assist' && <LiveAssistModule />}
+                    {activeTab === 'battlecards' && <BattlecardsModule />}
+                    {activeTab === 'catalog' && <ProductCatalog searchTerm={searchTerm} />}
+                </main>
+            </div>
+        </div>
+    );
+}
+
+export default SalesAssistant;

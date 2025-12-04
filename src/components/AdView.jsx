@@ -230,10 +230,6 @@ function AdView({ selectedFilter, onClearFilter }) {
                             Clear
                         </button>
                     )}
-                    <button className="btn-primary">
-                        <Download size={18} />
-                        Export
-                    </button>
                 </div>
             </div>
 

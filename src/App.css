@@ -141,7 +141,23 @@
     padding: calc(var(--spacing-unit) * 2);
     display: flex;
     flex-direction: column;
+    gap: calc(var(--spacing-unit) * 3);
+}
+
+.nav-group {
+    display: flex;
+    flex-direction: column;
     gap: var(--spacing-unit);
+}
+
+.nav-group-title {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.5);
+    padding: calc(var(--spacing-unit) * 1.5) calc(var(--spacing-unit) * 2);
+    margin-top: calc(var(--spacing-unit) * 1);
 }
 
 .nav-item {
@@ -319,5 +335,78 @@
 
     .logo h1 {
         font-size: 1.1rem;
+    }
+}
+
+/* View Transitions */
+.view-transition {
+    animation-duration: 0.4s;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    animation-fill-mode: forwards;
+    width: 100%;
+    overflow-x: hidden;
+}
+
+.slide-in-right {
+    animation-name: slideInRight;
+}
+
+.slide-out-right {
+    animation-name: slideOutRight;
+}
+
+.slide-in-left {
+    animation-name: slideInLeft;
+}
+
+.slide-out-left {
+    animation-name: slideOutLeft;
+}
+
+@keyframes slideInRight {
+    from {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+@keyframes slideOutRight {
+    from {
+        transform: translateX(0);
+        opacity: 1;
+    }
+
+    to {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+}
+
+@keyframes slideInLeft {
+    from {
+        transform: translateX(-100%);
+        opacity: 0;
+    }
+
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+@keyframes slideOutLeft {
+    from {
+        transform: translateX(0);
+        opacity: 1;
+    }
+
+    to {
+        transform: translateX(-100%);
+        opacity: 0;
     }
 }
