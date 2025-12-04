@@ -301,16 +301,97 @@ const playbooks = {
     }
 };
 
+const cuesBattlecards = {
+    'PAIN POINT: EFFICIENCY': {
+        title: 'Efficiency & Thermal Management',
+        products: ['SiC Power Modules', 'IGBT7'],
+        challenge: 'Customer is focused on improving efficiency and reducing thermal footprint in their EV traction inverter.',
+        solution_points: [
+            {
+                title: 'SiC Modules for Higher Efficiency',
+                text: 'Silicon Carbide modules enable higher switching frequencies and lower losses, directly addressing thermal concerns while improving overall system efficiency by 2-5%.'
+            },
+            {
+                title: 'Optimized Gate Drivers',
+                text: 'Pairing SiC or IGBT7 with our optimized gate driver ICs reduces switching losses and EMI, simplifying thermal design.'
+            },
+            {
+                title: 'System-Level Benefits',
+                text: 'Smaller heatsinks, reduced cooling requirements, and higher power density enable more compact inverter designs.'
+            }
+        ],
+        key_questions: [
+            'What efficiency target are you trying to reach?',
+            'What are your current thermal constraints?',
+            'Are you considering 800V architecture?'
+        ],
+        competitive_angle: 'Infineon leads in SiC adoption for EV traction with proven track record at leading OEMs.',
+        next_steps: 'Offer efficiency benchmarking, thermal simulation support, and evaluation modules.'
+    },
+    'OPPORTUNITY: AURIX': {
+        title: 'AURIX for Safety-Critical Controllers',
+        products: ['AURIX TriCore Microcontroller'],
+        challenge: 'Customer has ASIL-B requirements now with plans to move to ASIL-D for next-generation controllers.',
+        solution_points: [
+            {
+                title: 'ASIL-D Capable Architecture',
+                text: 'AURIX is specifically designed for ASIL-D applications with lockstep cores, ECC memory, and comprehensive safety mechanisms built-in.'
+            },
+            {
+                title: 'Future-Proof Investment',
+                text: 'Start with ASIL-B now on the same platform you\'ll use for ASIL-D, reducing porting effort and accelerating future program timelines.'
+            },
+            {
+                title: 'Proven Ecosystem',
+                text: 'Industry-leading AUTOSAR support, reference designs, and tool partnerships reduce integration risk and time-to-market.'
+            }
+        ],
+        key_questions: [
+            'What is your timeline for ASIL-D certification?',
+            'Are you planning to consolidate multiple ECUs into domain controllers?',
+            'What are your real-time performance requirements?'
+        ],
+        competitive_angle: 'AURIX is the most widely adopted MCU family for automotive safety-critical applications globally.',
+        next_steps: 'Provide ASIL-D migration guide, reference designs, and connect to automotive FAE team.'
+    },
+    'CROSS-SELL: OPTIGA': {
+        title: 'OPTIGA for Secure Provisioning',
+        products: ['OPTIGA Trust & TPM'],
+        challenge: 'Customer requires secure provisioning and lifecycle management for OTA updates.',
+        solution_points: [
+            {
+                title: 'Hardware-Rooted Security',
+                text: 'OPTIGA provides secure boot, device identity, and cryptographic acceleration with isolated secure element architecture.'
+            },
+            {
+                title: 'Lifecycle Management',
+                text: 'Built-in provisioning services and certificate management support secure manufacturing and field updates throughout vehicle lifetime.'
+            },
+            {
+                title: 'Automotive-Grade Certification',
+                text: 'Pre-certified for automotive security standards, reducing your certification burden and accelerating deployment.'
+            }
+        ],
+        key_questions: [
+            'How are you currently managing device provisioning?',
+            'Do you need secure storage for cryptographic keys?',
+            'What is your OTA update architecture?'
+        ],
+        competitive_angle: 'Infineon is the market leader in automotive security ICs with proven deployment at scale.',
+        next_steps: 'Offer security architecture review, provisioning service demo, and evaluation samples.'
+    }
+};
+
 const mockConversation = [
     { speaker: 'Seller', text: "Thanks for taking the time. Are you evaluating new components for your EV traction inverter?" },
     { speaker: 'Customer', text: "Yes — we're focused on improving efficiency and reducing thermal footprint." },
-    { speaker: 'AI', type: 'cue', title: 'Pain Point: Efficiency', content: 'Recommend SiC modules + IGBT7: "Combine SiC modules with optimized gate drivers for higher system efficiency."' },
+    { speaker: 'AI', type: 'cue', title: 'PAIN POINT: EFFICIENCY', content: 'Recommend SiC modules + IGBT7: "Combine SiC modules with optimized gate drivers for higher system efficiency."' },
     { speaker: 'Seller', text: "Do you have ASIL requirements for the controller?" },
     { speaker: 'Customer', text: "Yes, ASIL-B now with plans to move to ASIL-D for next-gen." },
-    { speaker: 'AI', type: 'cue', title: 'Opportunity: AURIX', content: 'Suggest AURIX: "AURIX supports ASIL-D targeted designs and provides deterministic real-time performance."' },
+    { speaker: 'AI', type: 'cue', title: 'OPPORTUNITY: AURIX', content: 'Suggest AURIX: "AURIX supports ASIL-D targeted designs and provides deterministic real-time performance."' },
     { speaker: 'Seller', text: "Are you concerned about secure provisioning for OTA updates?" },
     { speaker: 'Customer', text: "Yes — secure provisioning and lifecycle management are must-haves." },
-    { speaker: 'AI', type: 'cue', title: 'Cross-Sell: OPTIGA', content: 'Recommend OPTIGA: "Hardware-rooted trust and provisioning services reduce long-term security risk."' }
+    { speaker: 'AI', type: 'cue', title: 'CROSS-SELL: OPTIGA', content: 'Recommend OPTIGA: "Hardware-rooted trust and provisioning services reduce long-term security risk."' }
 ];
 
 const NavButton = ({ active, onClick, icon: Icon, label }) => (
@@ -582,6 +663,7 @@ const LiveAssistModule = () => {
     const [transcript, setTranscript] = useState([]);
     const [suggestions, setSuggestions] = useState([]);
     const [conversationIndex, setConversationIndex] = useState(0);
+    const [selectedBattlecard, setSelectedBattlecard] = useState(null);
     const transcriptEndRef = useRef(null);
 
     useEffect(() => {
@@ -614,68 +696,156 @@ const LiveAssistModule = () => {
     };
 
     return (
-        <div className="live-assist-grid">
-            <div className="transcript-panel">
-                <div className="panel-header">
-                    <div className="panel-header-left">
-                        <div className={`recording-indicator ${isRecording ? 'active' : ''}`} />
-                        <h3>Live Transcript</h3>
+        <>
+            <div className="live-assist-grid">
+                <div className="transcript-panel">
+                    <div className="panel-header">
+                        <div className="panel-header-left">
+                            <div className={`recording-indicator ${isRecording ? 'active' : ''}`} />
+                            <h3>Live Transcript</h3>
+                        </div>
+                        <button onClick={toggleRecording} className={`btn-recording ${isRecording ? 'recording' : ''}`}>
+                            {isRecording ? <><StopCircle size={18} /> Stop Listening</> : <><PlayCircle size={18} /> Start Call</>}
+                        </button>
                     </div>
-                    <button onClick={toggleRecording} className={`btn-recording ${isRecording ? 'recording' : ''}`}>
-                        {isRecording ? <><StopCircle size={18} /> Stop Listening</> : <><PlayCircle size={18} /> Start Call</>}
-                    </button>
-                </div>
 
-                <div className="transcript-content">
-                    {transcript.length === 0 && (
-                        <div className="transcript-empty">
-                            <Mic size={48} />
-                            <p>Ready to transcribe. Click "Start Call" to begin simulation.</p>
-                        </div>
-                    )}
-
-                    {transcript.map((line, idx) => (
-                        <div key={idx} className={`transcript-line ${line.speaker === 'Seller' ? 'seller' : 'customer'}`}>
-                            <div className="transcript-avatar">
-                                {line.speaker === 'Seller' ? 'YOU' : 'CUST'}
+                    <div className="transcript-content">
+                        {transcript.length === 0 && (
+                            <div className="transcript-empty">
+                                <Mic size={48} />
+                                <p>Ready to transcribe. Click "Start Call" to begin simulation.</p>
                             </div>
-                            <div className="transcript-bubble">
-                                {line.text}
-                            </div>
-                        </div>
-                    ))}
+                        )}
 
-                    <div ref={transcriptEndRef} />
-                </div>
-            </div>
-
-            <div className="cues-panel">
-                <div className="panel-header">
-                    <Activity size={18} />
-                    <h3>Real-time Cues</h3>
-                </div>
-
-                <div className="cues-content">
-                    {suggestions.length === 0 ? (
-                        <div className="cues-empty">
-                            <p>Listening for keywords...</p>
-                            <p className="cues-hint">Infineon product suggestions and battlecards will appear here.</p>
-                        </div>
-                    ) : (
-                        suggestions.map((cue, idx) => (
-                            <div key={idx} className="cue-card">
-                                <div className="cue-header">
-                                    <span className="cue-title">{cue.title}</span>
-                                    <button className="cue-close"><X size={14} /></button>
+                        {transcript.map((line, idx) => (
+                            <div key={idx} className={`transcript-line ${line.speaker === 'Seller' ? 'seller' : 'customer'}`}>
+                                <div className="transcript-avatar">
+                                    {line.speaker === 'Seller' ? 'YOU' : 'CUST'}
                                 </div>
-                                <p className="cue-content">{cue.content}</p>
-                                <button className="btn-cue-action">View Full Battlecard</button>
+                                <div className="transcript-bubble">
+                                    {line.text}
+                                </div>
                             </div>
-                        ))
-                    )}
+                        ))}
+
+                        <div ref={transcriptEndRef} />
+                    </div>
+                </div>
+
+                <div className="cues-panel">
+                    <div className="panel-header">
+                        <Activity size={18} />
+                        <h3>Real-time Cues</h3>
+                    </div>
+
+                    <div className="cues-content">
+                        {suggestions.length === 0 ? (
+                            <div className="cues-empty">
+                                <p>Listening for keywords...</p>
+                                <p className="cues-hint">Infineon product suggestions and battlecards will appear here.</p>
+                            </div>
+                        ) : (
+                            suggestions.map((cue, idx) => (
+                                <div key={idx} className="cue-card">
+                                    <div className="cue-header">
+                                        <span className="cue-title">{cue.title}</span>
+                                        <button className="cue-close" onClick={() => setSuggestions(suggestions.filter((_, i) => i !== idx))}>
+                                            <X size={14} />
+                                        </button>
+                                    </div>
+                                    <p className="cue-content">{cue.content}</p>
+                                    <button
+                                        className="btn-cue-action"
+                                        onClick={() => setSelectedBattlecard(cuesBattlecards[cue.title])}
+                                    >
+                                        View Full Battlecard
+                                    </button>
+                                </div>
+                            ))
+                        )}
+                    </div>
                 </div>
             </div>
-        </div>
+
+            {selectedBattlecard && (
+                <div className="battlecard-modal-overlay" onClick={() => setSelectedBattlecard(null)}>
+                    <div className="battlecard-modal" onClick={(e) => e.stopPropagation()}>
+                        <button className="modal-close" onClick={() => setSelectedBattlecard(null)}>
+                            <X size={24} />
+                        </button>
+
+                        <div className="battlecard-modal-header">
+                            <div className="battlecard-modal-icon">
+                                <Target size={28} />
+                            </div>
+                            <div>
+                                <h2>{selectedBattlecard.title}</h2>
+                                <div className="battlecard-modal-products">
+                                    {selectedBattlecard.products.map((prod, idx) => (
+                                        <span key={idx} className="product-badge">{prod}</span>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="battlecard-modal-content">
+                            <div className="challenge-section">
+                                <div className="challenge-header">
+                                    <AlertCircle size={18} />
+                                    <h4>Customer Challenge</h4>
+                                </div>
+                                <p>{selectedBattlecard.challenge}</p>
+                            </div>
+
+                            <div className="solution-section">
+                                <h4 className="section-title">Your Solution Approach</h4>
+                                <div className="solution-points">
+                                    {selectedBattlecard.solution_points.map((point, idx) => (
+                                        <div key={idx} className="solution-point">
+                                            <div className="solution-number">{idx + 1}</div>
+                                            <div>
+                                                <h5>{point.title}</h5>
+                                                <p>{point.text}</p>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <div className="questions-section">
+                                <h4 className="section-title">Key Questions to Ask</h4>
+                                <div className="questions-list">
+                                    {selectedBattlecard.key_questions.map((q, idx) => (
+                                        <div key={idx} className="question-card">
+                                            <HelpCircle size={18} />
+                                            <p>"{q}"</p>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <div className="intel-section">
+                                <div className="intel-item">
+                                    <div className="intel-header">
+                                        <Zap size={16} />
+                                        <h5>Competitive Angle</h5>
+                                    </div>
+                                    <p>{selectedBattlecard.competitive_angle}</p>
+                                </div>
+
+                                <div className="intel-item">
+                                    <div className="intel-header">
+                                        <CheckCircle size={16} />
+                                        <h5>Next Steps</h5>
+                                    </div>
+                                    <p>{selectedBattlecard.next_steps}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+        </>
     );
 };
 
