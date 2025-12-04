@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { FileText, Target, Shield, Sparkles, ExternalLink, Loader, Eye, Info, X } from 'lucide-react';
+import { supabase } from '../lib/supabase';
 import './LeadGenAssistant.css';
 
 const Tooltip = ({ children, content }) => {
@@ -90,94 +91,59 @@ const Tooltip = ({ children, content }) => {
     );
 };
 
-const CATEGORIES = ['Ad', 'Campaign', 'Keyword', 'Location'];
+const extractCampaignsFromData = (allData, categoryCode, subcategoryName) => {
+    const campaignsMap = new Map();
 
-const SUBCATEGORIES = {
-    Ad: [
-        'ROAS',
-        'AvgCost_Highest_GlobalAvg_False',
-        'AvgCost_Highest_GlobalAvg_True',
-        'AvgEngagement_Lower_GlobalAvg_False',
-        'AvgEngagement_Lower_GlobalAvg_True',
-        'Higher_Expense_Trend_Than500',
-        'Lower_Expense_Trend_Than500'
-    ],
-    Campaign: [
-        'ROAS',
-        'AvgCost_Highest_GlobalAvg_False',
-        'AvgCost_Highest_GlobalAvg_True',
-        'AvgEngagement_Lower_GlobalAvg_False',
-        'AvgEngagement_Lower_GlobalAvg_True',
-        'Higher_Expense_Trend_Than500',
-        'Lower_Expense_Trend_Than500',
-        'Page_Engagement_Trend'
-    ],
-    Keyword: [
-        'ROAS',
-        'AvgCost_Highest_GlobalAvg_False',
-        'AvgCost_Highest_GlobalAvg_True',
-        'AvgEngagement_Highest_GlobalAvg_False',
-        'AvgEngagement_Highest_GlobalAvg_True',
-        'Highest_Expense_Trend_Than500',
-        'Lowest_Expense_Trend_Than500'
-    ],
-    Location: [
-        'ROAS',
-        'AvgCost_Highest_GlobalAvg_False',
-        'AvgCost_Highest_GlobalAvg_True',
-        'Higher_Expense_Trend_Than500',
-        'Lower_Expense_Trend_Than500'
-    ]
-};
+    allData.forEach(row => {
+        let campaign = row.Campaign || row.campaign || '';
+        if (!campaign || campaign === '--') return;
 
-const extractProductsFromCSV = (csvData, category) => {
-    const productsMap = new Map();
+        campaign = String(campaign).trim();
+        if (!campaign) return;
 
-    csvData.forEach(row => {
-        let productName = '';
-        let productMetrics = {};
+        const parts = campaign.split('_');
+        if (parts.length < 2) return;
 
-        if (category === 'Keyword' && row.Keyword_A) {
-            productName = row.Keyword_A.replace(/[\[\]"]/g, '').trim();
-            productMetrics = {
-                avgCost: row.Avgcost_A || 0,
-                revenue: row.Revenue_A || 0,
-                roas: row.ROAS || 0,
-                clicks: row.Clicks_A || 0,
-                campaign: row.Campaign || ''
-            };
-        } else if (category === 'Campaign' && row.Campaign) {
-            productName = row.Campaign;
-            productMetrics = {
-                avgCost: row.Avgcost_B || 0,
-                revenue: row.Revenue_B || 0,
-                roas: row.ROAS || 0,
-                engagementRate: row.Engagementrate_B || 0
-            };
-        }
+        const prefix = parts[0];
+        const prefixParts = prefix.split('-');
+        if (prefixParts.length < 2) return;
 
-        if (productName && productName.length > 2 && !productsMap.has(productName)) {
-            const id = productName.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-            productsMap.set(productName, {
-                id,
-                name: productName,
-                description: `Infineon ${productName}`,
-                metrics: productMetrics
-            });
+        const division = prefixParts[1];
+        const productInfo = parts.slice(1).join('_');
+        const productLine = productInfo.split('.')[0];
+
+        if (division.toLowerCase() === categoryCode.toLowerCase() &&
+            productLine.toLowerCase() === subcategoryName.toLowerCase()) {
+
+            if (!campaignsMap.has(campaign)) {
+                const id = campaign.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+                campaignsMap.set(campaign, {
+                    id,
+                    name: campaign,
+                    description: `Infineon ${productLine} campaign`,
+                    metrics: {
+                        division,
+                        productLine
+                    }
+                });
+            }
         }
     });
 
-    return Array.from(productsMap.values()).slice(0, 50);
+    return Array.from(campaignsMap.values()).slice(0, 50);
 };
 
 function LeadGenAssistant() {
-    const [selectedCategory, setSelectedCategory] = useState('');
-    const [selectedSubcategory, setSelectedSubcategory] = useState('');
+    const [categories, setCategories] = useState([]);
+    const [subcategories, setSubcategories] = useState([]);
+    const [selectedCategory, setSelectedCategory] = useState(null);
+    const [selectedSubcategory, setSelectedSubcategory] = useState(null);
     const [products, setProducts] = useState([]);
     const [selectedProduct, setSelectedProduct] = useState('');
-    const [csvData, setCsvData] = useState([]);
+    const [allCampaignData, setAllCampaignData] = useState([]);
     const [previewData, setPreviewData] = useState([]);
     const [loading, setLoading] = useState(false);
+    const [loadingCategories, setLoadingCategories] = useState(true);
     const [searchingLeads, setSearchingLeads] = useState(false);
     const [generatingSalesAsset, setGeneratingSalesAsset] = useState(false);
     const [generatingIntelligence, setGeneratingIntelligence] = useState(false);
@@ -188,48 +154,108 @@ function LeadGenAssistant() {
     const [showPreview, setShowPreview] = useState(false);
 
     useEffect(() => {
-        if (selectedCategory && selectedSubcategory) {
-            loadCSVData();
-        }
-    }, [selectedCategory, selectedSubcategory]);
+        loadCategories();
+        loadAllCampaignData();
+    }, []);
 
     useEffect(() => {
-        if (csvData.length > 0) {
-            const extractedProducts = extractProductsFromCSV(csvData, selectedCategory);
-            setProducts(extractedProducts);
-            if (extractedProducts.length > 0 && !selectedProduct) {
-                setSelectedProduct(extractedProducts[0].id);
-            }
+        if (selectedCategory) {
+            loadSubcategories(selectedCategory.id);
         }
-    }, [csvData, selectedCategory]);
+    }, [selectedCategory]);
 
-    const loadCSVData = async () => {
-        setLoading(true);
-        setError(null);
-
-        try {
-            const fileName = `${selectedSubcategory}.csv`;
-            const filePath = `/data/${selectedCategory}/${fileName}`;
-
-            const response = await fetch(filePath);
-            if (!response.ok) {
-                throw new Error(`CSV file not found: ${filePath}`);
+    useEffect(() => {
+        if (selectedCategory && selectedSubcategory && allCampaignData.length > 0) {
+            try {
+                const extractedProducts = extractCampaignsFromData(
+                    allCampaignData,
+                    selectedCategory.code,
+                    selectedSubcategory.name
+                );
+                setProducts(extractedProducts);
+                if (extractedProducts.length > 0 && !selectedProduct) {
+                    setSelectedProduct(extractedProducts[0].id);
+                }
+                setPreviewData(extractedProducts.slice(0, 10));
+            } catch (err) {
+                console.error('Error extracting campaigns:', err);
+                setError('Failed to extract campaign data');
+                setProducts([]);
+                setPreviewData([]);
             }
-
-            const csvText = await response.text();
-            const data = parseCSV(csvText);
-
-            if (data.length === 0) {
-                throw new Error('CSV file is empty');
-            }
-
-            setCsvData(data);
-            setPreviewData(data.slice(0, 10));
-        } catch (error) {
-            console.error('Error loading CSV:', error);
-            setError(error.message);
-            setCsvData([]);
+        } else {
+            setProducts([]);
             setPreviewData([]);
+            setSelectedProduct('');
+        }
+    }, [selectedCategory, selectedSubcategory, allCampaignData]);
+
+    const loadCategories = async () => {
+        setLoadingCategories(true);
+        try {
+            const { data, error } = await supabase
+                .from('product_categories')
+                .select('*')
+                .order('name');
+
+            if (error) throw error;
+            setCategories(data || []);
+        } catch (err) {
+            console.error('Error loading categories:', err);
+            setError('Failed to load categories');
+        } finally {
+            setLoadingCategories(false);
+        }
+    };
+
+    const loadSubcategories = async (categoryId) => {
+        setLoading(true);
+        try {
+            const { data, error } = await supabase
+                .from('product_subcategories')
+                .select('*')
+                .eq('category_id', categoryId)
+                .order('name');
+
+            if (error) throw error;
+            setSubcategories(data || []);
+            if (data && data.length > 0) {
+                setSelectedSubcategory(data[0]);
+            }
+        } catch (err) {
+            console.error('Error loading subcategories:', err);
+            setError('Failed to load subcategories');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const loadAllCampaignData = async () => {
+        setLoading(true);
+        try {
+            const allData = [];
+            const dataTypes = ['Ad', 'Campaign', 'Keyword', 'Location'];
+            const files = ['ROAS.csv'];
+
+            for (const dataType of dataTypes) {
+                for (const file of files) {
+                    try {
+                        const filePath = `/data/${dataType}/${file}`;
+                        const response = await fetch(filePath);
+                        if (response.ok) {
+                            const csvText = await response.text();
+                            const data = parseCSV(csvText);
+                            allData.push(...data);
+                        }
+                    } catch (err) {
+                        console.log(`Could not load ${dataType}/${file}:`, err.message);
+                    }
+                }
+            }
+
+            setAllCampaignData(allData);
+        } catch (err) {
+            console.error('Error loading campaign data:', err);
         } finally {
             setLoading(false);
         }
@@ -248,7 +274,11 @@ function LeadGenAssistant() {
 
             headers.forEach((header, index) => {
                 const value = values[index];
-                row[header] = isNaN(value) || value === '' ? value : parseFloat(value);
+                if (header === 'Campaign' || header === 'campaign') {
+                    row[header] = value;
+                } else {
+                    row[header] = isNaN(value) || value === '' ? value : parseFloat(value);
+                }
             });
 
             data.push(row);
@@ -370,8 +400,8 @@ function LeadGenAssistant() {
     };
 
     const handleFindLeads = async () => {
-        if (csvData.length === 0) {
-            setError('No CSV data available. Please select a valid category and subcategory.');
+        if (!selectedProduct || products.length === 0) {
+            setError('Please select a campaign first.');
             return;
         }
 
@@ -380,6 +410,11 @@ function LeadGenAssistant() {
         setLeads([]);
 
         try {
+            const productData = getSelectedProductData();
+            if (!productData) {
+                throw new Error('Product data not found');
+            }
+
             const apiUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/serper-lead-search`;
 
             const response = await fetch(apiUrl, {
@@ -389,10 +424,10 @@ function LeadGenAssistant() {
                     'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
                 },
                 body: JSON.stringify({
-                    csvData: csvData.slice(0, 10),
-                    category: selectedCategory,
-                    subcategory: selectedSubcategory,
-                    productId: selectedProduct
+                    category: selectedCategory?.name || '',
+                    subcategory: selectedSubcategory?.name || '',
+                    productName: productData.name,
+                    productDescription: productData.description
                 })
             });
 
@@ -429,10 +464,6 @@ function LeadGenAssistant() {
         }
     };
 
-    const formatSubcategoryName = (name) => {
-        return name.replace(/_/g, ' ');
-    };
-
     const handleClearResults = () => {
         setLeads([]);
         setSalesAsset(null);
@@ -442,17 +473,17 @@ function LeadGenAssistant() {
     };
 
     const handleClearDataSource = () => {
-        setSelectedCategory('');
-        setSelectedSubcategory('');
+        setSelectedCategory(null);
+        setSelectedSubcategory(null);
+        setSubcategories([]);
         setSelectedProduct('');
-        setCsvData([]);
-        setPreviewData([]);
         setProducts([]);
+        setPreviewData([]);
         setShowPreview(false);
         setError(null);
     };
 
-    const hasDataSelected = selectedCategory !== '' || selectedSubcategory !== '' || selectedProduct !== '';
+    const hasDataSelected = selectedCategory !== null || selectedSubcategory !== null || selectedProduct !== '';
     const hasResults = leads.length > 0 || salesAsset !== null || intelligence.length > 0 || showPreview;
 
     return (
@@ -472,17 +503,19 @@ function LeadGenAssistant() {
             <div className="lead-gen-content">
                 <div className="data-source-card">
                     <h2>Select Data Source</h2>
-                    <p>Choose the category, subcategory, and product to analyze</p>
+                    <p>Choose an Infineon division, product line, and campaign to analyze</p>
 
                     <div className="data-source-selectors">
                         <div className="selector-group">
-                            <label>Category</label>
+                            <label>Division</label>
                             <select
-                                value={selectedCategory}
+                                value={selectedCategory?.id || ''}
                                 onChange={(e) => {
-                                    const newCategory = e.target.value;
-                                    setSelectedCategory(newCategory);
-                                    setSelectedSubcategory(newCategory ? SUBCATEGORIES[newCategory][0] : '');
+                                    const categoryId = e.target.value;
+                                    const category = categories.find(c => c.id === categoryId);
+                                    setSelectedCategory(category || null);
+                                    setSelectedSubcategory(null);
+                                    setSubcategories([]);
                                     setProducts([]);
                                     setSelectedProduct('');
                                     setLeads([]);
@@ -490,48 +523,57 @@ function LeadGenAssistant() {
                                     setIntelligence([]);
                                     setShowPreview(false);
                                 }}
+                                disabled={loadingCategories}
                             >
-                                <option value="">Select a category...</option>
-                                {CATEGORIES.map(cat => (
-                                    <option key={cat} value={cat}>{cat}</option>
+                                <option value="">Select a division...</option>
+                                {categories.map(cat => (
+                                    <option key={cat.id} value={cat.id}>
+                                        {cat.name} ({cat.code.toUpperCase()})
+                                    </option>
                                 ))}
                             </select>
                         </div>
 
                         <div className="selector-group">
-                            <label>Subcategory</label>
+                            <label>Product Line</label>
                             <select
-                                value={selectedSubcategory}
+                                value={selectedSubcategory?.id || ''}
                                 onChange={(e) => {
-                                    setSelectedSubcategory(e.target.value);
+                                    const subcategoryId = e.target.value;
+                                    const subcategory = subcategories.find(s => s.id === subcategoryId);
+                                    setSelectedSubcategory(subcategory || null);
+                                    setProducts([]);
+                                    setSelectedProduct('');
                                     setLeads([]);
                                     setSalesAsset(null);
                                     setIntelligence([]);
                                     setShowPreview(false);
                                 }}
-                                disabled={!selectedCategory}
+                                disabled={!selectedCategory || loading}
                             >
-                                <option value="">Select a subcategory...</option>
-                                {selectedCategory && SUBCATEGORIES[selectedCategory].map(sub => (
-                                    <option key={sub} value={sub}>{formatSubcategoryName(sub)}</option>
+                                <option value="">Select a product line...</option>
+                                {subcategories.map(sub => (
+                                    <option key={sub.id} value={sub.id}>
+                                        {sub.name}
+                                    </option>
                                 ))}
                             </select>
                         </div>
 
                         <div className="selector-group">
-                            <label>Product</label>
+                            <label>Campaign/Product</label>
                             <select
                                 value={selectedProduct}
                                 onChange={(e) => setSelectedProduct(e.target.value)}
                                 disabled={!selectedCategory || !selectedSubcategory || products.length === 0}
                             >
                                 {!selectedCategory || !selectedSubcategory ? (
-                                    <option value="">Select category and subcategory first...</option>
+                                    <option value="">Select division and product line first...</option>
                                 ) : products.length === 0 ? (
-                                    <option value="">Loading products...</option>
+                                    <option value="">No campaigns found for this combination...</option>
                                 ) : (
                                     <>
-                                        <option value="">Select a product...</option>
+                                        <option value="">Select a campaign...</option>
                                         {products.map(product => (
                                             <option key={product.id} value={product.id}>{product.name}</option>
                                         ))}
@@ -542,9 +584,10 @@ function LeadGenAssistant() {
                     </div>
 
                     <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginTop: '20px', flexWrap: 'wrap' }}>
-                        {csvData.length > 0 && (
+                        {selectedCategory && selectedSubcategory && (
                             <div className="selected-dataset" style={{ flex: 1, minWidth: '200px' }}>
-                                Selected Dataset: <strong>{formatSubcategoryName(selectedSubcategory)}</strong> ({csvData.length} records)
+                                Selected: <strong>{selectedCategory.name}</strong> / <strong>{selectedSubcategory.name}</strong>
+                                {products.length > 0 && ` (${products.length} campaigns)`}
                             </div>
                         )}
                         <div style={{ display: 'flex', gap: '12px' }}>
@@ -580,18 +623,18 @@ function LeadGenAssistant() {
                         <button
                             className="action-card blue"
                             onClick={handlePreviewData}
-                            disabled={loading || csvData.length === 0}
+                            disabled={loading || products.length === 0}
                         >
                             <div className="action-card-icon">
                                 <Eye size={32} />
                             </div>
                             <h3>Preview Data</h3>
                             <p className="action-card-description">
-                                View and explore the selected dataset
+                                View and explore the selected campaigns
                             </p>
                             <div className="action-card-what-it-does">
                                 <strong>What it does:</strong>
-                                Displays key information extracted from the product datasheet including features, target market, and use cases. Data is ready for LLM analysis.
+                                Displays campaigns matching your selected division and product line. Shows campaign names and structure for analysis.
                             </div>
                         </button>
 
@@ -634,7 +677,7 @@ function LeadGenAssistant() {
                         <button
                             className="action-card green"
                             onClick={handleFindLeads}
-                            disabled={loading || searchingLeads || csvData.length === 0}
+                            disabled={loading || searchingLeads || !selectedProduct || products.length === 0}
                         >
                             <div className="action-card-icon">
                                 {searchingLeads ? <Loader size={32} className="spin" /> : <Target size={32} />}
@@ -664,51 +707,32 @@ function LeadGenAssistant() {
                                 <h3 style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', margin: 0, flex: 1, minWidth: 0 }}>
                                     <Eye size={24} color="#3b82f6" style={{ flexShrink: 0, marginTop: '2px' }} />
                                     <span style={{ wordBreak: 'break-word', lineHeight: '1.4' }}>
-                                        Data Preview
+                                        Campaign Preview
                                     </span>
                                 </h3>
-                                <Tooltip content="View the raw data from your selected dataset. This shows the first 10 records with all available metrics and dimensions for analysis.">
+                                <Tooltip content="View campaigns matching your selected division and product line. These campaigns are available for lead generation and analysis.">
                                     <Info size={16} color="#94a3b8" style={{ flexShrink: 0, marginTop: '2px' }} />
                                 </Tooltip>
                             </div>
-                            <p>Showing first {previewData.length} records from {csvData.length} total</p>
+                            <p>Showing {previewData.length} campaigns for {selectedCategory?.name} / {selectedSubcategory?.name}</p>
                         </div>
                         <div className="results-content">
-                            <div style={{ overflowX: 'auto' }}>
-                                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                                    <thead>
-                                        <tr style={{ borderBottom: '2px solid #e2e8f0' }}>
-                                            {Object.keys(previewData[0]).map((header) => (
-                                                <th key={header} style={{
-                                                    padding: '12px',
-                                                    textAlign: 'left',
-                                                    fontSize: '13px',
-                                                    fontWeight: '600',
-                                                    color: '#475569',
-                                                    whiteSpace: 'nowrap'
-                                                }}>
-                                                    {header}
-                                                </th>
-                                            ))}
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {previewData.map((row, idx) => (
-                                            <tr key={idx} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                                                {Object.values(row).map((value, vIdx) => (
-                                                    <td key={vIdx} style={{
-                                                        padding: '12px',
-                                                        fontSize: '13px',
-                                                        color: '#64748b',
-                                                        whiteSpace: 'nowrap'
-                                                    }}>
-                                                        {typeof value === 'number' ? value.toFixed(2) : value}
-                                                    </td>
-                                                ))}
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                                {previewData.map((campaign, idx) => (
+                                    <div key={idx} style={{
+                                        padding: '16px',
+                                        backgroundColor: '#f8fafc',
+                                        borderRadius: '8px',
+                                        border: '1px solid #e2e8f0'
+                                    }}>
+                                        <div style={{ fontWeight: '600', fontSize: '14px', color: '#1e293b', marginBottom: '8px' }}>
+                                            {campaign.name}
+                                        </div>
+                                        <div style={{ fontSize: '13px', color: '#64748b' }}>
+                                            {campaign.description}
+                                        </div>
+                                    </div>
+                                ))}
                             </div>
                         </div>
                     </div>

@@ -10,9 +10,10 @@ const corsHeaders = {
 };
 
 interface LeadSearchRequest {
-    csvData: any[];
     category: string;
     subcategory: string;
+    productName: string;
+    productDescription: string;
     searchQuery?: string;
     datasheetId?: string;
 }
@@ -50,10 +51,10 @@ Deno.serve(async (req: Request) => {
             throw new Error("SERPER_API_KEY is not configured");
         }
 
-        const { csvData, category, subcategory, searchQuery, datasheetId }: LeadSearchRequest = await req.json();
+        const { category, subcategory, productName, productDescription, searchQuery, datasheetId }: LeadSearchRequest = await req.json();
 
-        if (!csvData || csvData.length === 0) {
-            throw new Error("No CSV data provided");
+        if (!productName) {
+            throw new Error("No product name provided");
         }
 
         const supabase = createClient(
@@ -61,11 +62,11 @@ Deno.serve(async (req: Request) => {
             Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
         );
 
-        // Extract keywords/brands from CSV data
-        const extractedTerms = extractSearchTerms(csvData, category);
+        // Extract keywords from product name and description
+        const extractedTerms = extractSearchTerms(productName, productDescription, subcategory);
 
         // Use custom search query if provided, otherwise use extracted terms
-        const searchTerms = searchQuery ? [searchQuery] : extractedTerms.slice(0, 5);
+        const searchTerms = searchQuery ? [searchQuery] : extractedTerms;
 
         console.log('Searching for terms:', searchTerms);
 
@@ -227,27 +228,27 @@ function calculateIntentScore(text: string): number {
     return Math.min(Math.round(score * 10) / 10, 10);
 }
 
-function extractSearchTerms(csvData: any[], category: string): string[] {
-    const terms = new Set<string>();
+function extractSearchTerms(productName: string, productDescription: string, subcategory: string): string[] {
+    const terms: string[] = [];
 
-    // Extract relevant fields based on category
-    csvData.forEach(row => {
-        if (category === 'Campaign' && row.Campaign) {
-            terms.add(row.Campaign);
-        } else if (category === 'Keyword' && row.Keyword_A) {
-            // Clean up the keyword - remove brackets and quotes
-            let keyword = row.Keyword_A.toString().replace(/[\[\]"]/g, '').trim();
-            if (keyword && keyword.length > 2) {
-                terms.add(`Infineon ${keyword}`);
-            }
-        } else if (category === 'Ad' && row.Ad_Name) {
-            terms.add(row.Ad_Name);
-        } else if (category === 'Location' && row.Location) {
-            terms.add(row.Location);
-        }
-    });
+    // Extract product line from campaign name
+    // Campaign format is typically: INF-[DIVISION]_[PRODUCT_LINE].[REST]
+    const parts = productName.split('_');
+    if (parts.length >= 2) {
+        const productLine = parts[1].split('.')[0];
+        terms.push(`Infineon ${productLine}`);
+        terms.push(`${productLine} semiconductor`);
+        terms.push(`${productLine} applications`);
+    }
 
-    return Array.from(terms).filter(term => term && term.length > 2);
+    // Add subcategory as a search term
+    if (subcategory) {
+        terms.push(`Infineon ${subcategory}`);
+        terms.push(`${subcategory} solutions`);
+    }
+
+    // Limit to 5 search terms
+    return terms.slice(0, 5);
 }
 
 async function searchSerper(query: string): Promise<SerperResult[]> {
