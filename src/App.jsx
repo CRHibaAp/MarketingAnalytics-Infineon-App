@@ -70,6 +70,35 @@ function App() {
         localStorage.setItem('darkMode', JSON.stringify(darkMode));
     }, [darkMode]);
 
+    useEffect(() => {
+        if (!user) return;
+
+        const INACTIVITY_TIMEOUT = 15 * 60 * 1000;
+        let inactivityTimer;
+
+        const resetTimer = () => {
+            clearTimeout(inactivityTimer);
+            inactivityTimer = setTimeout(async () => {
+                await supabase.auth.signOut();
+                setUser(null);
+            }, INACTIVITY_TIMEOUT);
+        };
+
+        const activityEvents = ['mousedown', 'keydown', 'scroll', 'touchstart', 'mousemove'];
+        activityEvents.forEach(event => {
+            document.addEventListener(event, resetTimer);
+        });
+
+        resetTimer();
+
+        return () => {
+            clearTimeout(inactivityTimer);
+            activityEvents.forEach(event => {
+                document.removeEventListener(event, resetTimer);
+            });
+        };
+    }, [user]);
+
     const toggleTheme = () => {
         setDarkMode(!darkMode);
     };
