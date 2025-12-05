@@ -10,10 +10,13 @@ import ChatbotView from './components/ChatbotView';
 import DataExplorer from './components/DataExplorer';
 import LeadGenAssistant from './components/LeadGenAssistant';
 import SalesAssistant from './components/SalesAssistant';
+import Auth from './components/Auth';
 import { supabase } from './lib/supabase';
 import './App.css';
 
 function App() {
+    const [user, setUser] = useState(null);
+    const [authLoading, setAuthLoading] = useState(true);
     const [activeView, setActiveView] = useState('dashboard');
     const [selectedFilter, setSelectedFilter] = useState(null);
     const [darkMode, setDarkMode] = useState(() => {
@@ -21,6 +24,7 @@ function App() {
         return saved !== null ? JSON.parse(saved) : false;
     });
     const [sidebarVisible, setSidebarVisible] = useState(true);
+    const [showSettings, setShowSettings] = useState(false);
     const [stats, setStats] = useState({
         totalCampaigns: 0,
         totalCost: 0,
@@ -32,17 +36,34 @@ function App() {
     const [loading, setLoading] = useState(true);
     const [isTransitioning, setIsTransitioning] = useState(false);
     const [animationDirection, setAnimationDirection] = useState(null);
+    const [authTransition, setAuthTransition] = useState('idle');
 
     useEffect(() => {
-        loadStats();
+        supabase.auth.getSession().then(({ data: { session } }) => {
+            setUser(session?.user ?? null);
+            setAuthLoading(false);
+        });
 
-        // Auto-refresh every 30 seconds
-        const refreshInterval = setInterval(() => {
-            loadStats();
-        }, 30000);
+        const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+            (async () => {
+                setUser(session?.user ?? null);
+            })();
+        });
 
-        return () => clearInterval(refreshInterval);
+        return () => subscription.unsubscribe();
     }, []);
+
+    useEffect(() => {
+        if (user) {
+            loadStats();
+
+            const refreshInterval = setInterval(() => {
+                loadStats();
+            }, 30000);
+
+            return () => clearInterval(refreshInterval);
+        }
+    }, [user]);
 
     useEffect(() => {
         document.documentElement.setAttribute('data-theme', darkMode ? 'dark' : 'light');
@@ -55,6 +76,24 @@ function App() {
 
     const toggleSidebar = () => {
         setSidebarVisible(!sidebarVisible);
+    };
+
+    const handleSignOut = async () => {
+        setAuthTransition('logout');
+        setTimeout(async () => {
+            await supabase.auth.signOut();
+            setUser(null);
+            setShowSettings(false);
+            setAuthTransition('idle');
+        }, 400);
+    };
+
+    const handleAuthSuccess = (user) => {
+        setAuthTransition('login');
+        setTimeout(() => {
+            setUser(user);
+            setAuthTransition('idle');
+        }, 400);
     };
 
     const loadStats = async () => {
@@ -168,6 +207,23 @@ function App() {
         }, 300);
     };
 
+    if (authLoading) {
+        return (
+            <div className="loading-container">
+                <div className="spinner"></div>
+                <p>Loading...</p>
+            </div>
+        );
+    }
+
+    if (!user) {
+        return (
+            <div className={`auth-transition ${authTransition === 'logout' ? 'fade-out' : 'fade-in'}`}>
+                <Auth onAuthSuccess={handleAuthSuccess} />
+            </div>
+        );
+    }
+
     if (activeView === 'sales-assistant') {
         return (
             <div className={`view-transition ${animationDirection === 'enter' ? 'slide-in-right' : animationDirection === 'exit' ? 'slide-out-right' : ''}`}>
@@ -177,7 +233,7 @@ function App() {
     }
 
     return (
-        <div className={`app view-transition ${animationDirection === 'enter' ? 'slide-out-left' : animationDirection === 'exit' ? 'slide-in-left' : ''}`}>
+        <div className={`app view-transition ${authTransition === 'login' ? 'fade-in' : authTransition === 'logout' ? 'fade-out' : ''} ${animationDirection === 'enter' ? 'slide-out-left' : animationDirection === 'exit' ? 'slide-in-left' : ''}`}>
             <aside className={`sidebar ${sidebarVisible ? 'visible' : 'hidden'}`}>
                 <div className="sidebar-header">
                     <div className="logo" onClick={toggleSidebar}>
@@ -216,9 +272,41 @@ function App() {
                 </nav>
 
                 <div className="sidebar-footer">
-                    <button className="theme-toggle" onClick={toggleTheme} title={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}>
-                        {darkMode ? <Sun size={20} /> : <Moon size={20} />}
+                    <button
+                        className="settings-toggle"
+                        onClick={() => setShowSettings(!showSettings)}
+                        title="Settings"
+                    >
+                        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" width="20" height="20">
+                            <line x1="4" y1="6" x2="20" y2="6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                            <line x1="4" y1="12" x2="20" y2="12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                            <line x1="4" y1="18" x2="20" y2="18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                            <circle cx="8" cy="6" r="2" fill="currentColor" />
+                            <circle cx="16" cy="12" r="2" fill="currentColor" />
+                            <circle cx="12" cy="18" r="2" fill="currentColor" />
+                        </svg>
                     </button>
+
+                    <div className={`settings-menu ${showSettings ? 'show' : ''}`}>
+                        <div className="settings-menu-content">
+                            <div className="settings-item">
+                                <span>Theme</span>
+                                <button className="theme-switch" onClick={toggleTheme}>
+                                    {darkMode ? <Sun size={18} /> : <Moon size={18} />}
+                                    <span>{darkMode ? 'Light' : 'Dark'}</span>
+                                </button>
+                            </div>
+                            <div className="settings-divider"></div>
+                            <button className="settings-item sign-out" onClick={handleSignOut}>
+                                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" width="18" height="18">
+                                    <path d="M9 21H5C4.46957 21 3.96086 20.7893 3.58579 20.4142C3.21071 20.0391 3 19.5304 3 19V5C3 4.46957 3.21071 3.96086 3.58579 3.58579C3.96086 3.21071 4.46957 3 5 3H9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                                    <path d="M16 17L21 12L16 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                                    <path d="M21 12H9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                                </svg>
+                                <span>Sign Out</span>
+                            </button>
+                        </div>
+                    </div>
                 </div>
             </aside>
 
