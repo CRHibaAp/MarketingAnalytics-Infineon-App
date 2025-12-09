@@ -11,6 +11,20 @@ function TrafficView() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [selectedMetric, setSelectedMetric] = useState('all');
+    const [isDarkMode, setIsDarkMode] = useState(false);
+
+    useEffect(() => {
+        const checkDarkMode = () => {
+            setIsDarkMode(document.documentElement.classList.contains('dark'));
+        };
+
+        checkDarkMode();
+
+        const observer = new MutationObserver(checkDarkMode);
+        observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+
+        return () => observer.disconnect();
+    }, []);
 
     useEffect(() => {
         fetchTrafficData();
@@ -167,7 +181,7 @@ function TrafficView() {
     const paidTrafficChange = calculateChange('Paid Traffic');
 
     return (
-        <div className="traffic-view">
+        <div className={`traffic-view ${isDarkMode ? 'dark' : ''}`}>
             <div className="traffic-header">
                 <div className="traffic-title-section">
                     <BarChart3 size={32} />
@@ -310,19 +324,19 @@ function TrafficView() {
                                     </linearGradient>
                                 ))}
                             </defs>
-                            <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                            <CartesianGrid strokeDasharray="3 3" stroke={isDarkMode ? '#334155' : '#e2e8f0'} />
                             <XAxis
                                 dataKey="month"
-                                stroke="#64748b"
-                                tick={{ fontSize: 12 }}
+                                stroke={isDarkMode ? '#94a3b8' : '#64748b'}
+                                tick={{ fontSize: 12, fill: isDarkMode ? '#94a3b8' : '#64748b' }}
                                 tickFormatter={(value) => {
                                     const [year, month] = value.split('-');
                                     return `${month}/${year.slice(2)}`;
                                 }}
                             />
                             <YAxis
-                                stroke="#64748b"
-                                tick={{ fontSize: 12 }}
+                                stroke={isDarkMode ? '#94a3b8' : '#64748b'}
+                                tick={{ fontSize: 12, fill: isDarkMode ? '#94a3b8' : '#64748b' }}
                                 tickFormatter={(value) => {
                                     if (selectedMetric === 'cost') {
                                         return `$${(value / 1000).toFixed(0)}k`;
@@ -332,10 +346,11 @@ function TrafficView() {
                             />
                             <Tooltip
                                 contentStyle={{
-                                    backgroundColor: 'white',
-                                    border: '1px solid #e2e8f0',
+                                    backgroundColor: isDarkMode ? '#1e293b' : 'white',
+                                    border: isDarkMode ? '1px solid #334155' : '1px solid #e2e8f0',
                                     borderRadius: '8px',
-                                    padding: '12px'
+                                    padding: '12px',
+                                    color: isDarkMode ? '#f1f5f9' : '#1e293b'
                                 }}
                                 formatter={formatTooltipValue}
                             />

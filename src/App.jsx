@@ -68,6 +68,11 @@ function App() {
 
     useEffect(() => {
         document.documentElement.setAttribute('data-theme', darkMode ? 'dark' : 'light');
+        if (darkMode) {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
         localStorage.setItem('darkMode', JSON.stringify(darkMode));
     }, [darkMode]);
 
