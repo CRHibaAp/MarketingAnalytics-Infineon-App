@@ -3,6 +3,7 @@ import { TrendingUp, TrendingDown, BarChart3, DollarSign, MousePointer, Hash, Al
 import { LineChart, Line, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { supabase } from '../lib/supabase';
 import { formatNumber, formatCurrency } from '../utils/formatters';
+import ViewSuggestions from './ViewSuggestions';
 import './TrafficView.css';
 
 function TrafficView() {
@@ -166,6 +167,10 @@ function TrafficView() {
     const organicCostChange = calculateChange('Organic Traffic Cost');
     const paidTrafficChange = calculateChange('Paid Traffic');
 
+    const handleSuggestionClick = (suggestion) => {
+        window.dispatchEvent(new CustomEvent('openChatWithQuery', { detail: suggestion }));
+    };
+
     return (
         <div className="traffic-view">
             <div className="traffic-header">
@@ -177,6 +182,8 @@ function TrafficView() {
                     </div>
                 </div>
             </div>
+
+            <ViewSuggestions viewType="traffic" onSuggestionClick={handleSuggestionClick} />
 
             <div className="traffic-metrics-grid">
                 <div className="traffic-metric-card">

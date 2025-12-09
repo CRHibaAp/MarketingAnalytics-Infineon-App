@@ -30,6 +30,7 @@ import {
     Users
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import LeadGenSuggestions from './LeadGenSuggestions';
 import './LeadGenAssistant.css';
 
 const products = [
@@ -471,7 +472,7 @@ const Dashboard = () => (
     </div>
 );
 
-const GuidedSellingWizard = ({ currentDeal, setCurrentDeal }) => {
+const GuidedSellingWizard = ({ currentDeal, setCurrentDeal, onSuggestionClick }) => {
     const [step, setStep] = useState(1);
     const [loading, setLoading] = useState(false);
 
@@ -522,6 +523,8 @@ const GuidedSellingWizard = ({ currentDeal, setCurrentDeal }) => {
 
     return (
         <div className="wizard-container">
+            <LeadGenSuggestions module="guided-sell" onSuggestionClick={onSuggestionClick} />
+
             <div className="wizard-steps">
                 {[1, 2, 3].map((s) => (
                     <div key={s} className="wizard-step-wrapper">
@@ -664,7 +667,7 @@ const GuidedSellingWizard = ({ currentDeal, setCurrentDeal }) => {
     );
 };
 
-const LiveAssistModule = () => {
+const LiveAssistModule = ({ onSuggestionClick }) => {
     const [isRecording, setIsRecording] = useState(false);
     const [transcript, setTranscript] = useState([]);
     const [suggestions, setSuggestions] = useState([]);
@@ -703,6 +706,8 @@ const LiveAssistModule = () => {
 
     return (
         <>
+            <LeadGenSuggestions module="live-assist" onSuggestionClick={onSuggestionClick} />
+
             <div className="live-assist-grid">
                 <div className="transcript-panel">
                     <div className="panel-header">
@@ -855,141 +860,145 @@ const LiveAssistModule = () => {
     );
 };
 
-const BattlecardsModule = () => {
+const BattlecardsModule = ({ onSuggestionClick }) => {
     const [selectedCard, setSelectedCard] = useState(null);
 
     return (
-        <div className="battlecards-grid">
-            <div className="battlecards-list">
-                <div className="panel-header">
-                    <h3>Competitors</h3>
-                </div>
-                <div className="battlecards-scroll">
-                    {battlecards.map((card, idx) => (
-                        <div
-                            key={idx}
-                            onClick={() => setSelectedCard(card)}
-                            className={`battlecard-item ${selectedCard === card ? 'active' : ''}`}
-                        >
-                            <div className="battlecard-item-header">
-                                <span className="battlecard-competitor">{card.competitor}</span>
-                                <span className="battlecard-topic">{card.topic}</span>
-                            </div>
-                            <p className="battlecard-claim">"{card.claim}"</p>
-                        </div>
-                    ))}
-                </div>
-            </div>
+        <>
+            <LeadGenSuggestions module="battlecards" onSuggestionClick={onSuggestionClick} />
 
-            <div className="battlecard-detail">
-                {selectedCard ? (
-                    <>
-                        <div className="battlecard-detail-header">
-                            <div className="battlecard-detail-icon">
-                                <Sword size={24} />
-                            </div>
-                            <div>
-                                <h2>Defending against {selectedCard.competitor}</h2>
-                                <div className="battlecard-detail-meta">
-                                    <span className="battlecard-badge">{selectedCard.topic}</span>
-                                    <span className="battlecard-theme">Win Theme: <b>{selectedCard.win_theme}</b></span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div className="battlecard-detail-content">
-                            <div className="competitor-claim">
-                                <div className="claim-header">
-                                    <AlertCircle size={18} />
-                                    <h4>Competitor Claim</h4>
-                                </div>
-                                <p className="claim-text">"{selectedCard.claim}"</p>
-                            </div>
-
-                            <div className="rebuttal-section">
-                                <h4 className="section-title">Your Winning Rebuttal</h4>
-                                <div className="rebuttal-points">
-                                    {selectedCard.rebuttal_points.map((point, idx) => (
-                                        <div key={idx} className="rebuttal-point">
-                                            <div className="rebuttal-number">{idx + 1}</div>
-                                            <div>
-                                                <h5>{point.title}</h5>
-                                                <p>{point.text}</p>
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-
-                            <div className="intel-grid">
-                                <div className="intel-card pricing">
-                                    <div className="intel-header">
-                                        <DollarSign size={16} />
-                                        <h5>Pricing Intel</h5>
-                                    </div>
-                                    <p>{selectedCard.pricing_intel}</p>
-                                </div>
-
-                                <div className="intel-card stakeholder">
-                                    <div className="intel-header">
-                                        <UserPlus size={16} />
-                                        <h5>Stakeholder Focus</h5>
-                                    </div>
-                                    <p>{selectedCard.stakeholder_focus}</p>
-                                </div>
-                            </div>
-
-                            <div className="questions-grid">
-                                <div>
-                                    <h4 className="section-title">Pivot Questions (Ask This)</h4>
-                                    <div className="questions-list">
-                                        {selectedCard.pivot_questions.map((q, idx) => (
-                                            <div key={idx} className="question-card pivot">
-                                                <HelpCircle size={18} />
-                                                <p>"{q}"</p>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-
-                                <div>
-                                    <h4 className="section-title">Trap Questions (Avoid This)</h4>
-                                    <div className="questions-list">
-                                        {selectedCard.trap_questions.map((item, idx) => (
-                                            <div key={idx} className="question-card trap">
-                                                <div className="trap-header">
-                                                    <AlertTriangle size={14} />
-                                                    <span>Competitor Trap</span>
-                                                </div>
-                                                <p className="trap-question">"{item.question}"</p>
-                                                <p className="trap-tip">Tip: {item.response}</p>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div className="proof-point">
-                                <div className="proof-header">
-                                    <Target size={16} />
-                                    <span>Proof Point</span>
-                                </div>
-                                <p>{selectedCard.proof_point}</p>
-                            </div>
-                        </div>
-                    </>
-                ) : (
-                    <div className="battlecard-empty">
-                        <Sword size={48} />
-                        <p>Select a competitor scenario to view comprehensive battlecards</p>
+            <div className="battlecards-grid">
+                <div className="battlecards-list">
+                    <div className="panel-header">
+                        <h3>Competitors</h3>
                     </div>
-                )}
+                    <div className="battlecards-scroll">
+                        {battlecards.map((card, idx) => (
+                            <div
+                                key={idx}
+                                onClick={() => setSelectedCard(card)}
+                                className={`battlecard-item ${selectedCard === card ? 'active' : ''}`}
+                            >
+                                <div className="battlecard-item-header">
+                                    <span className="battlecard-competitor">{card.competitor}</span>
+                                    <span className="battlecard-topic">{card.topic}</span>
+                                </div>
+                                <p className="battlecard-claim">"{card.claim}"</p>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+
+                <div className="battlecard-detail">
+                    {selectedCard ? (
+                        <>
+                            <div className="battlecard-detail-header">
+                                <div className="battlecard-detail-icon">
+                                    <Sword size={24} />
+                                </div>
+                                <div>
+                                    <h2>Defending against {selectedCard.competitor}</h2>
+                                    <div className="battlecard-detail-meta">
+                                        <span className="battlecard-badge">{selectedCard.topic}</span>
+                                        <span className="battlecard-theme">Win Theme: <b>{selectedCard.win_theme}</b></span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="battlecard-detail-content">
+                                <div className="competitor-claim">
+                                    <div className="claim-header">
+                                        <AlertCircle size={18} />
+                                        <h4>Competitor Claim</h4>
+                                    </div>
+                                    <p className="claim-text">"{selectedCard.claim}"</p>
+                                </div>
+
+                                <div className="rebuttal-section">
+                                    <h4 className="section-title">Your Winning Rebuttal</h4>
+                                    <div className="rebuttal-points">
+                                        {selectedCard.rebuttal_points.map((point, idx) => (
+                                            <div key={idx} className="rebuttal-point">
+                                                <div className="rebuttal-number">{idx + 1}</div>
+                                                <div>
+                                                    <h5>{point.title}</h5>
+                                                    <p>{point.text}</p>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                <div className="intel-grid">
+                                    <div className="intel-card pricing">
+                                        <div className="intel-header">
+                                            <DollarSign size={16} />
+                                            <h5>Pricing Intel</h5>
+                                        </div>
+                                        <p>{selectedCard.pricing_intel}</p>
+                                    </div>
+
+                                    <div className="intel-card stakeholder">
+                                        <div className="intel-header">
+                                            <UserPlus size={16} />
+                                            <h5>Stakeholder Focus</h5>
+                                        </div>
+                                        <p>{selectedCard.stakeholder_focus}</p>
+                                    </div>
+                                </div>
+
+                                <div className="questions-grid">
+                                    <div>
+                                        <h4 className="section-title">Pivot Questions (Ask This)</h4>
+                                        <div className="questions-list">
+                                            {selectedCard.pivot_questions.map((q, idx) => (
+                                                <div key={idx} className="question-card pivot">
+                                                    <HelpCircle size={18} />
+                                                    <p>"{q}"</p>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <h4 className="section-title">Trap Questions (Avoid This)</h4>
+                                        <div className="questions-list">
+                                            {selectedCard.trap_questions.map((item, idx) => (
+                                                <div key={idx} className="question-card trap">
+                                                    <div className="trap-header">
+                                                        <AlertTriangle size={14} />
+                                                        <span>Competitor Trap</span>
+                                                    </div>
+                                                    <p className="trap-question">"{item.question}"</p>
+                                                    <p className="trap-tip">Tip: {item.response}</p>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="proof-point">
+                                    <div className="proof-header">
+                                        <Target size={16} />
+                                        <span>Proof Point</span>
+                                    </div>
+                                    <p>{selectedCard.proof_point}</p>
+                                </div>
+                            </div>
+                        </>
+                    ) : (
+                        <div className="battlecard-empty">
+                            <Sword size={48} />
+                            <p>Select a competitor scenario to view comprehensive battlecards</p>
+                        </div>
+                    )}
+                </div>
             </div>
-        </div>
+        </>
     );
 };
 
-const LeadScoutModule = () => {
+const LeadScoutModule = ({ onSuggestionClick }) => {
     const [categories, setCategories] = useState([]);
     const [subcategories, setSubcategories] = useState([]);
     const [selectedCategory, setSelectedCategory] = useState(null);
@@ -1224,186 +1233,190 @@ const LeadScoutModule = () => {
     };
 
     return (
-        <div className="lead-scout-container">
-            <div className="lead-scout-panel">
-                <h3>Select Campaign Data Source</h3>
-                <div className="lead-scout-grid">
-                    <div className="lead-scout-field">
-                        <label className="lead-scout-label">Division</label>
-                        <select
-                            value={selectedCategory?.id || ''}
-                            onChange={(e) => {
-                                const categoryId = e.target.value;
-                                const category = categories.find(c => c.id === categoryId);
-                                setSelectedCategory(category || null);
-                                setSelectedSubcategory(null);
-                                setSubcategories([]);
-                                setCampaignProducts([]);
-                                setSelectedProduct('');
-                                setLeads([]);
-                            }}
-                            disabled={loadingCategories}
-                            className="lead-scout-select"
-                        >
-                            <option value="">Select a division...</option>
-                            {categories.map(cat => (
-                                <option key={cat.id} value={cat.id}>
-                                    {cat.name} ({cat.code.toUpperCase()})
-                                </option>
-                            ))}
-                        </select>
-                    </div>
+        <>
+            <LeadGenSuggestions module="lead-scout" onSuggestionClick={onSuggestionClick} />
 
-                    <div className="lead-scout-field">
-                        <label className="lead-scout-label">Product Line</label>
-                        <select
-                            value={selectedSubcategory?.id || ''}
-                            onChange={(e) => {
-                                const subcategoryId = e.target.value;
-                                const subcategory = subcategories.find(s => s.id === subcategoryId);
-                                setSelectedSubcategory(subcategory || null);
-                                setCampaignProducts([]);
-                                setSelectedProduct('');
-                                setLeads([]);
-                            }}
-                            disabled={!selectedCategory || loading}
-                            className="lead-scout-select"
-                        >
-                            <option value="">Select a product line...</option>
-                            {subcategories.map(sub => (
-                                <option key={sub.id} value={sub.id}>
-                                    {sub.name}
-                                </option>
-                            ))}
-                        </select>
-                    </div>
+            <div className="lead-scout-container">
+                <div className="lead-scout-panel">
+                    <h3>Select Campaign Data Source</h3>
+                    <div className="lead-scout-grid">
+                        <div className="lead-scout-field">
+                            <label className="lead-scout-label">Division</label>
+                            <select
+                                value={selectedCategory?.id || ''}
+                                onChange={(e) => {
+                                    const categoryId = e.target.value;
+                                    const category = categories.find(c => c.id === categoryId);
+                                    setSelectedCategory(category || null);
+                                    setSelectedSubcategory(null);
+                                    setSubcategories([]);
+                                    setCampaignProducts([]);
+                                    setSelectedProduct('');
+                                    setLeads([]);
+                                }}
+                                disabled={loadingCategories}
+                                className="lead-scout-select"
+                            >
+                                <option value="">Select a division...</option>
+                                {categories.map(cat => (
+                                    <option key={cat.id} value={cat.id}>
+                                        {cat.name} ({cat.code.toUpperCase()})
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
 
-                    <div className="lead-scout-field">
-                        <label className="lead-scout-label">Campaign</label>
-                        <select
-                            value={selectedProduct}
-                            onChange={(e) => setSelectedProduct(e.target.value)}
-                            disabled={!selectedCategory || !selectedSubcategory || campaignProducts.length === 0}
-                            className="lead-scout-select"
-                        >
-                            {!selectedCategory || !selectedSubcategory ? (
-                                <option value="">Select division and product line first...</option>
-                            ) : campaignProducts.length === 0 ? (
-                                <option value="">No campaigns found...</option>
-                            ) : (
-                                <>
-                                    <option value="">Select a campaign...</option>
-                                    {campaignProducts.map(product => (
-                                        <option key={product.id} value={product.id}>{product.name}</option>
-                                    ))}
-                                </>
-                            )}
-                        </select>
-                    </div>
-                </div>
+                        <div className="lead-scout-field">
+                            <label className="lead-scout-label">Product Line</label>
+                            <select
+                                value={selectedSubcategory?.id || ''}
+                                onChange={(e) => {
+                                    const subcategoryId = e.target.value;
+                                    const subcategory = subcategories.find(s => s.id === subcategoryId);
+                                    setSelectedSubcategory(subcategory || null);
+                                    setCampaignProducts([]);
+                                    setSelectedProduct('');
+                                    setLeads([]);
+                                }}
+                                disabled={!selectedCategory || loading}
+                                className="lead-scout-select"
+                            >
+                                <option value="">Select a product line...</option>
+                                {subcategories.map(sub => (
+                                    <option key={sub.id} value={sub.id}>
+                                        {sub.name}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
 
-                <div className="lead-scout-actions">
-                    <button
-                        onClick={handleFindLeads}
-                        disabled={loading || searchingLeads || !selectedProduct || campaignProducts.length === 0}
-                        className="lead-scout-button"
-                    >
-                        {searchingLeads ? <Loader size={16} className="spin" /> : <Users size={16} />}
-                        {searchingLeads ? 'Searching...' : 'Find Leads'}
-                    </button>
-
-                    {leads.length > 0 && (
-                        <button
-                            onClick={handleClearResults}
-                            className="lead-scout-button-secondary"
-                        >
-                            <X size={16} />
-                            Clear Results
-                        </button>
-                    )}
-                </div>
-
-                {selectedCategory && selectedSubcategory && (
-                    <div className="lead-scout-info">
-                        Selected: <strong>{selectedCategory.name}</strong> / <strong>{selectedSubcategory.name}</strong>
-                        {campaignProducts.length > 0 && ` (${campaignProducts.length} campaigns available)`}
-                    </div>
-                )}
-            </div>
-
-            {error && (
-                <div className="lead-scout-error">
-                    {error}
-                </div>
-            )}
-
-            {leads.length > 0 && (
-                <div className="lead-scout-results">
-                    <div className="lead-scout-results-header">
-                        <Target size={24} color="#10b981" />
-                        <div>
-                            <h3>Qualified Prospects Found</h3>
-                            <p>{leads.length} potential leads with contact information</p>
+                        <div className="lead-scout-field">
+                            <label className="lead-scout-label">Campaign</label>
+                            <select
+                                value={selectedProduct}
+                                onChange={(e) => setSelectedProduct(e.target.value)}
+                                disabled={!selectedCategory || !selectedSubcategory || campaignProducts.length === 0}
+                                className="lead-scout-select"
+                            >
+                                {!selectedCategory || !selectedSubcategory ? (
+                                    <option value="">Select division and product line first...</option>
+                                ) : campaignProducts.length === 0 ? (
+                                    <option value="">No campaigns found...</option>
+                                ) : (
+                                    <>
+                                        <option value="">Select a campaign...</option>
+                                        {campaignProducts.map(product => (
+                                            <option key={product.id} value={product.id}>{product.name}</option>
+                                        ))}
+                                    </>
+                                )}
+                            </select>
                         </div>
                     </div>
 
-                    <div className="lead-scout-table-wrapper">
-                        <table className="lead-scout-table">
-                            <thead>
-                                <tr>
-                                    <th>Platform</th>
-                                    <th>Name</th>
-                                    <th>Title</th>
-                                    <th>Company</th>
-                                    <th>Intent</th>
-                                    <th>Context</th>
-                                    <th>Action</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {leads.map((lead, index) => (
-                                    <tr key={index}>
-                                        <td>
-                                            <div className="lead-platform">
-                                                <span className="lead-platform-emoji">{getPlatformIcon(lead.platform)}</span>
-                                                <span className="lead-platform-name">{lead.platform}</span>
-                                            </div>
-                                        </td>
-                                        <td className="lead-name">{lead.name}</td>
-                                        <td>{lead.title || '-'}</td>
-                                        <td>{lead.company || '-'}</td>
-                                        <td>
-                                            <span className={`lead-intent-badge ${lead.intent_score >= 7 ? 'lead-intent-high' :
-                                                    lead.intent_score >= 5 ? 'lead-intent-medium' :
-                                                        'lead-intent-low'
-                                                }`}>
-                                                {lead.intent_score}/10
-                                            </span>
-                                        </td>
-                                        <td className="lead-snippet">{lead.snippet}</td>
-                                        <td>
-                                            <a
-                                                href={lead.discussion_url}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="lead-action-link"
-                                            >
-                                                <ExternalLink size={14} />
-                                                View
-                                            </a>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
+                    <div className="lead-scout-actions">
+                        <button
+                            onClick={handleFindLeads}
+                            disabled={loading || searchingLeads || !selectedProduct || campaignProducts.length === 0}
+                            className="lead-scout-button"
+                        >
+                            {searchingLeads ? <Loader size={16} className="spin" /> : <Users size={16} />}
+                            {searchingLeads ? 'Searching...' : 'Find Leads'}
+                        </button>
+
+                        {leads.length > 0 && (
+                            <button
+                                onClick={handleClearResults}
+                                className="lead-scout-button-secondary"
+                            >
+                                <X size={16} />
+                                Clear Results
+                            </button>
+                        )}
                     </div>
+
+                    {selectedCategory && selectedSubcategory && (
+                        <div className="lead-scout-info">
+                            Selected: <strong>{selectedCategory.name}</strong> / <strong>{selectedSubcategory.name}</strong>
+                            {campaignProducts.length > 0 && ` (${campaignProducts.length} campaigns available)`}
+                        </div>
+                    )}
                 </div>
-            )}
-        </div>
+
+                {error && (
+                    <div className="lead-scout-error">
+                        {error}
+                    </div>
+                )}
+
+                {leads.length > 0 && (
+                    <div className="lead-scout-results">
+                        <div className="lead-scout-results-header">
+                            <Target size={24} color="#10b981" />
+                            <div>
+                                <h3>Qualified Prospects Found</h3>
+                                <p>{leads.length} potential leads with contact information</p>
+                            </div>
+                        </div>
+
+                        <div className="lead-scout-table-wrapper">
+                            <table className="lead-scout-table">
+                                <thead>
+                                    <tr>
+                                        <th>Platform</th>
+                                        <th>Name</th>
+                                        <th>Title</th>
+                                        <th>Company</th>
+                                        <th>Intent</th>
+                                        <th>Context</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {leads.map((lead, index) => (
+                                        <tr key={index}>
+                                            <td>
+                                                <div className="lead-platform">
+                                                    <span className="lead-platform-emoji">{getPlatformIcon(lead.platform)}</span>
+                                                    <span className="lead-platform-name">{lead.platform}</span>
+                                                </div>
+                                            </td>
+                                            <td className="lead-name">{lead.name}</td>
+                                            <td>{lead.title || '-'}</td>
+                                            <td>{lead.company || '-'}</td>
+                                            <td>
+                                                <span className={`lead-intent-badge ${lead.intent_score >= 7 ? 'lead-intent-high' :
+                                                        lead.intent_score >= 5 ? 'lead-intent-medium' :
+                                                            'lead-intent-low'
+                                                    }`}>
+                                                    {lead.intent_score}/10
+                                                </span>
+                                            </td>
+                                            <td className="lead-snippet">{lead.snippet}</td>
+                                            <td>
+                                                <a
+                                                    href={lead.discussion_url}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="lead-action-link"
+                                                >
+                                                    <ExternalLink size={14} />
+                                                    View
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                )}
+            </div>
+        </>
     );
 };
 
-const ProductCatalog = ({ searchTerm }) => {
+const ProductCatalog = ({ searchTerm, onSuggestionClick }) => {
     const [activeFilter, setActiveFilter] = useState('All');
     const categories = ['All', ...new Set(products.map(p => p.category))];
 
@@ -1418,51 +1431,55 @@ const ProductCatalog = ({ searchTerm }) => {
     });
 
     return (
-        <div className="catalog-container">
-            <div className="catalog-filters">
-                <Filter size={20} />
-                {categories.map(cat => (
-                    <button
-                        key={cat}
-                        onClick={() => setActiveFilter(cat)}
-                        className={`filter-button ${activeFilter === cat ? 'active' : ''}`}
-                    >
-                        {cat}
-                    </button>
-                ))}
-            </div>
+        <>
+            <LeadGenSuggestions module="catalog" onSuggestionClick={onSuggestionClick} />
 
-            <div className="products-catalog-grid">
-                {filteredProducts.length > 0 ? (
-                    filteredProducts.map(prod => (
-                        <div key={prod.id} className="catalog-product-card">
-                            <div className="catalog-product-header">
-                                <div className="catalog-product-icon">
-                                    <Cpu size={20} />
+            <div className="catalog-container">
+                <div className="catalog-filters">
+                    <Filter size={20} />
+                    {categories.map(cat => (
+                        <button
+                            key={cat}
+                            onClick={() => setActiveFilter(cat)}
+                            className={`filter-button ${activeFilter === cat ? 'active' : ''}`}
+                        >
+                            {cat}
+                        </button>
+                    ))}
+                </div>
+
+                <div className="products-catalog-grid">
+                    {filteredProducts.length > 0 ? (
+                        filteredProducts.map(prod => (
+                            <div key={prod.id} className="catalog-product-card">
+                                <div className="catalog-product-header">
+                                    <div className="catalog-product-icon">
+                                        <Cpu size={20} />
+                                    </div>
+                                    <span className="catalog-product-badge">{prod.category}</span>
                                 </div>
-                                <span className="catalog-product-badge">{prod.category}</span>
+                                <h3>{prod.name}</h3>
+                                <p className="catalog-product-desc">{prod.description}</p>
+                                <div className="catalog-product-tags">
+                                    {prod.fitTags.slice(0, 3).map(tag => (
+                                        <span key={tag} className="catalog-tag">{tag}</span>
+                                    ))}
+                                </div>
+                                <a href={prod.url} target="_blank" rel="noopener noreferrer" className="catalog-product-link">
+                                    View Spec Sheet
+                                </a>
                             </div>
-                            <h3>{prod.name}</h3>
-                            <p className="catalog-product-desc">{prod.description}</p>
-                            <div className="catalog-product-tags">
-                                {prod.fitTags.slice(0, 3).map(tag => (
-                                    <span key={tag} className="catalog-tag">{tag}</span>
-                                ))}
-                            </div>
-                            <a href={prod.url} target="_blank" rel="noopener noreferrer" className="catalog-product-link">
-                                View Spec Sheet
-                            </a>
+                        ))
+                    ) : (
+                        <div className="catalog-empty">
+                            <Search size={48} />
+                            <p className="catalog-empty-title">No products found</p>
+                            <p className="catalog-empty-text">Try adjusting your search or filter</p>
                         </div>
-                    ))
-                ) : (
-                    <div className="catalog-empty">
-                        <Search size={48} />
-                        <p className="catalog-empty-title">No products found</p>
-                        <p className="catalog-empty-text">Try adjusting your search or filter</p>
-                    </div>
-                )}
+                    )}
+                </div>
             </div>
-        </div>
+        </>
     );
 };
 
@@ -1474,6 +1491,10 @@ function LeadGenAssistant({ onBackToLexora }) {
     useEffect(() => {
         if (activeTab !== 'catalog') setSearchTerm('');
     }, [activeTab]);
+
+    const handleSuggestionClick = (suggestion) => {
+        alert(`Smart Suggestion:\n\n"${suggestion}"\n\nThis would typically open in a help panel or guide you through the process.`);
+    };
 
     return (
         <div className="sales-assistant">
@@ -1546,11 +1567,11 @@ function LeadGenAssistant({ onBackToLexora }) {
 
                 <main className="sales-content">
                     {activeTab === 'dashboard' && <Dashboard />}
-                    {activeTab === 'guided-sell' && <GuidedSellingWizard currentDeal={currentDeal} setCurrentDeal={setCurrentDeal} />}
-                    {activeTab === 'live-assist' && <LiveAssistModule />}
-                    {activeTab === 'battlecards' && <BattlecardsModule />}
-                    {activeTab === 'lead-scout' && <LeadScoutModule />}
-                    {activeTab === 'catalog' && <ProductCatalog searchTerm={searchTerm} />}
+                    {activeTab === 'guided-sell' && <GuidedSellingWizard currentDeal={currentDeal} setCurrentDeal={setCurrentDeal} onSuggestionClick={handleSuggestionClick} />}
+                    {activeTab === 'live-assist' && <LiveAssistModule onSuggestionClick={handleSuggestionClick} />}
+                    {activeTab === 'battlecards' && <BattlecardsModule onSuggestionClick={handleSuggestionClick} />}
+                    {activeTab === 'lead-scout' && <LeadScoutModule onSuggestionClick={handleSuggestionClick} />}
+                    {activeTab === 'catalog' && <ProductCatalog searchTerm={searchTerm} onSuggestionClick={handleSuggestionClick} />}
                 </main>
             </div>
         </div>
