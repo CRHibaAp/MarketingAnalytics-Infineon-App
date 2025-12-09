@@ -2,82 +2,82 @@ import { useState } from 'react';
 import { Lightbulb, ChevronDown, ChevronUp } from 'lucide-react';
 
 const suggestionsByModule = {
-    'guided-sell': [
-        "What's the best product recommendation for an automotive EV traction project?",
-        "Show me solutions for customers concerned about efficiency and thermal management",
-        "Which Infineon products compete directly with NXP's S32 family?",
-        "What are cross-sell opportunities for AURIX microcontrollers?"
-    ],
-    'live-assist': [
-        "How do I handle objections about pricing vs competitors?",
-        "What questions should I ask to uncover ASIL-D requirements?",
-        "Show me the key talking points for SiC vs IGBT modules",
-        "What proof points work best for security provisioning?"
-    ],
-    'battlecards': [
-        "How do I position AURIX against NXP for safety-critical applications?",
-        "What are TI's weaknesses in motor control solutions?",
-        "Show me pricing intelligence for competing with STMicroelectronics",
-        "What trap questions should I avoid when competing with Microchip?"
-    ],
-    'lead-scout': [
-        "What are the best search strategies for finding EV traction engineers?",
-        "How do I identify companies moving to 800V architecture?",
-        "Show me signals that indicate ASIL-D certification requirements",
-        "What keywords indicate datacenter efficiency projects?"
-    ],
-    'catalog': [
-        "Which products are best for high-efficiency power conversion?",
-        "Show me all automotive safety-certified microcontrollers",
-        "What's the difference between CoolMOS and SiC modules?",
-        "Which connectivity solutions work for low-power IoT?"
-    ]
+  'guided-sell': [
+    "What's the best product recommendation for an automotive EV traction project?",
+    "Show me solutions for customers concerned about efficiency and thermal management",
+    "Which Infineon products compete directly with NXP's S32 family?",
+    "What are cross-sell opportunities for AURIX microcontrollers?"
+  ],
+  'live-assist': [
+    "How do I handle objections about pricing vs competitors?",
+    "What questions should I ask to uncover ASIL-D requirements?",
+    "Show me the key talking points for SiC vs IGBT modules",
+    "What proof points work best for security provisioning?"
+  ],
+  'battlecards': [
+    "How do I position AURIX against NXP for safety-critical applications?",
+    "What are TI's weaknesses in motor control solutions?",
+    "Show me pricing intelligence for competing with STMicroelectronics",
+    "What trap questions should I avoid when competing with Microchip?"
+  ],
+  'lead-scout': [
+    "What are the best search strategies for finding EV traction engineers?",
+    "How do I identify companies moving to 800V architecture?",
+    "Show me signals that indicate ASIL-D certification requirements",
+    "What keywords indicate datacenter efficiency projects?"
+  ],
+  'catalog': [
+    "Which products are best for high-efficiency power conversion?",
+    "Show me all automotive safety-certified microcontrollers",
+    "What's the difference between CoolMOS and SiC modules?",
+    "Which connectivity solutions work for low-power IoT?"
+  ]
 };
 
 function LeadGenSuggestions({ module, onSuggestionClick }) {
-    const [isExpanded, setIsExpanded] = useState(false);
-    const suggestions = suggestionsByModule[module] || [];
+  const [isExpanded, setIsExpanded] = useState(false);
+  const suggestions = suggestionsByModule[module] || [];
 
-    if (suggestions.length === 0) return null;
+  if (suggestions.length === 0) return null;
 
-    return (
-        <div className={`lead-gen-suggestions ${isExpanded ? 'expanded' : ''}`}>
-            <button
-                className="suggestions-toggle"
-                onClick={() => setIsExpanded(!isExpanded)}
-            >
-                <div className="suggestions-toggle-left">
-                    <Lightbulb size={18} />
-                    <span>Smart Assistant Tips</span>
-                    <span className="suggestions-count">{suggestions.length}</span>
-                </div>
-                {isExpanded ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
-            </button>
+  return (
+    <div className={`lead-gen-suggestions ${isExpanded ? 'expanded' : ''}`}>
+      <button
+        className="suggestions-toggle"
+        onClick={() => setIsExpanded(!isExpanded)}
+      >
+        <div className="suggestions-toggle-left">
+          <Lightbulb size={18} />
+          <span>Smart Assistant Tips</span>
+          <span className="suggestions-count">{suggestions.length}</span>
+        </div>
+        {isExpanded ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+      </button>
 
-            {isExpanded && (
-                <div className="suggestions-content">
-                    <p className="suggestions-intro">
-                        Try these intelligent questions for better sales outcomes:
-                    </p>
-                    <div className="suggestions-grid-vertical">
-                        {suggestions.map((suggestion, index) => (
-                            <button
-                                key={index}
-                                className="suggestion-card-inline"
-                                onClick={() => {
-                                    if (onSuggestionClick) onSuggestionClick(suggestion);
-                                    setIsExpanded(false);
-                                }}
-                            >
-                                <Lightbulb size={14} className="suggestion-icon" />
-                                <span>{suggestion}</span>
-                            </button>
-                        ))}
-                    </div>
-                </div>
-            )}
+      {isExpanded && (
+        <div className="suggestions-content">
+          <p className="suggestions-intro">
+            Try these intelligent questions for better sales outcomes:
+          </p>
+          <div className="suggestions-grid-vertical">
+            {suggestions.map((suggestion, index) => (
+              <button
+                key={index}
+                className="suggestion-card-inline"
+                onClick={() => {
+                  if (onSuggestionClick) onSuggestionClick(suggestion);
+                  setIsExpanded(false);
+                }}
+              >
+                <Lightbulb size={14} className="suggestion-icon" />
+                <span>{suggestion}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
-            <style jsx>{`
+      <style jsx>{`
         .lead-gen-suggestions {
           background: rgba(16, 185, 129, 0.05);
           border: 1px solid rgba(16, 185, 129, 0.2);
@@ -184,8 +184,8 @@ function LeadGenSuggestions({ module, onSuggestionClick }) {
           color: #10b981;
         }
       `}</style>
-        </div>
-    );
+    </div>
+  );
 }
 
 export default LeadGenSuggestions;
