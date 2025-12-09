@@ -44,7 +44,8 @@ function AdView({ selectedFilter, onClearFilter }) {
             let query = supabase
                 .from('ads')
                 .select('*')
-                .order('cost', { ascending: false });
+                .order('cost', { ascending: false })
+                .limit(1000);
 
             if (selectedFilter && selectedFilter.type === 'ad') {
                 if (selectedFilter.roas) {

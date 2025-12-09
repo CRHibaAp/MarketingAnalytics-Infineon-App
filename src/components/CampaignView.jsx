@@ -44,7 +44,8 @@ function CampaignView({ selectedFilter, onClearFilter }) {
             let query = supabase
                 .from('campaigns')
                 .select('*')
-                .order('cost', { ascending: false });
+                .order('cost', { ascending: false })
+                .limit(1000);
 
             if (selectedFilter && selectedFilter.type === 'campaign') {
                 if (selectedFilter.roas) {
