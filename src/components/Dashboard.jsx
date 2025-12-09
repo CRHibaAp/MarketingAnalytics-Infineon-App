@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { TrendingUp, TrendingDown, DollarSign, MousePointerClick, Target, MapPin, Hash } from 'lucide-react';
+import { TrendingUp, TrendingDown, DollarSign, MousePointerClick, Target, MapPin, Hash, Users } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell } from 'recharts';
 import { supabase } from '../lib/supabase';
 import AnalysisCategories from './AnalysisCategories';
@@ -11,6 +11,7 @@ function Dashboard({ stats, onNavigate }) {
     const [topLocations, setTopLocations] = useState([]);
     const [topKeywords, setTopKeywords] = useState([]);
     const [topAds, setTopAds] = useState([]);
+    const [topCompetitors, setTopCompetitors] = useState([]);
     const [trends, setTrends] = useState({
         costTrend: 0,
         clicksTrend: 0,
@@ -187,6 +188,14 @@ function Dashboard({ stats, onNavigate }) {
                 .sort((a, b) => b.cost - a.cost);
 
             setTopAds(adArray);
+
+            const { data: competitorsData } = await supabase
+                .from('competitors')
+                .select('*')
+                .order('competitor_relevance', { ascending: false })
+                .limit(5);
+
+            setTopCompetitors(competitorsData || []);
         } catch (error) {
             console.error('Error loading dashboard data:', error);
         }
@@ -304,6 +313,46 @@ function Dashboard({ stats, onNavigate }) {
             <ActionableInsights />
 
             <AnalysisCategories onCategoryClick={(categoryId) => console.log('Category clicked:', categoryId)} onNavigate={onNavigate} />
+
+            <div className="competitors-section">
+                <div className="competitors-header">
+                    <div className="competitors-title-row">
+                        <Users size={24} />
+                        <div>
+                            <h3>Competitors Analytics</h3>
+                            <p className="competitors-description">Key market competitors ranked by relevance and organic traffic performance</p>
+                        </div>
+                    </div>
+                </div>
+                <div className="competitors-grid">
+                    {topCompetitors.map((competitor, index) => (
+                        <div
+                            key={index}
+                            className="competitor-card"
+                            onClick={() => onNavigate('competitors', { type: 'competitor', value: competitor.domain })}
+                        >
+                            <div className="competitor-rank">#{index + 1}</div>
+                            <div className="competitor-info">
+                                <h4 className="competitor-domain">{competitor.domain}</h4>
+                                <div className="competitor-stats">
+                                    <div className="competitor-stat">
+                                        <span className="competitor-stat-label">Organic Traffic</span>
+                                        <span className="competitor-stat-value">{parseInt(competitor.organic_traffic || 0).toLocaleString()}</span>
+                                    </div>
+                                    <div className="competitor-stat">
+                                        <span className="competitor-stat-label">Keywords</span>
+                                        <span className="competitor-stat-value">{parseInt(competitor.organic_keywords || 0).toLocaleString()}</span>
+                                    </div>
+                                    <div className="competitor-stat">
+                                        <span className="competitor-stat-label">Relevance</span>
+                                        <span className="competitor-stat-value">{(parseFloat(competitor.competitor_relevance || 0) * 100).toFixed(0)}%</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            </div>
 
             <div className="tables-grid">
                 <div className="table-card clickable-table">
