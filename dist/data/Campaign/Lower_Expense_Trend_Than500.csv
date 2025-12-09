@@ -1,0 +1,57 @@
+CampaignID_B,Campaign,Clicks_B,Cost_B,Avgcost_B,Convvalue_B,Interactions_B,Interactionrate_B,Engagements_B,Engagementrate_B,CTR_B,Conversions_B,Revenue_B,AvgCPC_B,Min_ExpenseIndex
+,america-atv-en-gs-g_functional safety.atv.s.dependable_functionalsafety,480,1031.8,2.15,60.99,480,3.24%,0,0,3.24%,60.99,,2.15,479.90697674418607
+,america-atv-en-gs-g_ram.atv.p.rammemory,455,870.48,1.91,233.04,455,5.01%,0,0,5.01%,233.04,,1.91,455.74869109947645
+22978777819,america-atv-en-gdn-rda-g_thermal management.atv.a.thermalmanagement,451,171.58,0.38,4,451,3.61%,0,0,3.61%,4,0,0.38,451.5263157894737
+,america-css-en-gs-g_optiga tpm slb9672.css.dsi.p.optigatpmslb9672npi,381,3251.56,8.53,132.22,381,2.73%,0,0,2.73%,132.22,,8.53,381.1910902696366
+,america-atv-en-gs-g_radmemory.atv.p.rammemory,348,814.16,2.34,444.34,348,10.91%,0,0,10.91%,444.34,,2.34,347.93162393162396
+22519723801,asia-gip-en-gdn-rda_rmkt_heat pump webinar fy25_gip.a.hvac,337,59.95,0.18,0.09,337,2.56%,0,0,2.56%,0.09,0,0.18,333.0555555555556
+,europe-css-en-gs-g_optiga m sls32aia.css.dsi.p.optigatrustmsls32aia,325,1116.97,3.44,9.43,325,3.46%,0,0,3.46%,9.43,,3.44,324.7005813953489
+22145489036,america-atv-en-gdn-rda_rmkt_microcontroller.atv.p.microcontroller,319,54.37,0.17,2,319,2.78%,0,0,2.78%,2,0,0.17,319.8235294117647
+,europe-atv-en-gs-g_in-cabin monitoring system.atv.a.icms,299,388.05,1.3,25.99,299,6.86%,0,0,6.86%,25.99,,1.3,298.5
+,asia-atv-en-gs-g_car access.atv.a.caraccess,285,189.14,0.66,7.27,285,6.45%,0,0,6.45%,7.27,,0.66,286.57575757575756
+22145489030,europe-atv-en-gdn-rda_rmkt_microcontroller.atv.p.microcontroller,274,60.94,0.22,11,274,1.78%,0,0,1.78%,11,0,0.22,277.0
+,america-pss-en-gs-g_coolmos.pss.p.ms_mos,259,1163.18,4.49,90.26,259,5.93%,0,0,5.93%,90.26,,4.49,259.06013363028956
+,asia-pss-en-gs-g_move-to-usb-c.pss.pcs.p.usb_c_pd,256,844.67,3.3,576.57,256,7.04%,0,0,7.04%,539.91,,3.3,255.96060606060607
+21204899204,asia-css-en-gdn-rda_rmkt_optiga tpm slb9672.css.dsi.p.optigatpmslb9672npi,245,49.11,0.2,56.85,245,1.83%,0,0,1.83%,56.85,0,0.2,245.54999999999998
+,europe-atv-en-gs-g_automotive mosfets.atv.p.optimos,245,1280.14,5.23,293.66,245,7.79%,0,0,7.79%,293.66,,5.23,244.76864244741873
+,america-atv-en-gs-g_ev-tractioninverter.atv.a.sicinverter,232,424.35,1.83,247.82,232,8.28%,0,0,8.28%,247.82,,1.83,231.88524590163934
+,america-atv-en-gs-g_closure systems.atv.a.closuresystem,211,409.38,1.94,138.26,211,5.50%,0,0,5.50%,138.26,,1.94,211.02061855670104
+,europe-css-en-gs-g_cloud id.css.icw.p.cirrenttmcloudid,208,888.84,4.27,207.41,208,7.37%,0,0,7.37%,207.41,,4.27,208.15925058548012
+,europe-atv-en-gs-g_door control.atv.a.doorcontrol,200,335.42,1.68,67.25,200,4.94%,0,0,4.94%,67.25,,1.68,199.65476190476193
+,america-css-en-gs-g_cloud id.css.icw.p.cirrenttmcloudid,199,887.39,4.46,208.51,199,8.09%,0,0,8.09%,208.51,,4.46,198.96636771300447
+,america-atv-en-gs-g_in-cabin monitoring system.atv.a.icms,174,353,2.03,7.92,174,7.84%,0,0,7.84%,7.92,,2.03,173.89162561576356
+22931941161,asia-atv-jp-gdn-rda_emb.atv.a.emb,172,11.81,0.07,0,172,1.46%,0,0,1.46%,0,0,0.07,168.7142857142857
+,america-atv-en-gs-g_door control.atv.a.doorcontrol,163,298.37,1.83,32.29,163,5.34%,0,0,5.34%,32.29,,1.83,163.04371584699453
+,asia-atv-en-gs-g_radmemory.atv.p.rammemory,162,339.55,2.1,142.14,162,9.69%,0,0,9.69%,142.14,,2.1,161.69047619047618
+,europe-atv-en-gs-g_memory solutions.atv.p.memory,142,68.17,0.48,25.5,142,2.44%,0,0,2.44%,25.5,,0.48,142.02083333333334
+,america-atv-en-gs-g_automotive mosfets.atv.p.optimos,126,1063.53,8.44,150.29,126,9.74%,0,0,9.74%,150.29,,8.44,126.01066350710902
+22519723678,europe-gip-en-gdn-rda_rmkt_heat pump webinar fy25_gip.a.hvac,121,23.31,0.19,0,121,5.19%,0,0,5.19%,0,0,0.19,122.68421052631578
+21224537193,asia-atv-en-gdn-rda_rmkt_on board charger.atv.a.obc,114,44.95,0.39,0,114,2.43%,0,0,2.43%,0,0,0.39,115.25641025641026
+,asia-atv-en-gs-g_door control.atv.a.doorcontrol,108,190.65,1.77,33.65,108,4.49%,0,0,4.49%,33.65,,1.77,107.71186440677967
+,america-css-en-gs-g_optiga m sls32aia.css.dsi.p.optigatrustmsls32aia,106,588.56,5.55,6.72,106,3.48%,0,0,3.48%,6.72,,5.55,106.04684684684685
+,europe-atv-en-gs-g_radmemory.atv.p.rammemory,104,221.52,2.13,84.35,104,8.97%,0,0,8.97%,84.35,,2.13,104.00000000000001
+,europe-atv-en-gs-g_car access.atv.a.caraccess,92,150.27,1.63,6,92,5.05%,0,0,5.05%,6,,1.63,92.19018404907976
+21407192395,america-atv-en-gdn-rda_rmkt_atv_mosfet.atv.p.optimos,91,13.52,0.15,4,91,1.50%,0,0,1.50%,4,0,0.15,90.13333333333334
+22316365424,asia-atv-en-gdn-rda_rmkt_software.atv.s.dependable_software,85,20.68,0.24,170.89,85,0.86%,0,0,0.86%,170.89,0,0.24,86.16666666666667
+21072862692,europe-css-en-gdn-rda_rmkt_psoc 4000t.css.p.psoc4000t,78,13.27,0.17,2.99,78,1.49%,0,0,1.49%,1.99,0,0.17,78.05882352941175
+21224537190,america-atv-en-gdn-rda_rmkt_on board charger.atv.a.obc,65,3.43,0.05,0,65,2.92%,0,0,2.92%,0,0,0.05,68.6
+,europe-pss-en-gs-g_ict_application.pss.a.ict_p,66,133.87,2.03,18.99,66,4.59%,0,0,4.59%,18.99,,2.03,65.94581280788178
+22125859360,europe-atv-en-gdn-rda_rmkt_dcdc.atv.a.dcdc,66,12.9,0.2,3.96,66,1.84%,0,0,1.84%,3.96,0,0.2,64.5
+22433334698,asia-atv-en-gdn-rda_rmkt_functional safety.atv.s.dependable_functionalsafety,55,4.91,0.09,0,55,1.87%,0,0,1.87%,0,0,0.09,54.55555555555556
+22500387747,asia-atv-en-gdn-rda_rmkt_memory solutions.atv.p.memory,52,4.86,0.09,0,52,2.29%,0,0,2.29%,0,0,0.09,54.00000000000001
+,asia-atv-en-gs-g_adas.atv.a.adas,54,87.85,1.63,6.17,54,5.28%,0,0,5.28%,6.17,,1.63,53.895705521472394
+21204899201,europe-css-en-gdn-rda_rmkt_optiga tpm slb9672.css.dsi.p.optigatpmslb9672npi,54,15.02,0.28,0,54,1.87%,0,0,1.87%,0,0,0.28,53.64285714285714
+,america-atv-en-gs-g_memory solutions.atv.p.memory,27,13.01,0.48,0,27,2.56%,0,0,2.56%,0,,0.48,27.104166666666668
+,america-atv-en-gs-g_car access.atv.a.caraccess,24,38.09,1.59,1,24,4.06%,0,0,4.06%,1,,1.59,23.955974842767297
+,america-pss-en-gs-g_ict_application.pss.a.ict_p,21,55.16,2.63,19.34,21,3.58%,0,0,3.58%,19.34,,2.63,20.973384030418252
+22348366022,asia-atv-en-gdn-rda_rmkt_hv.atv.p.hv,17,1.09,0.06,0,17,8.81%,0,0,8.81%,0,0,0.06,18.166666666666668
+22015127655,asia-atv-en-gdn-rda_rmkt_sbw.atv.a.steerbywire,12,0.41,0.03,0,12,26.67%,0,0,26.67%,0,0,0.03,13.666666666666666
+,europe-hr-de-gs-b_electrify-your-career.hr.tmk.awareness.et campaign austria,11,11.49,1.04,0,11,64.71%,0,0,64.71%,0,,1.04,11.048076923076923
+22125859354,america-atv-en-gdn-rda_rmkt_dcdc.atv.a.dcdc,7,0.87,0.12,0,7,1.09%,0,0,1.09%,0,0,0.12,7.25
+22942173251,asia-gip-en-gdn-rda_rmkt_wbg hvac webinar.gip.a.hvac,2,0.35,0.17,0,2,1.80%,0,0,1.80%,0,0,0.17,2.0588235294117645
+22198472579,america-atv-en-gdn-rda_rmkt_usb automotive.atv.a.usbcharging,1,0.05,0.05,0,1,25.00%,0,0,25.00%,0,0,0.05,1.0
+,europe-hr-en-gs-b_electrify-your-career.hr.tmk.awareness.et campaign austria,1,1.55,1.55,0,1,33.33%,0,0,33.33%,0,,1.55,1.0
+22198472585,europe-atv-en-gdn-rda_rmkt_usb automotive.atv.a.usbcharging,1,0.04,0.04,0,1,50.00%,0,0,50.00%,0,0,0.04,1.0
+,europe-atv-en-gs-g_adas.atv.a.adas,1,0.89,0.89,0,1,4.00%,0,0,4.00%,0,,0.89,1.0
+22392154532,america-atv-en-gdn-rda_rmkt_led.atv.a.lighting,1,0.01,0.01,0,1,3.70%,0,0,3.70%,0,0,0.01,1.0
+21072862689,asia-css-en-gdn-rda_rmkt_psoc 4000t.css.p.psoc4000t,1,0.27,0.27,0,1,0.64%,0,0,0.64%,0,0,0.27,1.0
