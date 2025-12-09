@@ -296,14 +296,26 @@
 }
 
 .quick-actions {
-  padding: 0 calc(var(--spacing-unit) * 2);
-  padding-bottom: calc(var(--spacing-unit) * 2);
+  padding: calc(var(--spacing-unit) * 2);
   display: flex;
   flex-direction: column;
   gap: var(--spacing-unit);
   background: rgba(0, 0, 0, 0.2);
   max-height: 300px;
   overflow-y: auto;
+}
+
+.suggestions-header {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-unit);
+  padding-bottom: calc(var(--spacing-unit) * 1.5);
+  color: #fde047;
+  font-weight: 700;
+  font-size: 0.9375rem;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  border-bottom: 1px solid rgba(253, 224, 71, 0.3);
+  margin-bottom: var(--spacing-unit);
 }
 
 .quick-actions::-webkit-scrollbar {

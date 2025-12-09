@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { MessageCircle, X, Send, Bot, User, Lightbulb, History, Trash2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import { suggestedQuestions } from '../utils/chatSuggestions';
+import { generateContextualSuggestions } from '../utils/chatSuggestions';
 import ChartRenderer from './ChartRenderer';
 import './Chatbot.css';
 
@@ -15,6 +15,7 @@ function Chatbot() {
     const [conversationId, setConversationId] = useState(null);
     const [showHistory, setShowHistory] = useState(false);
     const [pastConversations, setPastConversations] = useState([]);
+    const [contextualSuggestions, setContextualSuggestions] = useState([]);
     const messagesEndRef = useRef(null);
 
     const scrollToBottom = () => {
@@ -31,6 +32,27 @@ function Chatbot() {
             loadOrCreateConversation();
         }
     }, [isOpen]);
+
+    useEffect(() => {
+        const suggestions = generateContextualSuggestions({
+            conversationHistory,
+            viewType: 'general'
+        });
+        setContextualSuggestions(suggestions);
+    }, [conversationHistory]);
+
+    useEffect(() => {
+        const handleOpenWithQuery = (event) => {
+            setIsOpen(true);
+            setTimeout(() => {
+                setInputValue(event.detail);
+                setShowSuggestions(false);
+            }, 100);
+        };
+
+        window.addEventListener('openChatWithQuery', handleOpenWithQuery);
+        return () => window.removeEventListener('openChatWithQuery', handleOpenWithQuery);
+    }, []);
 
     const loadOrCreateConversation = async () => {
         try {
@@ -429,7 +451,11 @@ function Chatbot() {
 
                     {showSuggestions && (
                         <div className="quick-actions">
-                            {suggestedQuestions.map((action, index) => (
+                            <div className="suggestions-header">
+                                <Lightbulb size={16} />
+                                <span>Smart Suggestions</span>
+                            </div>
+                            {contextualSuggestions.map((action, index) => (
                                 <button
                                     key={index}
                                     className="quick-action-btn"
