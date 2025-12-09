@@ -39,14 +39,14 @@ export const formatCurrency = (value, decimals = 2) => {
     if (value === null || value === undefined) return '€0.00';
     const numValue = parseFloat(value);
     if (isNaN(numValue)) return '€0.00';
-    return `€${numValue.toFixed(decimals)}`;
+    return `€${numValue.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;
 };
 
-export const formatNumber = (value, decimals = 2) => {
+export const formatNumber = (value, decimals = 0) => {
     if (value === null || value === undefined) return '0';
     const numValue = parseFloat(value);
     if (isNaN(numValue)) return '0';
-    return numValue.toFixed(decimals);
+    return numValue.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 };
 
 export const formatPercent = (value, decimals = 2) => {

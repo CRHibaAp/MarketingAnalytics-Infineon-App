@@ -66,18 +66,18 @@ function CampaignView({ selectedFilter, onClearFilter }) {
             const campaignArray = data?.map(c => ({
                 campaign_id: c.campaign_id || null,
                 name: c.campaign,
-                clicks: parseInt(c.clicks) || 0,
-                cost: parseFloat(c.cost) || 0,
-                avgCost: parseFloat(c.avgcost) || 0,
-                convValue: parseFloat(c.convvalue) || 0,
-                interactions: parseInt(c.interactions) || 0,
-                interactionRate: parseFloat(c.interactionrate) || 0,
-                engagements: parseInt(c.engagements) || 0,
-                engagementRate: parseFloat(c.engagementrate) || 0,
-                ctr: parseFloat(c.ctr) || 0,
-                conversions: parseFloat(c.conversions) || 0,
-                revenue: parseFloat(c.revenue) || 0,
-                avgCpc: parseFloat(c.avgcpc) || 0,
+                clicks: c.clicks ? parseInt(c.clicks) : null,
+                cost: c.cost ? parseFloat(c.cost) : null,
+                avgCost: c.avgcost ? parseFloat(c.avgcost) : null,
+                convValue: c.convvalue ? parseFloat(c.convvalue) : null,
+                interactions: c.interactions ? parseInt(c.interactions) : null,
+                interactionRate: c.interactionrate ? parseFloat(c.interactionrate) : null,
+                engagements: c.engagements ? parseInt(c.engagements) : null,
+                engagementRate: c.engagementrate ? parseFloat(c.engagementrate) : null,
+                ctr: c.ctr ? parseFloat(c.ctr) : null,
+                conversions: c.conversions ? parseFloat(c.conversions) : null,
+                revenue: c.revenue ? parseFloat(c.revenue) : null,
+                avgCpc: c.avgcpc ? parseFloat(c.avgcpc) : null,
                 roas: c.roas ? parseFloat(c.roas) : null,
                 globalAverage: c.global_average ? parseFloat(c.global_average) : null,
                 globalAvgCost: c.global_avg_cost !== null && c.global_avg_cost !== undefined ? c.global_avg_cost : null,
@@ -372,7 +372,7 @@ function CampaignView({ selectedFilter, onClearFilter }) {
 
             <div className="data-table-card">
                 <div className="table-stats">
-                    <span className="table-total">Total Spend: €{campaigns.reduce((sum, c) => sum + c.cost, 0).toFixed(2)}</span>
+                    <span className="table-total">Total Spend: €{campaigns.reduce((sum, c) => sum + (c.cost || 0), 0).toFixed(2)}</span>
                 </div>
                 <div className="table-container">
                     <table className="data-table">

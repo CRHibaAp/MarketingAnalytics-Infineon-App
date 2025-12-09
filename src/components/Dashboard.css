@@ -13,17 +13,17 @@
 
 .dashboard-header h2 {
   font-size: 1.875rem;
-  color: #1a1a1a;
+  color: var(--color-text);
   margin-bottom: calc(var(--spacing-unit) / 2);
 }
 
 .dashboard-header p {
-  color: #a3a3a3;
+  color: var(--color-text-light);
   font-size: 0.95rem;
 }
 
 .dashboard-header .data-period-notice {
-  color: #1a1a1a;
+  color: var(--color-text);
   font-weight: 600;
   font-size: 1.125rem;
   margin-bottom: 4px;
@@ -36,15 +36,15 @@
 }
 
 .stat-card {
-  background: #ffffff !important;
+  background: var(--color-surface) !important;
   border-radius: var(--radius-lg);
   padding: calc(var(--spacing-unit) * 2.5);
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  box-shadow: var(--shadow-md);
   display: flex;
   flex-direction: column;
   gap: calc(var(--spacing-unit) * 2);
   transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-  border: 1px solid rgba(0, 0, 0, 0.08);
+  border: 1px solid var(--color-border);
   position: relative;
   overflow: hidden;
 }
@@ -56,13 +56,13 @@
   left: 0;
   width: 100%;
   height: 3px;
-  background: #10b981;
+  background: var(--color-primary);
   opacity: 1;
 }
 
 .stat-card:hover {
   transform: translateY(-6px) scale(1.02);
-  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.15);
+  box-shadow: var(--shadow-lg);
   border-color: rgba(16, 185, 129, 0.3);
 }
 
@@ -87,7 +87,7 @@
 .stat-header h3 {
   font-size: 0.875rem;
   font-weight: 600;
-  color: #6b7280;
+  color: var(--color-text-light);
   margin: 0;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -96,7 +96,7 @@
 .stat-main-value {
   font-size: 2rem;
   font-weight: 700;
-  color: #1a1a1a;
+  color: var(--color-text);
   margin: 0;
   line-height: 1;
 }
@@ -153,17 +153,17 @@
 
 .chart-header h3 {
   font-size: 1.125rem;
-  color: #f5f5f5;
+  color: var(--color-text);
   margin-bottom: calc(var(--spacing-unit) / 2);
 }
 
 .chart-header p {
-  color: #a3a3a3;
+  color: var(--color-text-light);
   font-size: 0.875rem;
 }
 
 .chart-header svg {
-  color: #a3a3a3;
+  color: var(--color-text-light);
 }
 
 .tables-grid {
@@ -174,10 +174,10 @@
 }
 
 .table-card {
-  background: #ffffff;
+  background: var(--color-surface);
   border-radius: var(--radius-lg);
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: var(--shadow-md);
+  border: 1px solid var(--color-border);
   overflow: hidden;
   transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
   display: flex;
@@ -186,7 +186,7 @@
 }
 
 .table-card:hover {
-  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.15);
+  box-shadow: var(--shadow-lg);
   transform: translateY(-2px);
   border-color: rgba(16, 185, 129, 0.3);
 }
@@ -196,13 +196,13 @@
   justify-content: space-between;
   align-items: center;
   padding: calc(var(--spacing-unit) * 3);
-  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
-  background: #f9fafb;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-hover);
 }
 
 .table-header h3 {
   font-size: 1.125rem;
-  color: #1a1a1a;
+  color: var(--color-text);
   font-weight: 600;
 }
 
@@ -223,7 +223,7 @@ table {
 }
 
 thead {
-  background: #f9fafb;
+  background: var(--color-hover);
 }
 
 th {
@@ -231,18 +231,18 @@ th {
   text-align: left;
   font-size: 0.875rem;
   font-weight: 600;
-  color: #6b7280;
+  color: var(--color-text-light);
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
 
 tbody tr {
-  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+  border-bottom: 1px solid var(--color-border);
   transition: background-color 0.2s ease;
 }
 
 tbody tr:hover {
-  background: #f9fafb;
+  background: var(--color-hover);
 }
 
 .clickable-table .clickable-row {
@@ -262,13 +262,13 @@ tbody tr:last-child {
 td {
   padding: calc(var(--spacing-unit) * 2);
   font-size: 0.9rem;
-  color: #1a1a1a;
+  color: var(--color-text);
 }
 
 .campaign-name,
 .location-name {
   font-weight: 500;
-  color: #1a1a1a;
+  color: var(--color-text);
   max-width: 250px;
   overflow: hidden;
   text-overflow: ellipsis;

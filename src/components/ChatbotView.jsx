@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
 import { Send, Bot, User, Lightbulb, History, Trash2, Plus } from 'lucide-react';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import { supabase } from '../lib/supabase';
+import { suggestedQuestions } from '../utils/chatSuggestions';
+import ChartRenderer from './ChartRenderer';
 import './Chatbot.css';
 
 function ChatbotView() {
@@ -233,21 +234,6 @@ function ChatbotView() {
         }
     };
 
-    const quickPrompts = [
-        "Show me a chart of ROAS analysis",
-        "Visualize campaigns with high cost",
-        "Show me low engagement campaigns",
-        "Create a chart for expense trends",
-        "Show me a graph of top performing campaigns",
-        "Which keywords are most expensive?",
-        "Visualize location performance",
-        "Show me a chart of top locations by cost",
-        "What campaigns have the best ROAS?",
-        "Show me ad performance data",
-        "Which locations are underperforming?",
-        "Create a visualization of keyword costs"
-    ];
-
     const handleQuickPrompt = (prompt) => {
         handleSendMessage(prompt);
     };
@@ -400,76 +386,7 @@ function ChatbotView() {
                                 <div className="message-content">
                                     <div className="message-text">{message.text}</div>
                                     {message.chartData && (
-                                        <div className="chart-container-full">
-                                            {console.log('Rendering chart with data:', message.chartData)}
-                                            <h4 style={{ marginTop: '1rem', marginBottom: '0.5rem', fontSize: '1rem', fontWeight: '600', color: '#1e293b' }}>
-                                                {message.chartData.title}
-                                            </h4>
-                                            <ResponsiveContainer width="100%" height={400}>
-                                                <BarChart data={message.chartData.data}>
-                                                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                                                    <XAxis
-                                                        dataKey="name"
-                                                        angle={-45}
-                                                        textAnchor="end"
-                                                        height={120}
-                                                        fontSize={12}
-                                                        stroke="#64748b"
-                                                        tick={{ fill: '#475569' }}
-                                                        interval={0}
-                                                    />
-                                                    <YAxis
-                                                        fontSize={12}
-                                                        stroke="#64748b"
-                                                        tick={{ fill: '#475569' }}
-                                                    />
-                                                    <Tooltip
-                                                        contentStyle={{
-                                                            backgroundColor: '#fff',
-                                                            border: '1px solid #e2e8f0',
-                                                            borderRadius: '8px',
-                                                            fontSize: '12px',
-                                                            color: '#1e293b'
-                                                        }}
-                                                        formatter={(value, name, props) => {
-                                                            return [value, name];
-                                                        }}
-                                                        labelFormatter={(label) => {
-                                                            return `${label}`;
-                                                        }}
-                                                        labelStyle={{ fontWeight: 'bold', marginBottom: '4px', color: '#0f172a' }}
-                                                    />
-                                                    <Legend
-                                                        wrapperStyle={{ color: '#334155', paddingTop: '20px' }}
-                                                        iconType="square"
-                                                        iconSize={12}
-                                                    />
-                                                    {(() => {
-                                                        if (!message.chartData.data || message.chartData.data.length === 0) return null;
-
-                                                        const firstItem = message.chartData.data[0];
-                                                        const keys = Object.keys(firstItem).filter(key => key !== 'name');
-
-                                                        // Validate that we have actual data keys to display
-                                                        if (keys.length === 0) {
-                                                            console.error('Chart data has no displayable keys:', message.chartData);
-                                                            return null;
-                                                        }
-
-                                                        const colors = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
-
-                                                        return keys.map((key, index) => (
-                                                            <Bar
-                                                                key={key}
-                                                                dataKey={key}
-                                                                fill={colors[index % colors.length]}
-                                                                radius={[8, 8, 0, 0]}
-                                                            />
-                                                        ));
-                                                    })()}
-                                                </BarChart>
-                                            </ResponsiveContainer>
-                                        </div>
+                                        <ChartRenderer chartData={message.chartData} compact={false} />
                                     )}
                                     <div className="message-timestamp">
                                         {message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -497,7 +414,7 @@ function ChatbotView() {
 
                 <div className="chatbot-view-input">
                     <div className="quick-prompts-horizontal">
-                        {quickPrompts.map((prompt, index) => (
+                        {suggestedQuestions.map((prompt, index) => (
                             <button
                                 key={index}
                                 className="quick-prompt-btn-horizontal"

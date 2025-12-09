@@ -1,15 +1,15 @@
 import { useState, useEffect } from 'react';
-import { BarChart3, TrendingUp, MapPin, Target, Euro, MousePointerClick, Hash, Moon, Sun, Bot, Database, Users, Briefcase } from 'lucide-react';
+import { BarChart3, TrendingUp, MapPin, Target, Euro, MousePointerClick, Hash, Moon, Sun, Bot, Database, Users, Activity } from 'lucide-react';
 import Dashboard from './components/Dashboard';
 import CampaignView from './components/CampaignView';
 import LocationView from './components/LocationView';
 import AdView from './components/AdView';
 import KeywordView from './components/KeywordView';
+import TrafficView from './components/TrafficView';
 import Chatbot from './components/Chatbot';
 import ChatbotView from './components/ChatbotView';
 import DataExplorer from './components/DataExplorer';
 import LeadGenAssistant from './components/LeadGenAssistant';
-import SalesAssistant from './components/SalesAssistant';
 import Auth from './components/Auth';
 import { supabase } from './lib/supabase';
 import './App.css';
@@ -198,12 +198,13 @@ function App() {
             ]
         },
         {
-            title: 'CAMPAIGN ANALYTICS',
+            title: 'ADD EXPENSE',
             items: [
                 { id: 'campaigns', label: 'Campaigns', icon: Target },
                 { id: 'locations', label: 'Locations', icon: MapPin },
                 { id: 'keywords', label: 'Keywords', icon: Hash },
                 { id: 'ads', label: 'Ads', icon: TrendingUp },
+                { id: 'traffic', label: 'Traffic', icon: Activity },
                 { id: 'data-explorer', label: 'Data Explorer', icon: Database }
             ]
         },
@@ -211,17 +212,16 @@ function App() {
             title: 'AI ASSISTANTS',
             items: [
                 { id: 'lead-gen', label: 'Lead Gen Assistant', icon: Users },
-                { id: 'sales-assistant', label: 'Sales Assistant', icon: Briefcase },
                 { id: 'chatbot', label: 'Lexora AI', icon: Bot }
             ]
         }
     ];
 
-    const handleNavigateToSales = () => {
+    const handleNavigateToLeadGen = () => {
         setAnimationDirection('enter');
         setIsTransitioning(true);
         setTimeout(() => {
-            setActiveView('sales-assistant');
+            setActiveView('lead-gen');
             setIsTransitioning(false);
         }, 300);
     };
@@ -253,10 +253,10 @@ function App() {
         );
     }
 
-    if (activeView === 'sales-assistant') {
+    if (activeView === 'lead-gen') {
         return (
             <div className={`view-transition ${animationDirection === 'enter' ? 'slide-in-right' : animationDirection === 'exit' ? 'slide-out-right' : ''}`}>
-                <SalesAssistant onBackToLexora={handleBackToMain} />
+                <LeadGenAssistant onBackToLexora={handleBackToMain} />
             </div>
         );
     }
@@ -281,8 +281,8 @@ function App() {
                                         key={item.id}
                                         className={`nav-item ${activeView === item.id ? 'active' : ''}`}
                                         onClick={() => {
-                                            if (item.id === 'sales-assistant') {
-                                                handleNavigateToSales();
+                                            if (item.id === 'lead-gen') {
+                                                handleNavigateToLeadGen();
                                             } else {
                                                 setActiveView(item.id);
                                                 if (item.id === 'dashboard') {
@@ -362,8 +362,8 @@ function App() {
                             {activeView === 'locations' && <LocationView selectedFilter={selectedFilter} onClearFilter={() => setSelectedFilter(null)} />}
                             {activeView === 'keywords' && <KeywordView selectedFilter={selectedFilter} onClearFilter={() => setSelectedFilter(null)} />}
                             {activeView === 'ads' && <AdView selectedFilter={selectedFilter} onClearFilter={() => setSelectedFilter(null)} />}
+                            {activeView === 'traffic' && <TrafficView />}
                             {activeView === 'data-explorer' && <DataExplorer />}
-                            {activeView === 'lead-gen' && <LeadGenAssistant />}
                             {activeView === 'chatbot' && <ChatbotView />}
                         </>
                     )}

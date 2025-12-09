@@ -10,7 +10,7 @@
     align-items: center;
     margin-bottom: 32px;
     padding-bottom: 16px;
-    border-bottom: 2px solid #e5e7eb;
+    border-bottom: 2px solid var(--color-border);
 }
 
 .explorer-title-section {
@@ -27,19 +27,19 @@
     margin: 0;
     font-size: 28px;
     font-weight: 700;
-    color: #1f2937;
+    color: var(--color-text);
 }
 
 .explorer-title-section p {
     margin: 4px 0 0 0;
-    color: #6b7280;
+    color: var(--color-text-light);
     font-size: 14px;
 }
 
 .data-type-selector {
     display: flex;
     gap: 8px;
-    background: #f3f4f6;
+    background: var(--color-hover);
     padding: 4px;
     border-radius: 8px;
 }
@@ -48,7 +48,7 @@
     padding: 8px 16px;
     border: none;
     background: transparent;
-    color: #6b7280;
+    color: var(--color-text-light);
     font-weight: 500;
     font-size: 14px;
     border-radius: 6px;
@@ -57,14 +57,14 @@
 }
 
 .data-type-button:hover {
-    background: #e5e7eb;
-    color: #374151;
+    background: var(--color-border);
+    color: var(--color-text);
 }
 
 .data-type-button.active {
-    background: white;
+    background: var(--color-surface);
     color: #3b82f6;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    box-shadow: var(--shadow-sm);
 }
 
 .data-sections {
@@ -74,10 +74,10 @@
 }
 
 .data-section {
-    background: white;
+    background: var(--color-surface);
     border-radius: 12px;
     padding: 24px;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    box-shadow: var(--shadow-sm);
 }
 
 .section-header {
@@ -86,7 +86,7 @@
     gap: 12px;
     margin-bottom: 20px;
     padding-bottom: 12px;
-    border-bottom: 1px solid #e5e7eb;
+    border-bottom: 1px solid var(--color-border);
 }
 
 .section-header svg {
@@ -101,23 +101,23 @@
     margin: 0;
     font-size: 20px;
     font-weight: 600;
-    color: #1f2937;
+    color: var(--color-text);
 }
 
 .section-header .record-count {
     margin-left: auto;
-    background: #f3f4f6;
+    background: var(--color-hover);
     padding: 4px 12px;
     border-radius: 20px;
     font-size: 13px;
-    color: #6b7280;
+    color: var(--color-text-light);
     font-weight: 500;
 }
 
 .data-table-wrapper {
     overflow-x: auto;
     border-radius: 8px;
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--color-border);
 }
 
 .data-table {
@@ -127,15 +127,15 @@
 }
 
 .data-table thead {
-    background: #f9fafb;
-    border-bottom: 2px solid #e5e7eb;
+    background: var(--color-hover);
+    border-bottom: 2px solid var(--color-border);
 }
 
 .data-table th {
     padding: 12px 16px;
     text-align: left;
     font-weight: 600;
-    color: #374151;
+    color: var(--color-text-light);
     font-size: 13px;
     text-transform: uppercase;
     letter-spacing: 0.05em;
@@ -143,12 +143,12 @@
 }
 
 .data-table tbody tr {
-    border-bottom: 1px solid #f3f4f6;
+    border-bottom: 1px solid var(--color-border);
     transition: background-color 0.15s;
 }
 
 .data-table tbody tr:hover {
-    background: #f9fafb;
+    background: var(--color-hover);
 }
 
 .data-table tbody tr:last-child {
@@ -157,7 +157,7 @@
 
 .data-table td {
     padding: 12px 16px;
-    color: #1f2937;
+    color: var(--color-text);
     vertical-align: middle;
 }
 
@@ -194,8 +194,8 @@
 }
 
 .metric-badge.neutral {
-    background: #e5e7eb;
-    color: #374151;
+    background: var(--color-hover);
+    color: var(--color-text);
 }
 
 .explorer-loading,
@@ -227,7 +227,7 @@
 
 .explorer-loading p {
     margin: 8px 0;
-    color: #6b7280;
+    color: var(--color-text-light);
     font-size: 16px;
 }
 
@@ -238,20 +238,20 @@
 
 .explorer-error h3 {
     margin: 0 0 8px 0;
-    color: #1f2937;
+    color: var(--color-text);
     font-size: 20px;
 }
 
 .explorer-error p {
     margin: 0;
-    color: #6b7280;
+    color: var(--color-text-light);
     font-size: 14px;
 }
 
 .no-data {
     text-align: center;
     padding: 40px;
-    color: #6b7280;
+    color: var(--color-text-light);
 }
 
 .no-data p {

@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
 import { MessageCircle, X, Send, Bot, User, Lightbulb, History, Trash2 } from 'lucide-react';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import { supabase } from '../lib/supabase';
+import { suggestedQuestions } from '../utils/chatSuggestions';
+import ChartRenderer from './ChartRenderer';
 import './Chatbot.css';
 
 function Chatbot() {
@@ -250,21 +251,6 @@ function Chatbot() {
         }
     };
 
-    const quickActions = [
-        "Show me a chart of ROAS analysis",
-        "Visualize campaigns with high cost",
-        "Show me low engagement campaigns",
-        "Create a chart for expense trends",
-        "Show me a graph of top performing campaigns",
-        "Which keywords are most expensive?",
-        "Visualize location performance",
-        "Show me a chart of top locations by cost",
-        "What campaigns have the best ROAS?",
-        "Show me ad performance data",
-        "Which locations are underperforming?",
-        "Create a visualization of keyword costs"
-    ];
-
     const handleQuickAction = (action) => {
         setInputValue(action);
         setShowSuggestions(false);
@@ -413,92 +399,7 @@ function Chatbot() {
                                     <div className="message-content">
                                         <p style={{ whiteSpace: 'pre-wrap' }}>{message.text}</p>
                                         {message.chartData && (
-                                            <div className="chart-container">
-                                                {console.log('Rendering chart with data:', message.chartData)}
-                                                <h4 style={{ marginTop: '1rem', marginBottom: '0.5rem', fontSize: '0.9rem', color: '#64748b' }}>
-                                                    {message.chartData.title}
-                                                </h4>
-                                                <ResponsiveContainer width="100%" height={300}>
-                                                    <BarChart data={message.chartData.data}>
-                                                        <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                                                        <XAxis
-                                                            dataKey="name"
-                                                            angle={-45}
-                                                            textAnchor="end"
-                                                            height={100}
-                                                            fontSize={11}
-                                                            stroke="#334155"
-                                                            tick={{ fill: '#334155' }}
-                                                        />
-                                                        <YAxis
-                                                            fontSize={11}
-                                                            stroke="#334155"
-                                                            tick={{ fill: '#334155' }}
-                                                        />
-                                                        <Tooltip
-                                                            contentStyle={{
-                                                                backgroundColor: '#fff',
-                                                                border: '1px solid #e2e8f0',
-                                                                borderRadius: '8px',
-                                                                fontSize: '12px',
-                                                                color: '#1e293b'
-                                                            }}
-                                                            formatter={(value, name, props) => {
-                                                                return [value, name];
-                                                            }}
-                                                            labelFormatter={(label) => {
-                                                                return `${label}`;
-                                                            }}
-                                                            labelStyle={{ fontWeight: 'bold', marginBottom: '4px', color: '#0f172a' }}
-                                                        />
-                                                        <Legend wrapperStyle={{ color: '#334155' }} />
-                                                        {(() => {
-                                                            if (!message.chartData.data || message.chartData.data.length === 0) return null;
-
-                                                            const firstItem = message.chartData.data[0];
-                                                            const keys = Object.keys(firstItem).filter(key => key !== 'name');
-
-                                                            // Validate that we have actual data keys to display
-                                                            if (keys.length === 0) {
-                                                                console.error('Chart data has no displayable keys:', message.chartData);
-                                                                return null;
-                                                            }
-
-                                                            const colors = ['#10b981', '#3b82f6', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6', '#a855f7'];
-                                                            let colorIndex = 0;
-
-                                                            return keys
-                                                                .map(key => {
-                                                                    const color = colors[colorIndex % colors.length];
-                                                                    colorIndex++;
-
-                                                                    const labelMap = {
-                                                                        value: 'Value',
-                                                                        roas: 'ROAS',
-                                                                        cost: 'Cost (€)',
-                                                                        clicks: 'Clicks',
-                                                                        avgCost: 'Avg Cost (€)',
-                                                                        globalAvg: 'Global Avg (€)',
-                                                                        engagement: 'Engagement %',
-                                                                        expenseIndex: 'Expense Index',
-                                                                        conversions: 'Conversions',
-                                                                        revenue: 'Revenue (€)',
-                                                                        engagements: 'Engagements'
-                                                                    };
-
-                                                                    return (
-                                                                        <Bar
-                                                                            key={key}
-                                                                            dataKey={key}
-                                                                            fill={color}
-                                                                            name={labelMap[key] || key.charAt(0).toUpperCase() + key.slice(1)}
-                                                                        />
-                                                                    );
-                                                                });
-                                                        })()}
-                                                    </BarChart>
-                                                </ResponsiveContainer>
-                                            </div>
+                                            <ChartRenderer chartData={message.chartData} compact={true} />
                                         )}
                                         <span className="message-time">
                                             {message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -528,7 +429,7 @@ function Chatbot() {
 
                     {showSuggestions && (
                         <div className="quick-actions">
-                            {quickActions.map((action, index) => (
+                            {suggestedQuestions.map((action, index) => (
                                 <button
                                     key={index}
                                     className="quick-action-btn"

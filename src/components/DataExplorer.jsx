@@ -120,12 +120,15 @@ function DataExplorer() {
                 supabase
                     .from(dataType)
                     .select('*')
-                    .order('cost', { ascending: false })
+                    .not('cost', 'is', null)
+                    .order('cost', { ascending: false, nullsFirst: false })
                     .limit(20),
                 supabase
                     .from(dataType)
                     .select('*')
-                    .order('cost', { ascending: true })
+                    .not('cost', 'is', null)
+                    .gt('cost', 0)
+                    .order('cost', { ascending: true, nullsFirst: false })
                     .limit(20),
             ]);
 
@@ -146,11 +149,11 @@ function DataExplorer() {
         switch (dataType) {
             case 'campaigns':
                 return [
-                    { key: 'campaign_name', label: 'Campaign', type: 'name', description: 'Campaign identifier', aggregation: 'None', analysis: 'Identification' },
+                    { key: 'campaign', label: 'Campaign', type: 'name', description: 'Campaign identifier', aggregation: 'None', analysis: 'Identification' },
                     { key: 'cost', label: 'Cost', type: 'currency', description: 'Total advertising spend', aggregation: 'SUM', analysis: 'Cost Analysis' },
                     { key: 'clicks', label: 'Clicks', type: 'number', description: 'Total number of clicks received', aggregation: 'SUM', analysis: 'Traffic Metrics' },
                     { key: 'conversions', label: 'Conversions', type: 'number', description: 'Total conversions achieved', aggregation: 'SUM', analysis: 'Performance Metrics' },
-                    { key: 'engagement_rate', label: 'Engagement Rate', type: 'percent', description: 'User engagement percentage', aggregation: 'AVG', analysis: 'Engagement Analysis' },
+                    { key: 'engagementrate', label: 'Engagement Rate', type: 'percent', description: 'User engagement percentage', aggregation: 'AVG', analysis: 'Engagement Analysis' },
                     { key: 'roas', label: 'ROAS', type: 'number', description: 'Return on Ad Spend ratio', aggregation: 'AVG', analysis: 'ROI Analysis' },
                     { key: 'revenue', label: 'Revenue', type: 'currency', description: 'Total revenue generated', aggregation: 'SUM', analysis: 'Revenue Analysis' },
                 ];
@@ -159,7 +162,7 @@ function DataExplorer() {
                     { key: 'keyword', label: 'Keyword', type: 'name', description: 'Search keyword used', aggregation: 'None', analysis: 'Identification' },
                     { key: 'cost', label: 'Cost', type: 'currency', description: 'Total keyword advertising spend', aggregation: 'SUM', analysis: 'Cost Analysis' },
                     { key: 'clicks', label: 'Clicks', type: 'number', description: 'Total clicks on keyword', aggregation: 'SUM', analysis: 'Traffic Metrics' },
-                    { key: 'engagement', label: 'Engagement', type: 'number', description: 'User engagement count', aggregation: 'SUM', analysis: 'Engagement Analysis' },
+                    { key: 'engagements', label: 'Engagement', type: 'number', description: 'User engagement count', aggregation: 'SUM', analysis: 'Engagement Analysis' },
                     { key: 'roas', label: 'ROAS', type: 'number', description: 'Return on Ad Spend ratio', aggregation: 'AVG', analysis: 'ROI Analysis' },
                 ];
             case 'ads':
@@ -167,12 +170,12 @@ function DataExplorer() {
                     { key: 'ad_name', label: 'Ad Name', type: 'name', description: 'Ad creative identifier', aggregation: 'None', analysis: 'Identification' },
                     { key: 'cost', label: 'Cost', type: 'currency', description: 'Total ad spend', aggregation: 'SUM', analysis: 'Cost Analysis' },
                     { key: 'clicks', label: 'Clicks', type: 'number', description: 'Total clicks received', aggregation: 'SUM', analysis: 'Traffic Metrics' },
-                    { key: 'engagement', label: 'Engagement', type: 'number', description: 'User engagement count', aggregation: 'SUM', analysis: 'Engagement Analysis' },
+                    { key: 'engagements', label: 'Engagement', type: 'number', description: 'User engagement count', aggregation: 'SUM', analysis: 'Engagement Analysis' },
                     { key: 'roas', label: 'ROAS', type: 'number', description: 'Return on Ad Spend ratio', aggregation: 'AVG', analysis: 'ROI Analysis' },
                 ];
             case 'locations':
                 return [
-                    { key: 'location_name', label: 'Location', type: 'name', description: 'Geographic location', aggregation: 'None', analysis: 'Identification' },
+                    { key: 'location', label: 'Location', type: 'name', description: 'Geographic location', aggregation: 'None', analysis: 'Identification' },
                     { key: 'cost', label: 'Cost', type: 'currency', description: 'Total location spend', aggregation: 'SUM', analysis: 'Cost Analysis' },
                     { key: 'clicks', label: 'Clicks', type: 'number', description: 'Total clicks from location', aggregation: 'SUM', analysis: 'Traffic Metrics' },
                     { key: 'roas', label: 'ROAS', type: 'number', description: 'Return on Ad Spend ratio', aggregation: 'AVG', analysis: 'ROI Analysis' },

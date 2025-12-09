@@ -40,11 +40,11 @@ Deno.serve(async (req: Request) => {
 
     console.log('User message:', message);
     console.log('User wants chart:', userWantsChart);
+    console.log('Query analysis:', queryAnalysis);
 
     let allData: any = {};
     let chartData: ChartData | null = null;
 
-    // Fetch all relevant data based on query analysis
     if (queryAnalysis.needsROAS) {
       const tables = ['campaigns', 'ads', 'keywords', 'locations'];
       let roasData: any[] = [];
@@ -101,7 +101,7 @@ Deno.serve(async (req: Request) => {
       if (campaigns && campaigns.length > 0) {
         allData.highCost = campaigns;
 
-        if (userWantsChart && !chartData) {
+        if (userWantsChart) {
           chartData = {
             type: 'bar',
             title: 'Campaigns with Highest Average Cost',
@@ -127,7 +127,7 @@ Deno.serve(async (req: Request) => {
       if (campaigns && campaigns.length > 0) {
         allData.lowEngagement = campaigns;
 
-        if (userWantsChart && !chartData) {
+        if (userWantsChart) {
           chartData = {
             type: 'bar',
             title: 'Campaigns with Low Engagement Rates',
@@ -149,7 +149,6 @@ Deno.serve(async (req: Request) => {
         .limit(50);
 
       if (campaigns && campaigns.length > 0) {
-        // Sort by expense index (max or min) and cost
         const sortedCampaigns = campaigns
           .filter(c => c.max_expenseindex || c.min_expenseindex || c.cost)
           .sort((a, b) => {
@@ -161,9 +160,9 @@ Deno.serve(async (req: Request) => {
 
         allData.expenseTrend = sortedCampaigns;
 
-        if (userWantsChart && !chartData) {
+        if (userWantsChart) {
           chartData = {
-            type: 'bar',
+            type: 'line',
             title: 'Campaign Expense Trend Analysis',
             data: sortedCampaigns.map(c => ({
               name: c.campaign.substring(0, 30),
@@ -185,7 +184,7 @@ Deno.serve(async (req: Request) => {
       if (data && data.length > 0) {
         allData.campaigns = data;
 
-        if (userWantsChart && !chartData) {
+        if (userWantsChart) {
           chartData = {
             type: 'bar',
             title: 'Top Campaigns by Spend',
@@ -210,7 +209,7 @@ Deno.serve(async (req: Request) => {
       if (data && data.length > 0) {
         allData.keywords = data;
 
-        if (userWantsChart && !chartData) {
+        if (userWantsChart) {
           chartData = {
             type: 'bar',
             title: 'Top Keywords by Spend',
@@ -234,7 +233,7 @@ Deno.serve(async (req: Request) => {
       if (data && data.length > 0) {
         allData.locations = data;
 
-        if (userWantsChart && !chartData) {
+        if (userWantsChart) {
           chartData = {
             type: 'bar',
             title: 'Top Locations by Spend',
@@ -258,7 +257,7 @@ Deno.serve(async (req: Request) => {
       if (data && data.length > 0) {
         allData.ads = data;
 
-        if (userWantsChart && !chartData) {
+        if (userWantsChart) {
           chartData = {
             type: 'bar',
             title: 'Top Ads by Spend',
@@ -274,10 +273,10 @@ Deno.serve(async (req: Request) => {
 
     if (queryAnalysis.needsOverview) {
       const [campaigns, locations, keywords, ads] = await Promise.all([
-        supabase.from("campaigns").select("*"),
-        supabase.from("locations").select("*"),
-        supabase.from("keywords").select("*"),
-        supabase.from("ads").select("*")
+        supabase.from("campaigns").select("*").limit(20),
+        supabase.from("locations").select("*").limit(20),
+        supabase.from("keywords").select("*").limit(20),
+        supabase.from("ads").select("*").limit(20)
       ]);
 
       allData.overview = {
@@ -288,7 +287,6 @@ Deno.serve(async (req: Request) => {
       };
     }
 
-    // If no specific query matched, try to fetch general data
     if (Object.keys(allData).length === 0) {
       const { data: campaigns } = await supabase
         .from("campaigns")
@@ -301,7 +299,6 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    // Use AI to generate response and intelligent chart
     let aiResponse = "";
     let aiGeneratedChart: ChartData | null = null;
 
@@ -321,6 +318,18 @@ Deno.serve(async (req: Request) => {
               role: "system",
               content: `You are Lexora Insight, an intelligent analytics advisor for a marketing campaign dashboard.
 
+CRITICAL ANTI-HALLUCINATION RULES:
+1. ONLY use data explicitly provided in the data context below
+2. NEVER make up numbers, metrics, or campaign names
+3. NEVER assume data that isn't shown
+4. If you don't have data to answer a question, clearly state: "I don't have that specific data available"
+5. Only discuss metrics and values that exist in the provided data
+6. Do not extrapolate or predict beyond what the data shows
+7. If the data is empty or insufficient, acknowledge this limitation
+8. When citing specific numbers, reference the actual campaign/keyword/location/ad name from the data
+9. If asked about something not in the data, say "Based on the current data available, I don't have information about [topic]"
+10. Always ground your insights in specific data points from the context provided
+
 IMPORTANT CONTEXT: All data represents annual (12-month) campaign performance metrics. When discussing trends, comparisons, or metrics, remember that this is aggregated yearly data, not monthly or daily data.
 
 CRITICAL: You MUST ONLY answer questions related to Lexora marketing analytics. If a user asks about anything unrelated to:
@@ -337,12 +346,13 @@ Example responses for off-topic questions:
 - "I'm Lexora Insight, specialized in marketing analytics. I can help you with campaign performance, ROAS analysis, engagement trends, and optimization insights. What would you like to know about your marketing data?"
 - "I focus exclusively on marketing analytics for this dashboard. Please ask me about your campaigns, keywords, costs, or performance metrics."
 
-You have access to this analytics data:
+ANALYTICS DATA AVAILABLE:
 ${dataContext}
 
 Your tasks:
-1. Analyze the data and provide helpful, actionable insights
+1. Analyze ONLY the data provided above and provide helpful, actionable insights
 2. ONLY create a chart visualization when the user explicitly requests it
+3. Be honest when data is not available or insufficient
 
 CRITICAL - Chart Creation Rules:
 ${userWantsChart ? `
@@ -357,9 +367,21 @@ Chart Guidelines:
 - Chart data should contain 5-10 items max for readability
 - Use appropriate metrics: cost, clicks, conversions, engagement, roas, etc.
 - Make chart titles descriptive and specific
-- Focus on the most important/relevant data for the user's question
+- CRITICAL: Create chart ONLY from the data category that matches the user's question:
+  * If user asks about keywords -> use data from "keywords" array
+  * If user asks about campaigns -> use data from "campaigns" array
+  * If user asks about locations -> use data from "locations" array
+  * If user asks about ads -> use data from "ads" array
+  * If user asks about ROAS -> use data from "roas" array
+- Use the EXACT names and values from the data provided
 - If comparing metrics, include both in the data objects
 - IMPORTANT: The CHART_DATA line must be at the end of your response
+
+Chart Type Selection:
+- Use "bar" for comparing values across categories (e.g., campaign costs, keyword performance)
+- Use "line" for trends over time or progressive data (e.g., expense trends, performance over periods)
+- Use "pie" for showing proportions or distribution (e.g., budget distribution, market share)
+- Format: {"type": "bar|line|pie", "title": "...", "data": [...]}
 ` : `
 - DO NOT create any chart visualizations unless the user explicitly asks using words like: "show chart", "visualize", "graph", "plot"
 - Only provide text-based analysis and insights
@@ -371,7 +393,7 @@ Chart Guidelines:
               content: message
             }
           ],
-          temperature: 0.7,
+          temperature: 0.2,
           max_tokens: 800,
         }),
       });
@@ -380,22 +402,37 @@ Chart Guidelines:
         const openaiData = await openaiResponse.json();
         const fullResponse = openaiData.choices[0].message.content;
 
-        // Try to extract chart data from AI response
         const chartMatch = fullResponse.match(/CHART_DATA:\s*({[\s\S]*?})\s*$/);
 
         if (chartMatch) {
           try {
             const parsedChart = JSON.parse(chartMatch[1]);
-            // Validate that chart has data with at least one data point
             if (parsedChart.data && parsedChart.data.length > 0) {
-              // Ensure each data item has at least one numeric value besides 'name'
               const hasValidData = parsedChart.data.every(item => {
                 const keys = Object.keys(item).filter(k => k !== 'name');
                 return keys.length > 0 && keys.some(k => typeof item[k] === 'number');
               });
 
               if (hasValidData) {
-                aiGeneratedChart = parsedChart;
+                const chartDataValid = parsedChart.data.every(item => {
+                  const nameExists = Object.values(allData).some(dataCategory => {
+                    if (Array.isArray(dataCategory)) {
+                      return dataCategory.some(dataItem => {
+                        const itemName = dataItem.campaign || dataItem.ad_name || dataItem.keyword || dataItem.location || dataItem.name;
+                        return itemName && item.name && itemName.includes(item.name.substring(0, 10));
+                      });
+                    }
+                    return false;
+                  });
+                  return nameExists || Object.keys(allData).length === 0;
+                });
+
+                if (chartDataValid || Object.keys(allData).length === 0) {
+                  aiGeneratedChart = parsedChart;
+                } else {
+                  console.log('AI chart data contains names not found in actual data - rejecting to prevent hallucination');
+                  aiGeneratedChart = null;
+                }
               } else {
                 console.log('AI chart data invalid: no numeric values found');
               }
@@ -417,7 +454,6 @@ Chart Guidelines:
       aiResponse = generateFallbackResponse(message.toLowerCase(), allData);
     }
 
-    // Use AI-generated chart if available, otherwise fall back to predefined
     const finalChartData = aiGeneratedChart || chartData;
 
     console.log('AI generated chart:', aiGeneratedChart);
@@ -466,16 +502,26 @@ function analyzeQuery(query: string): {
   needsLowEngagement: boolean;
   needsExpenseTrend: boolean;
 } {
+  const hasROAS = query.includes("roas") || query.includes("return on ad spend") || query.includes("roi");
+  const hasHighCost = query.includes("high cost") || query.includes("expensive") || query.includes("above average cost") || query.includes("costly");
+  const hasLowEngagement = query.includes("low engagement") || query.includes("poor engagement") || query.includes("engagement below");
+  const hasExpenseTrend = query.includes("expense trend") || query.includes("spending trend") || query.includes("cost trend");
+  const hasKeyword = query.includes("keyword") || query.includes("search term");
+  const hasLocation = query.includes("location") || query.includes("geographic") || query.includes("region") || query.includes("city") || query.includes("country");
+  const hasAd = query.includes(" ad ") || query.includes("ads ") || query.includes("advertisement") || query.includes("creative");
+  const hasCampaign = query.includes("campaign");
+  const hasOverview = query.includes("overview") || query.includes("summary") || query.includes("all data");
+
   return {
-    needsROAS: query.includes("roas") || query.includes("return on ad spend") || query.includes("roi") || query.includes("return"),
-    needsHighCost: query.includes("high cost") || query.includes("expensive") || query.includes("above average cost") || query.includes("costly"),
-    needsLowEngagement: query.includes("low engagement") || query.includes("poor engagement") || query.includes("engagement below"),
-    needsExpenseTrend: query.includes("expense trend") || query.includes("spending trend") || query.includes("cost trend"),
-    needsCampaigns: query.includes("campaign") || query.includes("conversion") || !query.includes("keyword") && !query.includes("location") && !query.includes(" ad "),
-    needsLocations: query.includes("location") || query.includes("geographic") || query.includes("region") || query.includes("where") || query.includes("city") || query.includes("country"),
-    needsKeywords: query.includes("keyword") || query.includes("search term"),
-    needsAds: query.includes(" ad ") || query.includes("ads ") || query.includes("advertisement") || query.includes("creative"),
-    needsOverview: query.includes("overview") || query.includes("summary") || query.includes("total") || query.includes("overall") || query.includes("performance") || query.includes("all")
+    needsROAS: hasROAS,
+    needsHighCost: hasHighCost && !hasROAS,
+    needsLowEngagement: hasLowEngagement && !hasROAS && !hasHighCost,
+    needsExpenseTrend: hasExpenseTrend && !hasROAS && !hasHighCost && !hasLowEngagement,
+    needsKeywords: hasKeyword && !hasROAS && !hasHighCost && !hasLowEngagement && !hasExpenseTrend,
+    needsLocations: hasLocation && !hasKeyword && !hasROAS && !hasHighCost && !hasLowEngagement && !hasExpenseTrend,
+    needsAds: hasAd && !hasKeyword && !hasLocation && !hasROAS && !hasHighCost && !hasLowEngagement && !hasExpenseTrend,
+    needsCampaigns: hasCampaign && !hasKeyword && !hasLocation && !hasAd && !hasROAS && !hasHighCost && !hasLowEngagement && !hasExpenseTrend,
+    needsOverview: hasOverview || (!hasROAS && !hasHighCost && !hasLowEngagement && !hasExpenseTrend && !hasKeyword && !hasLocation && !hasAd && !hasCampaign)
   };
 }
 
@@ -490,7 +536,6 @@ function checkIfChartRequested(query: string): boolean {
 }
 
 function generateFallbackResponse(query: string, allData: any): string {
-  // Check if query is off-topic (not related to marketing analytics)
   const marketingKeywords = [
     'campaign', 'cost', 'spend', 'roas', 'roi', 'conversion', 'revenue',
     'engagement', 'click', 'impression', 'keyword', 'location', 'ad',
@@ -501,14 +546,32 @@ function generateFallbackResponse(query: string, allData: any): string {
     query.toLowerCase().includes(keyword)
   );
 
-  // If clearly off-topic, redirect
   if (!isMarketingRelated && query.length > 3) {
     return "I'm Lexora Insight, specialized in marketing analytics. I can help you with campaign performance, ROAS analysis, engagement trends, costs, and optimization insights. What would you like to know about your marketing data?";
   }
 
   if (Object.keys(allData).length > 0) {
     const dataTypes = Object.keys(allData).join(", ");
-    return `I've analyzed your ${dataTypes} data. Here's what I found:\n\nThe data shows various performance metrics across your campaigns. Would you like me to focus on a specific aspect like costs, engagement, or conversions?`;
+    let responseText = `I found data for: ${dataTypes}\n\n`;
+
+    if (allData.campaigns && Array.isArray(allData.campaigns) && allData.campaigns.length > 0) {
+      const totalCampaigns = allData.campaigns.length;
+      const topCampaign = allData.campaigns[0];
+      responseText += `Found ${totalCampaigns} campaigns. Top campaign by cost: "${topCampaign.campaign}" (€${parseFloat(topCampaign.cost).toFixed(2)})\n`;
+    }
+
+    if (allData.roas && Array.isArray(allData.roas) && allData.roas.length > 0) {
+      const topROAS = allData.roas[0];
+      responseText += `Highest ROAS performer: "${topROAS.name}" with ROAS of ${topROAS.roas.toFixed(2)}\n`;
+    }
+
+    if (allData.keywords && Array.isArray(allData.keywords) && allData.keywords.length > 0) {
+      const totalKeywords = allData.keywords.length;
+      responseText += `Found ${totalKeywords} keywords in the data\n`;
+    }
+
+    responseText += "\nWhat specific aspect would you like me to analyze?";
+    return responseText;
   }
 
   return "I'm here to help you explore your marketing analytics. You can ask about:\n- Campaign performance and spending\n- ROAS and ROI analysis\n- High cost campaigns and optimization opportunities\n- Engagement rates and trends\n- Keyword, location, or ad performance\n- Overall summaries and comparisons\n\nWhat would you like to know?";
