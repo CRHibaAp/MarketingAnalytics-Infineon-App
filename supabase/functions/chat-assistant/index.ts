@@ -36,10 +36,12 @@ Deno.serve(async (req: Request) => {
     const supabase = createClient(supabaseUrl, supabaseKey);
 
     const queryAnalysis = analyzeQuery(message.toLowerCase());
-    const userWantsChart = checkIfChartRequested(message.toLowerCase());
+    const explicitChartRequest = checkIfChartRequested(message.toLowerCase());
+    const userWantsChart = explicitChartRequest || shouldAutoGenerateChart(message.toLowerCase());
 
     console.log('User message:', message);
-    console.log('User wants chart:', userWantsChart);
+    console.log('Explicit chart request:', explicitChartRequest);
+    console.log('Auto-generate chart:', userWantsChart);
     console.log('Query analysis:', queryAnalysis);
 
     let allData: any = {};
@@ -351,12 +353,12 @@ ${dataContext}
 
 Your tasks:
 1. Analyze ONLY the data provided above and provide helpful, actionable insights
-2. ONLY create a chart visualization when the user explicitly requests it
+2. Create chart visualizations when showing data comparisons or lists
 3. Be honest when data is not available or insufficient
 
 CRITICAL - Chart Creation Rules:
 ${userWantsChart ? `
-THE USER HAS REQUESTED A CHART/VISUALIZATION. You MUST include chart data in your response.
+You should include a chart visualization in your response.
 
 When responding, provide TWO parts:
 PART 1: Your conversational response (insights, analysis, recommendations)
@@ -373,6 +375,9 @@ Chart Guidelines:
   * If user asks about locations -> use data from "locations" array
   * If user asks about ads -> use data from "ads" array
   * If user asks about ROAS -> use data from "roas" array
+  * If user asks about high cost -> use data from "highCost" array
+  * If user asks about low engagement -> use data from "lowEngagement" array
+  * If user asks about expense trend -> use data from "expenseTrend" array
 - Use the EXACT names and values from the data provided
 - If comparing metrics, include both in the data objects
 - IMPORTANT: The CHART_DATA line must be at the end of your response
@@ -383,8 +388,8 @@ Chart Type Selection:
 - Use "pie" for showing proportions or distribution (e.g., budget distribution, market share)
 - Format: {"type": "bar|line|pie", "title": "...", "data": [...]}
 ` : `
-- DO NOT create any chart visualizations unless the user explicitly asks using words like: "show chart", "visualize", "graph", "plot"
-- Only provide text-based analysis and insights
+- Provide text-based analysis and insights only
+- No chart visualization is needed for this query
 `}`
             },
             ...conversationHistory,
@@ -533,6 +538,26 @@ function checkIfChartRequested(query: string): boolean {
   ];
 
   return chartKeywords.some(keyword => query.includes(keyword));
+}
+
+function shouldAutoGenerateChart(query: string): boolean {
+  const noChartKeywords = [
+    'what is', 'explain', 'how does', 'tell me about', 'describe',
+    'why', 'when should', 'how to', 'best practice', 'recommend'
+  ];
+
+  const isQuestionOnly = noChartKeywords.some(keyword => query.includes(keyword));
+  if (isQuestionOnly) {
+    return false;
+  }
+
+  const dataRequestKeywords = [
+    'show', 'display', 'list', 'top', 'best', 'worst', 'highest', 'lowest',
+    'compare', 'comparison', 'versus', 'vs', 'trend', 'performance',
+    'which', 'what are', 'give me', 'find', 'get'
+  ];
+
+  return dataRequestKeywords.some(keyword => query.includes(keyword));
 }
 
 function generateFallbackResponse(query: string, allData: any): string {
