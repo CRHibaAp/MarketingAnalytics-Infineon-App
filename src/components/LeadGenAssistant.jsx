@@ -30,7 +30,6 @@ import {
     Users
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import LeadGenSuggestions from './LeadGenSuggestions';
 import './LeadGenAssistant.css';
 
 const products = [
@@ -523,8 +522,6 @@ const GuidedSellingWizard = ({ currentDeal, setCurrentDeal, onSuggestionClick })
 
     return (
         <div className="wizard-container">
-            <LeadGenSuggestions module="guided-sell" onSuggestionClick={onSuggestionClick} />
-
             <div className="wizard-steps">
                 {[1, 2, 3].map((s) => (
                     <div key={s} className="wizard-step-wrapper">
@@ -706,8 +703,6 @@ const LiveAssistModule = ({ onSuggestionClick }) => {
 
     return (
         <>
-            <LeadGenSuggestions module="live-assist" onSuggestionClick={onSuggestionClick} />
-
             <div className="live-assist-grid">
                 <div className="transcript-panel">
                     <div className="panel-header">
@@ -865,8 +860,6 @@ const BattlecardsModule = ({ onSuggestionClick }) => {
 
     return (
         <>
-            <LeadGenSuggestions module="battlecards" onSuggestionClick={onSuggestionClick} />
-
             <div className="battlecards-grid">
                 <div className="battlecards-list">
                     <div className="panel-header">
@@ -1234,8 +1227,6 @@ const LeadScoutModule = ({ onSuggestionClick }) => {
 
     return (
         <>
-            <LeadGenSuggestions module="lead-scout" onSuggestionClick={onSuggestionClick} />
-
             <div className="lead-scout-container">
                 <div className="lead-scout-panel">
                     <h3>Select Campaign Data Source</h3>
@@ -1432,8 +1423,6 @@ const ProductCatalog = ({ searchTerm, onSuggestionClick }) => {
 
     return (
         <>
-            <LeadGenSuggestions module="catalog" onSuggestionClick={onSuggestionClick} />
-
             <div className="catalog-container">
                 <div className="catalog-filters">
                     <Filter size={20} />
