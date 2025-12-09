@@ -308,6 +308,7 @@
 .suggestions-header {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: var(--spacing-unit);
   padding-bottom: calc(var(--spacing-unit) * 1.5);
   color: #fde047;
@@ -811,4 +812,18 @@
   flex-direction: column;
   background: rgba(0, 0, 0, 0.2);
   overflow: hidden;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.spinning {
+  animation: spin 1s linear infinite;
 }

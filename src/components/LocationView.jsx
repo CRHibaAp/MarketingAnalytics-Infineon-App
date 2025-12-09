@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react';
 import { Search, Filter, Download, MapPin, X, Info, Network } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { formatValue, formatBoolean } from '../utils/formatters';
-import ViewSuggestions from './ViewSuggestions';
 import './TableView.css';
 
 function LocationView({ selectedFilter, onClearFilter }) {
@@ -177,10 +176,6 @@ function LocationView({ selectedFilter, onClearFilter }) {
         { key: 'max_expenseindex', label: 'Max ExpenseIndex', description: 'Maximum expense trend index', aggregation: 'MAX', analysis: 'Trend Analysis' },
     ];
 
-    const handleSuggestionClick = (suggestion) => {
-        window.dispatchEvent(new CustomEvent('openChatWithQuery', { detail: suggestion }));
-    };
-
     if (loading) {
         return (
             <div className="loading-container">
@@ -206,8 +201,6 @@ function LocationView({ selectedFilter, onClearFilter }) {
                     )}
                 </div>
             </div>
-
-            <ViewSuggestions viewType="location" onSuggestionClick={handleSuggestionClick} />
 
             <div className="view-controls">
                 <div className="search-box">

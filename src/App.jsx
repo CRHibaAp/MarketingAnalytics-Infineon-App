@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
-import { BarChart3, TrendingUp, MapPin, Target, Euro, MousePointerClick, Hash, Moon, Sun, Bot, Database, Users, Activity } from 'lucide-react';
+import { BarChart3, TrendingUp, MapPin, Target, Euro, MousePointerClick, Hash, Moon, Sun, Bot, Database, Users, Activity, Shield } from 'lucide-react';
 import Dashboard from './components/Dashboard';
 import CampaignView from './components/CampaignView';
 import LocationView from './components/LocationView';
 import AdView from './components/AdView';
 import KeywordView from './components/KeywordView';
 import TrafficView from './components/TrafficView';
+import CompetitorView from './components/CompetitorView';
 import Chatbot from './components/Chatbot';
 import ChatbotView from './components/ChatbotView';
 import DataExplorer from './components/DataExplorer';
@@ -205,6 +206,7 @@ function App() {
                 { id: 'keywords', label: 'Keywords', icon: Hash },
                 { id: 'ads', label: 'Ads', icon: TrendingUp },
                 { id: 'traffic', label: 'Traffic', icon: Activity },
+                { id: 'competitors', label: 'Competitors', icon: Shield },
                 { id: 'data-explorer', label: 'Data Explorer', icon: Database }
             ]
         },
@@ -364,6 +366,7 @@ function App() {
                             {activeView === 'ads' && <AdView selectedFilter={selectedFilter} onClearFilter={() => setSelectedFilter(null)} />}
                             {activeView === 'traffic' && <TrafficView />}
                             {activeView === 'data-explorer' && <DataExplorer />}
+                            {activeView === 'competitors' && <CompetitorView />}
                             {activeView === 'chatbot' && <ChatbotView />}
                         </>
                     )}

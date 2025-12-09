@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { MessageCircle, X, Send, Bot, User, Lightbulb, History, Trash2 } from 'lucide-react';
+import { MessageCircle, X, Send, Bot, User, Lightbulb, History, Trash2, RefreshCw, Loader } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { generateContextualSuggestions } from '../utils/chatSuggestions';
 import ChartRenderer from './ChartRenderer';
@@ -16,6 +16,7 @@ function Chatbot() {
     const [showHistory, setShowHistory] = useState(false);
     const [pastConversations, setPastConversations] = useState([]);
     const [contextualSuggestions, setContextualSuggestions] = useState([]);
+    const [loadingSuggestions, setLoadingSuggestions] = useState(false);
     const messagesEndRef = useRef(null);
 
     const scrollToBottom = () => {
@@ -34,12 +35,24 @@ function Chatbot() {
     }, [isOpen]);
 
     useEffect(() => {
-        const suggestions = generateContextualSuggestions({
-            conversationHistory,
-            viewType: 'general'
-        });
-        setContextualSuggestions(suggestions);
-    }, [conversationHistory]);
+        const loadSuggestions = async () => {
+            setLoadingSuggestions(true);
+            console.log('Loading chatbot suggestions based on conversation history');
+            try {
+                const suggestions = await generateContextualSuggestions({
+                    conversationHistory,
+                    viewType: 'general'
+                });
+                console.log('Chatbot suggestions loaded:', suggestions);
+                setContextualSuggestions(suggestions);
+            } catch (error) {
+                console.error('Error loading chatbot suggestions:', error);
+            } finally {
+                setLoadingSuggestions(false);
+            }
+        };
+        loadSuggestions();
+    }, [conversationHistory, isOpen]);
 
     useEffect(() => {
         const handleOpenWithQuery = (event) => {
@@ -198,6 +211,7 @@ function Chatbot() {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`
                 },
                 body: JSON.stringify({
                     message: messageText,
@@ -276,6 +290,21 @@ function Chatbot() {
     const handleQuickAction = (action) => {
         setInputValue(action);
         setShowSuggestions(false);
+    };
+
+    const refreshSuggestions = async () => {
+        setLoadingSuggestions(true);
+        try {
+            const suggestions = await generateContextualSuggestions({
+                conversationHistory,
+                viewType: 'general'
+            });
+            setContextualSuggestions(suggestions);
+        } catch (error) {
+            console.error('Error refreshing suggestions:', error);
+        } finally {
+            setLoadingSuggestions(false);
+        }
     };
 
     return (
@@ -452,18 +481,52 @@ function Chatbot() {
                     {showSuggestions && (
                         <div className="quick-actions">
                             <div className="suggestions-header">
-                                <Lightbulb size={16} />
-                                <span>Smart Suggestions</span>
-                            </div>
-                            {contextualSuggestions.map((action, index) => (
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                    <Lightbulb size={16} />
+                                    <span>Smart AI Suggestions</span>
+                                    {loadingSuggestions && <Loader size={14} className="spinning" />}
+                                </div>
                                 <button
-                                    key={index}
-                                    className="quick-action-btn"
-                                    onClick={() => handleQuickAction(action)}
+                                    onClick={refreshSuggestions}
+                                    disabled={loadingSuggestions}
+                                    style={{
+                                        padding: '4px 8px',
+                                        backgroundColor: '#10b981',
+                                        color: 'white',
+                                        border: 'none',
+                                        borderRadius: '4px',
+                                        cursor: loadingSuggestions ? 'not-allowed' : 'pointer',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: '4px',
+                                        fontSize: '11px',
+                                        opacity: loadingSuggestions ? 0.6 : 1
+                                    }}
                                 >
-                                    {action}
+                                    <RefreshCw size={12} className={loadingSuggestions ? 'spinning' : ''} />
+                                    Refresh
                                 </button>
-                            ))}
+                            </div>
+                            {loadingSuggestions ? (
+                                <div style={{ textAlign: 'center', padding: '20px', color: '#64748b' }}>
+                                    <Loader size={20} className="spinning" style={{ margin: '0 auto 8px' }} />
+                                    <p style={{ fontSize: '12px', margin: 0 }}>Analyzing your data...</p>
+                                </div>
+                            ) : contextualSuggestions.length === 0 ? (
+                                <p style={{ textAlign: 'center', color: '#64748b', padding: '20px', fontSize: '12px', margin: 0 }}>
+                                    No suggestions available
+                                </p>
+                            ) : (
+                                contextualSuggestions.map((action, index) => (
+                                    <button
+                                        key={index}
+                                        className="quick-action-btn"
+                                        onClick={() => handleQuickAction(action)}
+                                    >
+                                        {action}
+                                    </button>
+                                ))
+                            )}
                         </div>
                     )}
 

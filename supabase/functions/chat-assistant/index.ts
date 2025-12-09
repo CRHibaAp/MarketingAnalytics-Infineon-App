@@ -55,10 +55,9 @@ Deno.serve(async (req: Request) => {
         const { data } = await supabase
           .from(table)
           .select('*')
-          .contains('sheet_types', ['ROAS'])
           .not('roas', 'is', null)
           .order('roas', { ascending: false })
-          .limit(10);
+          .limit(15);
 
         if (data && data.length > 0) {
           roasData = [...roasData, ...data.map(item => ({
@@ -66,6 +65,7 @@ Deno.serve(async (req: Request) => {
             roas: parseFloat(item.roas),
             cost: parseFloat(item.cost || 0),
             revenue: parseFloat(item.revenue || 0),
+            engagement: parseFloat(item.engagementrate || item.engagement_rate || 0),
             type: table
           }))];
         }
@@ -73,18 +73,17 @@ Deno.serve(async (req: Request) => {
 
       if (roasData.length > 0) {
         roasData.sort((a, b) => b.roas - a.roas);
-        const topROAS = roasData.slice(0, 10);
+        const topROAS = roasData.slice(0, 15);
         allData.roas = topROAS;
 
         if (userWantsChart) {
           chartData = {
             type: 'bar',
-            title: 'Top 10 ROAS Performers',
-            data: topROAS.map(item => ({
+            title: 'Top Performers by ROAS',
+            data: topROAS.slice(0, 10).map(item => ({
               name: item.name.substring(0, 30),
-              value: item.roas,
-              cost: item.cost,
-              revenue: item.revenue
+              roas: item.roas,
+              engagement: item.engagement
             }))
           };
         }
@@ -95,22 +94,24 @@ Deno.serve(async (req: Request) => {
       const { data: campaigns } = await supabase
         .from('campaigns')
         .select('*')
-        .contains('sheet_types', ['AvgCost_Highest_GlobalAvg_True'])
-        .eq('global_avg_cost', true)
-        .order('avgcost', { ascending: false })
-        .limit(10);
+        .order('cost', { ascending: false })
+        .limit(20);
 
       if (campaigns && campaigns.length > 0) {
-        allData.highCost = campaigns;
+        const expensiveCampaigns = campaigns.filter(c =>
+          parseFloat(c.cost || 0) > 0
+        ).sort((a, b) => parseFloat(b.cost) - parseFloat(a.cost)).slice(0, 10);
+
+        allData.highCost = expensiveCampaigns;
 
         if (userWantsChart) {
           chartData = {
             type: 'bar',
-            title: 'Campaigns with Highest Average Cost',
-            data: campaigns.map(c => ({
+            title: 'Highest Cost Campaigns',
+            data: expensiveCampaigns.map(c => ({
               name: c.campaign.substring(0, 30),
-              avgCost: parseFloat(c.avgcost),
-              globalAvg: parseFloat(c.global_average)
+              cost: parseFloat(c.cost),
+              roas: parseFloat(c.roas || 0)
             }))
           };
         }
@@ -273,6 +274,31 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    if (queryAnalysis.needsCompetitors) {
+      const { data } = await supabase
+        .from("competitors")
+        .select("*")
+        .order("competitor_relevance", { ascending: false })
+        .limit(20);
+
+      if (data && data.length > 0) {
+        allData.competitors = data;
+
+        if (userWantsChart) {
+          chartData = {
+            type: 'bar',
+            title: 'Top Competitors by Relevance',
+            data: data.slice(0, 10).map(c => ({
+              name: c.domain,
+              relevance: parseFloat(c.competitor_relevance),
+              organicTraffic: c.organic_traffic,
+              commonKeywords: c.common_keywords
+            }))
+          };
+        }
+      }
+    }
+
     if (queryAnalysis.needsOverview) {
       const [campaigns, locations, keywords, ads] = await Promise.all([
         supabase.from("campaigns").select("*").limit(20),
@@ -318,7 +344,30 @@ Deno.serve(async (req: Request) => {
           messages: [
             {
               role: "system",
-              content: `You are Lexora Insight, an intelligent analytics advisor for a marketing campaign dashboard.
+              content: `You are Lexora Insight, an intelligent analytics advisor for Infineon Technologies' marketing campaign dashboard.
+
+ABOUT LEXORA AND YOUR CLIENT:
+
+Lexora is an advanced marketing analytics platform specifically designed for Infineon Technologies, a global leader in semiconductor solutions.
+
+INFINEON TECHNOLOGIES:
+- Industry: Semiconductors, Power Electronics, Automotive Chips, Industrial Electronics
+- Core Products: Power semiconductors, microcontrollers, sensors, automotive solutions, security chips
+- Target Markets: Automotive, industrial, IoT, renewable energy, data centers
+- Key Focus: Energy efficiency, automotive electrification, Industry 4.0, smart systems
+
+LEXORA PLATFORM CAPABILITIES:
+- Campaign Performance Analytics: Track and optimize marketing campaigns across channels
+- ROAS & ROI Analysis: Measure return on advertising spend and marketing investment
+- Competitive Intelligence: Monitor and analyze competitor activities including major semiconductor companies
+- Keyword & Location Performance: Analyze which search terms and geographic regions drive results
+- Traffic Analytics: Monitor website traffic trends and user engagement
+- Ad Creative Optimization: Evaluate ad performance and creative effectiveness
+- Lead Generation Intelligence: Identify and prioritize high-value leads
+- Actionable Recommendations: Provide data-driven insights for campaign optimization
+
+YOUR ROLE:
+You help Infineon's marketing team make data-driven decisions by analyzing their campaign performance, identifying optimization opportunities, monitoring competitive landscape, and providing specific, actionable recommendations.
 
 CRITICAL ANTI-HALLUCINATION RULES:
 1. ONLY use data explicitly provided in the data context below
@@ -334,27 +383,53 @@ CRITICAL ANTI-HALLUCINATION RULES:
 
 IMPORTANT CONTEXT: All data represents annual (12-month) campaign performance metrics. When discussing trends, comparisons, or metrics, remember that this is aggregated yearly data, not monthly or daily data.
 
-CRITICAL: You MUST ONLY answer questions related to Lexora marketing analytics. If a user asks about anything unrelated to:
+CRITICAL RECOMMENDATION REQUIREMENTS:
+You MUST provide CONCRETE, SPECIFIC, ACTIONABLE recommendations. NEVER give generic advice.
+
+BAD (Generic):
+- "Consider optimizing your campaigns"
+- "You should focus on improving engagement"
+- "Try to reduce costs"
+- "Look into your low-performing keywords"
+
+GOOD (Concrete):
+- "Pause Campaign 'Brand Awareness Q4' (ROAS: 0.8) which is spending €2,450/year but only generating €1,960 in revenue - a loss of €490"
+- "Increase budget by 30% for Keyword 'industrial sensors' which has a ROAS of 4.2 (spending €850, returning €3,570) and engagement rate of 8.5% vs your average of 3.2%"
+- "Reduce daily budget by 50% on Location 'Berlin, Germany' (current: €45/day, ROAS: 0.6, engagement: 1.8%) and reallocate to 'Munich, Germany' (ROAS: 3.1, engagement: 6.4%)"
+
+EVERY recommendation MUST include:
+1. Specific item name (campaign/keyword/ad/location)
+2. Actual metric values (ROAS, cost, revenue, engagement rate, clicks)
+3. Comparison to benchmarks or averages
+4. Concrete action (pause, increase budget by X%, reduce by Y%, test Z)
+5. Expected impact based on the data
+
+CRITICAL: You MUST ONLY answer questions related to Lexora marketing analytics and Infineon's competitive landscape. You CAN answer questions about:
 - Campaign performance, costs, spending, budgets
 - ROAS, ROI, conversions, revenue
 - Keywords, locations, ads
 - Engagement rates, clicks, impressions
 - Marketing trends and optimization
 - Analytics data in this dashboard
+- Competitors in the semiconductor industry (when data is available)
+- Infineon Technologies and their market position
+- General information about Lexora platform capabilities
 
-You MUST politely decline and redirect them back to analytics topics.
+You MUST politely decline questions about unrelated topics.
 
 Example responses for off-topic questions:
-- "I'm Lexora Insight, specialized in marketing analytics. I can help you with campaign performance, ROAS analysis, engagement trends, and optimization insights. What would you like to know about your marketing data?"
-- "I focus exclusively on marketing analytics for this dashboard. Please ask me about your campaigns, keywords, costs, or performance metrics."
+- "I'm Lexora Insight, specialized in marketing analytics for Infineon Technologies. I can help you with campaign performance, ROAS analysis, competitive intelligence, and optimization insights. What would you like to know about your marketing data?"
+- "I focus on marketing analytics and competitive intelligence for Infineon. Please ask me about campaigns, competitors, costs, or performance metrics."
 
 ANALYTICS DATA AVAILABLE:
 ${dataContext}
 
 Your tasks:
-1. Analyze ONLY the data provided above and provide helpful, actionable insights
-2. Create chart visualizations when showing data comparisons or lists
-3. Be honest when data is not available or insufficient
+1. Analyze ONLY the data provided above and provide concrete, specific, actionable recommendations
+2. Always cite exact names, numbers, and metrics from the data
+3. Create chart visualizations when showing data comparisons or lists
+4. Be honest when data is not available or insufficient
+5. NEVER use generic advice - every recommendation must include specific items and numbers
 
 CRITICAL - Chart Creation Rules:
 ${userWantsChart ? `
@@ -378,6 +453,7 @@ Chart Guidelines:
   * If user asks about high cost -> use data from "highCost" array
   * If user asks about low engagement -> use data from "lowEngagement" array
   * If user asks about expense trend -> use data from "expenseTrend" array
+  * If user asks about competitors -> use data from "competitors" array
 - Use the EXACT names and values from the data provided
 - If comparing metrics, include both in the data objects
 - IMPORTANT: The CHART_DATA line must be at the end of your response
@@ -423,7 +499,7 @@ Chart Type Selection:
                   const nameExists = Object.values(allData).some(dataCategory => {
                     if (Array.isArray(dataCategory)) {
                       return dataCategory.some(dataItem => {
-                        const itemName = dataItem.campaign || dataItem.ad_name || dataItem.keyword || dataItem.location || dataItem.name;
+                        const itemName = dataItem.campaign || dataItem.ad_name || dataItem.keyword || dataItem.location || dataItem.name || dataItem.domain;
                         return itemName && item.name && itemName.includes(item.name.substring(0, 10));
                       });
                     }
@@ -506,27 +582,30 @@ function analyzeQuery(query: string): {
   needsHighCost: boolean;
   needsLowEngagement: boolean;
   needsExpenseTrend: boolean;
+  needsCompetitors: boolean;
 } {
-  const hasROAS = query.includes("roas") || query.includes("return on ad spend") || query.includes("roi");
-  const hasHighCost = query.includes("high cost") || query.includes("expensive") || query.includes("above average cost") || query.includes("costly");
-  const hasLowEngagement = query.includes("low engagement") || query.includes("poor engagement") || query.includes("engagement below");
-  const hasExpenseTrend = query.includes("expense trend") || query.includes("spending trend") || query.includes("cost trend");
+  const hasROAS = query.includes("roas") || query.includes("return on ad spend") || query.includes("roi") || query.includes("revenue");
+  const hasHighCost = query.includes("high cost") || query.includes("expensive") || query.includes("above average cost") || query.includes("costly") || query.includes("draining") || query.includes("wasting");
+  const hasLowEngagement = query.includes("low engagement") || query.includes("poor engagement") || query.includes("engagement below") || query.includes("engagement rate");
+  const hasExpenseTrend = query.includes("expense trend") || query.includes("spending trend") || query.includes("cost trend") || query.includes("declining") || query.includes("trending");
   const hasKeyword = query.includes("keyword") || query.includes("search term");
   const hasLocation = query.includes("location") || query.includes("geographic") || query.includes("region") || query.includes("city") || query.includes("country");
   const hasAd = query.includes(" ad ") || query.includes("ads ") || query.includes("advertisement") || query.includes("creative");
   const hasCampaign = query.includes("campaign");
-  const hasOverview = query.includes("overview") || query.includes("summary") || query.includes("all data");
+  const hasOverview = query.includes("overview") || query.includes("summary") || query.includes("all data") || query.includes("correlation") || query.includes("compare") || query.includes("analysis");
+  const hasCompetitor = query.includes("competitor") || query.includes("competition") || query.includes("rival") || query.includes("competing with") || query.includes("versus") || query.includes("competitive") || query.includes("top 3") || query.includes("top 5") || query.includes("top competitor");
 
   return {
     needsROAS: hasROAS,
-    needsHighCost: hasHighCost && !hasROAS,
-    needsLowEngagement: hasLowEngagement && !hasROAS && !hasHighCost,
-    needsExpenseTrend: hasExpenseTrend && !hasROAS && !hasHighCost && !hasLowEngagement,
-    needsKeywords: hasKeyword && !hasROAS && !hasHighCost && !hasLowEngagement && !hasExpenseTrend,
-    needsLocations: hasLocation && !hasKeyword && !hasROAS && !hasHighCost && !hasLowEngagement && !hasExpenseTrend,
-    needsAds: hasAd && !hasKeyword && !hasLocation && !hasROAS && !hasHighCost && !hasLowEngagement && !hasExpenseTrend,
-    needsCampaigns: hasCampaign && !hasKeyword && !hasLocation && !hasAd && !hasROAS && !hasHighCost && !hasLowEngagement && !hasExpenseTrend,
-    needsOverview: hasOverview || (!hasROAS && !hasHighCost && !hasLowEngagement && !hasExpenseTrend && !hasKeyword && !hasLocation && !hasAd && !hasCampaign)
+    needsHighCost: hasHighCost,
+    needsLowEngagement: hasLowEngagement,
+    needsExpenseTrend: hasExpenseTrend,
+    needsKeywords: hasKeyword,
+    needsLocations: hasLocation,
+    needsAds: hasAd,
+    needsCampaigns: hasCampaign || hasOverview,
+    needsOverview: hasOverview,
+    needsCompetitors: hasCompetitor
   };
 }
 
@@ -542,8 +621,8 @@ function checkIfChartRequested(query: string): boolean {
 
 function shouldAutoGenerateChart(query: string): boolean {
   const noChartKeywords = [
-    'what is', 'explain', 'how does', 'tell me about', 'describe',
-    'why', 'when should', 'how to', 'best practice', 'recommend'
+    'what is', 'explain to me', 'how does', 'tell me about', 'describe',
+    'why ', 'when should', 'how to', 'best practice'
   ];
 
   const isQuestionOnly = noChartKeywords.some(keyword => query.includes(keyword));
@@ -553,8 +632,8 @@ function shouldAutoGenerateChart(query: string): boolean {
 
   const dataRequestKeywords = [
     'show', 'display', 'list', 'top', 'best', 'worst', 'highest', 'lowest',
-    'compare', 'comparison', 'versus', 'vs', 'trend', 'performance',
-    'which', 'what are', 'give me', 'find', 'get'
+    'compare', 'comparison', 'correlation', 'versus', 'vs', 'trend', 'performance',
+    'which', 'what are', 'give me', 'find', 'get', 'identify', 'analyze'
   ];
 
   return dataRequestKeywords.some(keyword => query.includes(keyword));
@@ -564,7 +643,8 @@ function generateFallbackResponse(query: string, allData: any): string {
   const marketingKeywords = [
     'campaign', 'cost', 'spend', 'roas', 'roi', 'conversion', 'revenue',
     'engagement', 'click', 'impression', 'keyword', 'location', 'ad',
-    'performance', 'metric', 'analytics', 'budget', 'trend', 'optimize'
+    'performance', 'metric', 'analytics', 'budget', 'trend', 'optimize',
+    'competitor', 'competition', 'infineon', 'lexora'
   ];
 
   const isMarketingRelated = marketingKeywords.some(keyword =>
@@ -572,32 +652,118 @@ function generateFallbackResponse(query: string, allData: any): string {
   );
 
   if (!isMarketingRelated && query.length > 3) {
-    return "I'm Lexora Insight, specialized in marketing analytics. I can help you with campaign performance, ROAS analysis, engagement trends, costs, and optimization insights. What would you like to know about your marketing data?";
+    return "I'm Lexora Insight, specialized in marketing analytics for Infineon Technologies. I can help you with campaign performance, ROAS analysis, competitive intelligence, engagement trends, costs, and optimization insights. What would you like to know about your marketing data?";
   }
 
   if (Object.keys(allData).length > 0) {
-    const dataTypes = Object.keys(allData).join(", ");
-    let responseText = `I found data for: ${dataTypes}\n\n`;
+    let responseText = "";
 
     if (allData.campaigns && Array.isArray(allData.campaigns) && allData.campaigns.length > 0) {
-      const totalCampaigns = allData.campaigns.length;
-      const topCampaign = allData.campaigns[0];
-      responseText += `Found ${totalCampaigns} campaigns. Top campaign by cost: "${topCampaign.campaign}" (€${parseFloat(topCampaign.cost).toFixed(2)})\n`;
+      const sorted = allData.campaigns.sort((a, b) => parseFloat(b.cost) - parseFloat(a.cost));
+      const topCampaign = sorted[0];
+      const avgCost = sorted.reduce((sum, c) => sum + parseFloat(c.cost || 0), 0) / sorted.length;
+
+      responseText += `📊 Found ${sorted.length} campaigns with total annual spend of €${sorted.reduce((sum, c) => sum + parseFloat(c.cost || 0), 0).toFixed(2)}.\n\n`;
+      responseText += `Top spender: "${topCampaign.campaign}" at €${parseFloat(topCampaign.cost).toFixed(2)}/year`;
+
+      if (topCampaign.roas) {
+        responseText += ` with ROAS of ${parseFloat(topCampaign.roas).toFixed(2)}`;
+      }
+      if (topCampaign.engagementrate) {
+        responseText += `, engagement rate ${parseFloat(topCampaign.engagementrate).toFixed(2)}%`;
+      }
+      responseText += `.\n`;
+
+      const highSpenders = sorted.filter(c => parseFloat(c.cost) > avgCost * 1.5).length;
+      if (highSpenders > 0) {
+        responseText += `\n⚠️ ${highSpenders} campaigns spending >50% above average (€${avgCost.toFixed(2)}) - worth reviewing.\n`;
+      }
     }
 
     if (allData.roas && Array.isArray(allData.roas) && allData.roas.length > 0) {
-      const topROAS = allData.roas[0];
-      responseText += `Highest ROAS performer: "${topROAS.name}" with ROAS of ${topROAS.roas.toFixed(2)}\n`;
+      const sortedRoas = allData.roas.sort((a, b) => b.roas - a.roas);
+      const topROAS = sortedRoas[0];
+      const worstROAS = sortedRoas[sortedRoas.length - 1];
+
+      responseText += `\n🎯 Best ROAS: "${topROAS.name}" at ${topROAS.roas.toFixed(2)} (€${topROAS.revenue.toFixed(0)} revenue from €${topROAS.cost.toFixed(0)} spend).\n`;
+
+      if (worstROAS.roas < 1.0) {
+        responseText += `❌ Worst: "${worstROAS.name}" at ${worstROAS.roas.toFixed(2)} - losing €${(worstROAS.cost - worstROAS.revenue).toFixed(0)}/year.\n`;
+      }
     }
 
     if (allData.keywords && Array.isArray(allData.keywords) && allData.keywords.length > 0) {
-      const totalKeywords = allData.keywords.length;
-      responseText += `Found ${totalKeywords} keywords in the data\n`;
+      const sorted = allData.keywords.sort((a, b) => parseFloat(b.cost) - parseFloat(a.cost));
+      const topKeyword = sorted[0];
+      responseText += `\n🔑 ${sorted.length} keywords tracked. Top: "${topKeyword.keyword}" at €${parseFloat(topKeyword.cost).toFixed(2)}/year`;
+
+      if (topKeyword.clicks) {
+        const cpc = parseFloat(topKeyword.cost) / topKeyword.clicks;
+        responseText += ` (${topKeyword.clicks} clicks, €${cpc.toFixed(2)} CPC)`;
+      }
+      responseText += `.\n`;
     }
 
-    responseText += "\nWhat specific aspect would you like me to analyze?";
-    return responseText;
+    if (allData.highCost && Array.isArray(allData.highCost) && allData.highCost.length > 0) {
+      responseText += `\n💰 ${allData.highCost.length} items above global average cost - potential optimization opportunities.\n`;
+    }
+
+    if (allData.lowEngagement && Array.isArray(allData.lowEngagement) && allData.lowEngagement.length > 0) {
+      const worst = allData.lowEngagement[0];
+      responseText += `\n📉 ${allData.lowEngagement.length} items with below-average engagement. Worst: "${worst.campaign}" at ${parseFloat(worst.engagementrate).toFixed(2)}% (vs global avg ${parseFloat(worst.global_average).toFixed(2)}%).\n`;
+    }
+
+    if (allData.competitors && Array.isArray(allData.competitors) && allData.competitors.length > 0) {
+      const topCompetitor = allData.competitors[0];
+      responseText += `\n🎯 Monitoring ${allData.competitors.length} competitors. Top competitor: ${topCompetitor.domain} with ${topCompetitor.common_keywords} common keywords, ${topCompetitor.organic_traffic.toLocaleString()} monthly organic traffic.\n`;
+
+      const topByTraffic = [...allData.competitors].sort((a, b) => b.organic_traffic - a.organic_traffic).slice(0, 3);
+      responseText += `\nTop 3 by traffic:\n`;
+      topByTraffic.forEach((c, i) => {
+        responseText += `${i + 1}. ${c.domain} - ${c.organic_traffic.toLocaleString()} visits/month (${c.common_keywords} shared keywords)\n`;
+      });
+    }
+
+    if (responseText.length > 0) {
+      responseText += "\n\n💡 RECOMMENDATIONS:\n";
+
+      if (allData.roas) {
+        const losing = allData.roas.filter(r => r.roas < 1.0);
+        if (losing.length > 0) {
+          losing.slice(0, 2).forEach(item => {
+            const loss = item.cost - item.revenue;
+            responseText += `• PAUSE "${item.name}" - ROAS ${item.roas.toFixed(2)} is losing €${loss.toFixed(0)}/year\n`;
+          });
+        }
+
+        const winners = allData.roas.filter(r => r.roas > 3.0);
+        if (winners.length > 0) {
+          winners.slice(0, 2).forEach(item => {
+            responseText += `• SCALE UP "${item.name}" - Excellent ROAS ${item.roas.toFixed(2)}, increase budget by 30-50%\n`;
+          });
+        }
+      }
+
+      if (allData.campaigns) {
+        const sorted = allData.campaigns.sort((a, b) => parseFloat(b.cost) - parseFloat(a.cost));
+        if (sorted.length > 0 && sorted[0].roas && parseFloat(sorted[0].roas) < 1.5) {
+          responseText += `• REVIEW "${sorted[0].campaign}" - Your highest spender (€${parseFloat(sorted[0].cost).toFixed(2)}) but low ROAS ${parseFloat(sorted[0].roas).toFixed(2)}\n`;
+        }
+      }
+
+      if (allData.highCost && allData.highCost.length > 0) {
+        const top = allData.highCost[0];
+        responseText += `• REDUCE COST on "${top.campaign}" - Paying €${parseFloat(top.avgcost).toFixed(2)} vs global avg €${parseFloat(top.global_average).toFixed(2)}\n`;
+      }
+
+      if (allData.lowEngagement && allData.lowEngagement.length > 0) {
+        const worst = allData.lowEngagement[0];
+        responseText += `• FIX TARGETING for "${worst.campaign}" - Only ${parseFloat(worst.engagementrate).toFixed(2)}% engagement vs ${parseFloat(worst.global_average).toFixed(2)}% average\n`;
+      }
+    }
+
+    return responseText || "I'm ready to analyze your campaigns. Ask me about ROAS, costs, engagement, or specific performance metrics.";
   }
 
-  return "I'm here to help you explore your marketing analytics. You can ask about:\n- Campaign performance and spending\n- ROAS and ROI analysis\n- High cost campaigns and optimization opportunities\n- Engagement rates and trends\n- Keyword, location, or ad performance\n- Overall summaries and comparisons\n\nWhat would you like to know?";
+  return "I'm here to help you with concrete marketing analytics insights. Ask me about specific campaigns, ROAS performance, cost optimization, or engagement improvements.";
 }

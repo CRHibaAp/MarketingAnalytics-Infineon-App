@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react';
 import { Search, Filter, Download, X, Info, Network } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { formatValue, formatBoolean } from '../utils/formatters';
-import ViewSuggestions from './ViewSuggestions';
 import './TableView.css';
 
 function CampaignView({ selectedFilter, onClearFilter }) {
@@ -211,10 +210,6 @@ function CampaignView({ selectedFilter, onClearFilter }) {
         );
     }
 
-    const handleSuggestionClick = (suggestion) => {
-        window.dispatchEvent(new CustomEvent('openChatWithQuery', { detail: suggestion }));
-    };
-
     return (
         <div className="table-view">
             <div className="view-header">
@@ -231,8 +226,6 @@ function CampaignView({ selectedFilter, onClearFilter }) {
                     )}
                 </div>
             </div>
-
-            <ViewSuggestions viewType="campaign" onSuggestionClick={handleSuggestionClick} />
 
             <div className="view-controls">
                 <div className="search-box">
