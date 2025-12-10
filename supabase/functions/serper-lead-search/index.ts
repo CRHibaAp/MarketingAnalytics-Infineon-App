@@ -67,7 +67,7 @@ Deno.serve(async (req: Request) => {
 
     // Use custom search query if provided, otherwise use extracted terms
     const searchTerms = searchQuery ? [searchQuery] : extractedTerms;
-    
+
     console.log('Searching for terms:', searchTerms);
 
     // Search across multiple platforms
@@ -77,10 +77,10 @@ Deno.serve(async (req: Request) => {
     for (const term of searchTerms) {
       for (const platform of platforms) {
         const query = `site:${platform} ${term}`;
-        
+
         try {
           const results = await searchSerper(query);
-          
+
           for (const result of results) {
             const contact = extractContactInfo(result, platform);
             allLeads.push(contact);
@@ -88,7 +88,7 @@ Deno.serve(async (req: Request) => {
         } catch (error) {
           console.error(`Error searching ${platform} for ${term}:`, error);
         }
-        
+
         // Small delay to avoid rate limiting
         await new Promise(resolve => setTimeout(resolve, 200));
       }
@@ -169,7 +169,7 @@ function extractContactInfo(result: SerperResult, platform: string): LeadContact
 
     // Extract title and company from title or snippet
     const jobMatch = result.title.match(/-\s*([^|]+)\s*at\s*([^|]+)/i) ||
-                     result.snippet.match(/([\w\s]+)\s+at\s+([\w\s&,.-]+)/i);
+      result.snippet.match(/([\w\s]+)\s+at\s+([\w\s&,.-]+)/i);
     if (jobMatch) {
       title = jobMatch[1].trim();
       company = jobMatch[2].trim().replace(' | LinkedIn', '');
@@ -209,7 +209,7 @@ function extractContactInfo(result: SerperResult, platform: string): LeadContact
 function calculateIntentScore(text: string): number {
   const highIntentKeywords = ['looking for', 'need', 'searching', 'recommend', 'buy', 'purchase', 'solution', 'help', 'problem'];
   const mediumIntentKeywords = ['interested', 'considering', 'thinking about', 'anyone use', 'reviews'];
-  
+
   let score = 5;
   const lowerText = text.toLowerCase();
 

@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
-import { Search, TrendingUp, TrendingDown, ExternalLink, Target, Globe, DollarSign, Users } from 'lucide-react';
+import { Search, TrendingUp, TrendingDown, ExternalLink, Target, Globe, DollarSign, Users, X } from 'lucide-react';
 import { formatNumber, formatCurrency } from '../utils/formatters';
 import './CompetitorView.css';
 
-export default function CompetitorView() {
+export default function CompetitorView({ selectedFilter, onClearFilter }) {
     const [competitors, setCompetitors] = useState([]);
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
@@ -15,6 +15,12 @@ export default function CompetitorView() {
     useEffect(() => {
         fetchCompetitors();
     }, [sortBy, sortOrder]);
+
+    useEffect(() => {
+        if (selectedFilter && selectedFilter.type === 'competitor' && selectedFilter.value) {
+            setSearchTerm(selectedFilter.value);
+        }
+    }, [selectedFilter]);
 
     const fetchCompetitors = async () => {
         setLoading(true);
@@ -85,7 +91,6 @@ export default function CompetitorView() {
     };
 
     const getTrafficTrendColor = (traffic) => {
-        // Green for good traffic (above 50k), red for lower traffic
         return traffic >= 50000 ? 'trend-positive' : 'trend-negative';
     };
 
@@ -105,8 +110,8 @@ export default function CompetitorView() {
             <div className="competitor-header">
                 <div className="header-content">
                     <h1>Competitive Intelligence</h1>
-                    <div className="header-row">
-                        <p className="subtitle">Analyze competitor performance and market positioning</p>
+                    <div className="subtitle-row">
+                        <p className="subtitle">Analyze competitor performance and market insights</p>
                         <div className="search-box">
                             <Search size={20} />
                             <input
@@ -164,113 +169,132 @@ export default function CompetitorView() {
                 </div>
             )}
 
-            <div className="competitor-table-container">
-                <div className="competitor-table-wrapper">
-                    <table className="competitor-table">
-                        <thead>
-                            <tr>
-                                <th>Relevance</th>
-                                <th>Competitor</th>
-                                <th>Organic Traffic</th>
-                                <th>Organic Value</th>
-                                <th>Keywords</th>
-                                <th>Common</th>
-                                <th>Paid Ads</th>
-                                <th>Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {filteredCompetitors.map((competitor) => (
-                                <tr key={competitor.id} className="competitor-row">
-                                    <td>
-                                        <div className={`relevance-badge ${getRelevanceColor(competitor.competitor_relevance)}`}>
-                                            {(competitor.competitor_relevance * 100).toFixed(1)}%
-                                        </div>
-                                    </td>
-                                    <td className="domain-cell">
-                                        <div className="domain-info">
-                                            <Globe size={16} className="domain-icon" />
-                                            <span className="domain-name">{competitor.domain}</span>
-                                        </div>
-                                    </td>
-                                    <td className="metric-cell">
-                                        <div className={`metric-value ${getTrafficTrendColor(competitor.organic_traffic)}`}>
-                                            {competitor.organic_traffic >= 50000 ? (
-                                                <TrendingUp size={14} />
-                                            ) : (
-                                                <TrendingDown size={14} />
-                                            )}
-                                            {formatNumber(competitor.organic_traffic)}
-                                        </div>
-                                    </td>
-                                    <td className="metric-cell">
-                                        <div className="metric-value">
-                                            <DollarSign size={14} />
-                                            {formatCurrency(competitor.organic_cost)}
-                                        </div>
-                                    </td>
-                                    <td className="text-center">{formatNumber(competitor.organic_keywords)}</td>
-                                    <td className="text-center">
-                                        <span className="common-keywords">{formatNumber(competitor.common_keywords)}</span>
-                                    </td>
-                                    <td className="text-center">
-                                        {competitor.adwords_keywords > 0 ? (
-                                            <span className="paid-badge">{formatNumber(competitor.adwords_keywords)}</span>
-                                        ) : (
-                                            <span className="no-ads">-</span>
-                                        )}
-                                    </td>
-                                    <td>
-                                        <a
-                                            href={`https://${competitor.domain}`}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="visit-link"
-                                            title={`Visit ${competitor.domain}`}
-                                        >
-                                            <ExternalLink size={16} />
-                                        </a>
-                                    </td>
+            {selectedFilter && selectedFilter.type === 'competitor' && (
+                <div className="active-filter-badge">
+                    <span className="filter-badge-label">Filtered by competitor:</span>
+                    <span className="filter-badge-value">{selectedFilter.value}</span>
+                    <button
+                        className="filter-badge-clear"
+                        onClick={() => {
+                            setSearchTerm('');
+                            if (onClearFilter) onClearFilter();
+                        }}
+                        title="Clear filter"
+                    >
+                        <X size={16} />
+                    </button>
+                </div>
+            )}
+
+            <>
+                <div className="competitor-table-container">
+                    <div className="competitor-table-wrapper">
+                        <table className="competitor-table">
+                            <thead>
+                                <tr>
+                                    <th>Relevance</th>
+                                    <th>Competitor</th>
+                                    <th>Organic Traffic</th>
+                                    <th>Organic Value</th>
+                                    <th>Keywords</th>
+                                    <th>Common</th>
+                                    <th>Paid Ads</th>
+                                    <th>Actions</th>
                                 </tr>
-                            ))}
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody>
+                                {filteredCompetitors.map((competitor) => (
+                                    <tr key={competitor.id} className="competitor-row">
+                                        <td>
+                                            <div className={`relevance-badge ${getRelevanceColor(competitor.competitor_relevance)}`}>
+                                                {(competitor.competitor_relevance * 100).toFixed(1)}%
+                                            </div>
+                                        </td>
+                                        <td className="domain-cell">
+                                            <div className="domain-info">
+                                                <Globe size={16} className="domain-icon" />
+                                                <span className="domain-name">{competitor.domain}</span>
+                                            </div>
+                                        </td>
+                                        <td className="metric-cell">
+                                            <div className={`metric-value ${getTrafficTrendColor(competitor.organic_traffic)}`}>
+                                                {competitor.organic_traffic >= 50000 ? (
+                                                    <TrendingUp size={14} />
+                                                ) : (
+                                                    <TrendingDown size={14} />
+                                                )}
+                                                {formatNumber(competitor.organic_traffic)}
+                                            </div>
+                                        </td>
+                                        <td className="metric-cell">
+                                            <div className="metric-value">
+                                                <DollarSign size={14} />
+                                                {formatCurrency(competitor.organic_cost)}
+                                            </div>
+                                        </td>
+                                        <td className="text-center">{formatNumber(competitor.organic_keywords)}</td>
+                                        <td className="text-center">
+                                            <span className="common-keywords">{formatNumber(competitor.common_keywords)}</span>
+                                        </td>
+                                        <td className="text-center">
+                                            {competitor.adwords_keywords > 0 ? (
+                                                <span className="paid-badge">{formatNumber(competitor.adwords_keywords)}</span>
+                                            ) : (
+                                                <span className="no-ads">-</span>
+                                            )}
+                                        </td>
+                                        <td>
+                                            <a
+                                                href={`https://${competitor.domain}`}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="visit-link"
+                                                title={`Visit ${competitor.domain}`}
+                                            >
+                                                <ExternalLink size={16} />
+                                            </a>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
 
-                    {filteredCompetitors.length === 0 && (
-                        <div className="no-results">
-                            <Globe size={48} />
-                            <p>No competitors found matching your search.</p>
-                        </div>
-                    )}
-                </div>
-            </div>
-
-            <div className="competitor-insights">
-                <div className="insight-card">
-                    <h3>Market Overview</h3>
-                    <p>
-                        Monitoring <strong>{stats?.totalCompetitors}</strong> competitors in your market space.
-                        Top competitor <strong>{stats?.topCompetitor}</strong> has a relevance score of{' '}
-                        <strong>{(stats?.topRelevance * 100).toFixed(1)}%</strong>.
-                    </p>
+                        {filteredCompetitors.length === 0 && (
+                            <div className="no-results">
+                                <Globe size={48} />
+                                <p>No competitors found matching your search.</p>
+                            </div>
+                        )}
+                    </div>
                 </div>
 
-                <div className="insight-card">
-                    <h3>Traffic Insights</h3>
-                    <p>
-                        Combined organic traffic across competitors: <strong>{formatNumber(stats?.totalOrganicTraffic)}</strong> visits/month,
-                        valued at <strong>{formatCurrency(stats?.totalOrganicCost)}</strong>.
-                    </p>
-                </div>
+                <div className="competitor-insights">
+                    <div className="insight-card">
+                        <h3>Market Overview</h3>
+                        <p>
+                            Monitoring <strong>{stats?.totalCompetitors}</strong> competitors in your market space.
+                            Top competitor <strong>{stats?.topCompetitor}</strong> has a relevance score of{' '}
+                            <strong>{(stats?.topRelevance * 100).toFixed(1)}%</strong>.
+                        </p>
+                    </div>
 
-                <div className="insight-card">
-                    <h3>Keyword Opportunities</h3>
-                    <p>
-                        Competitors collectively rank for <strong>{formatNumber(stats?.totalKeywords)}</strong> organic keywords.
-                        Identify common keywords to find content gaps and opportunities.
-                    </p>
+                    <div className="insight-card">
+                        <h3>Traffic Insights</h3>
+                        <p>
+                            Combined organic traffic across competitors: <strong>{formatNumber(stats?.totalOrganicTraffic)}</strong> visits/month,
+                            valued at <strong>{formatCurrency(stats?.totalOrganicCost)}</strong>.
+                        </p>
+                    </div>
+
+                    <div className="insight-card">
+                        <h3>Keyword Opportunities</h3>
+                        <p>
+                            Competitors collectively rank for <strong>{formatNumber(stats?.totalKeywords)}</strong> organic keywords.
+                            Identify common keywords to find content gaps and opportunities.
+                        </p>
+                    </div>
                 </div>
-            </div>
+            </>
         </div>
     );
 }

@@ -26,6 +26,16 @@ interface InsightData {
         top20: any[];
         bottom20: any[];
     };
+    keywordRankings: {
+        top20: any[];
+        bottom20: any[];
+    };
+    competitors: {
+        top20: any[];
+    };
+    traffic: {
+        recent: any[];
+    };
 }
 
 Deno.serve(async (req: Request) => {
@@ -93,6 +103,31 @@ Deno.serve(async (req: Request) => {
                 .limit(20),
         ]);
 
+        const [topKeywordRankings, bottomKeywordRankings] = await Promise.all([
+            supabase
+                .from("keyword_positions")
+                .select("*")
+                .order("traffic_cost", { ascending: false })
+                .limit(20),
+            supabase
+                .from("keyword_positions")
+                .select("*")
+                .order("position", { ascending: true })
+                .limit(20),
+        ]);
+
+        const topCompetitors = await supabase
+            .from("competitors")
+            .select("*")
+            .order("competitor_relevance", { ascending: false })
+            .limit(20);
+
+        const recentTraffic = await supabase
+            .from("traffic_analytics")
+            .select("*")
+            .order("month", { ascending: false })
+            .limit(12);
+
         const insightData: InsightData = {
             campaigns: {
                 top20: topCampaigns.data || [],
@@ -110,6 +145,16 @@ Deno.serve(async (req: Request) => {
                 top20: topLocations.data || [],
                 bottom20: bottomLocations.data || [],
             },
+            keywordRankings: {
+                top20: topKeywordRankings.data || [],
+                bottom20: bottomKeywordRankings.data || [],
+            },
+            competitors: {
+                top20: topCompetitors.data || [],
+            },
+            traffic: {
+                recent: recentTraffic.data || [],
+            },
         };
 
         const prompt = `You are an expert marketing analytics advisor. Analyze the following marketing campaign data and provide the TOP 10 most actionable insights.
@@ -124,8 +169,8 @@ DATASET OVERVIEW:
    - Top 20 most expensive campaigns (high spend)
    - Bottom 20 least expensive campaigns (low spend)
 
-2. KEYWORDS Dataset:
-   - Purpose: Track keyword performance in search campaigns
+2. KEYWORDS Dataset (Paid Search):
+   - Purpose: Track keyword performance in paid search campaigns
    - Metrics: cost, clicks, engagement, ROAS
    - Top 20 most expensive keywords
    - Bottom 20 least expensive keywords
@@ -142,6 +187,25 @@ DATASET OVERVIEW:
    - Top 20 most expensive locations
    - Bottom 20 least expensive locations
 
+5. KEYWORD RANKINGS Dataset (Organic SEO):
+   - Purpose: Track organic search engine rankings and performance
+   - Metrics: position, search_volume, traffic, traffic_cost, keyword_difficulty, position_type
+   - Top 20 keywords by traffic value (highest organic value)
+   - Bottom 20 keywords by position (best rankings #1-3)
+   - Includes both "Organic" and "AI overview" position types
+
+6. COMPETITORS Dataset:
+   - Purpose: Track competitive intelligence and market positioning
+   - Metrics: competitor_relevance, organic_traffic, organic_cost, organic_keywords
+   - Top 20 competitors by relevance score
+   - Provides market context and competitive benchmarks
+
+7. TRAFFIC Analytics Dataset:
+   - Purpose: Track website traffic trends over time
+   - Metrics: organic_traffic by month
+   - Last 12 months of traffic data
+   - Helps identify seasonal patterns and growth trends
+
 DATA:
 ${JSON.stringify(insightData, null, 2)}
 
@@ -152,8 +216,12 @@ ANALYSIS REQUIREMENTS:
 4. Detect anomalies or outliers
 5. Find optimization opportunities (pause, scale, or adjust)
 6. Identify geographic trends
-7. Keyword-campaign relationships
+7. Keyword-campaign relationships (both paid and organic)
 8. Cost-efficiency insights
+9. SEO opportunities - compare paid keyword costs vs organic ranking opportunities
+10. Competitive positioning - identify gaps or opportunities vs competitors
+11. Traffic trends - identify growth patterns or declining areas
+12. Organic vs paid strategy balance
 
 FORMAT YOUR RESPONSE AS:
 Provide exactly 10 actionable insights in this JSON format:
@@ -165,7 +233,7 @@ Provide exactly 10 actionable insights in this JSON format:
       "description": "Detailed explanation with specific data points",
       "action": "Specific recommended action",
       "impact": "high/medium/low",
-      "category": "cost-optimization/engagement/roas/geographic/keyword-performance"
+      "category": "cost-optimization/engagement/roas/geographic/keyword-performance/seo/competitive-intelligence/traffic-growth"
     }
   ],
   "summary": "2-3 sentence executive summary of overall findings"
@@ -227,6 +295,9 @@ IMPORTANT:
                     keywordsAnalyzed: (topKeywords.data?.length || 0) + (bottomKeywords.data?.length || 0),
                     adsAnalyzed: (topAds.data?.length || 0) + (bottomAds.data?.length || 0),
                     locationsAnalyzed: (topLocations.data?.length || 0) + (bottomLocations.data?.length || 0),
+                    keywordRankingsAnalyzed: (topKeywordRankings.data?.length || 0) + (bottomKeywordRankings.data?.length || 0),
+                    competitorsAnalyzed: topCompetitors.data?.length || 0,
+                    trafficMonthsAnalyzed: recentTraffic.data?.length || 0,
                 },
             }),
             {
@@ -361,6 +432,52 @@ function generateFallbackInsights(data: InsightData) {
         });
     }
 
+    if (data.keywordRankings && data.keywordRankings.top20.length > 0) {
+        const topRankings = data.keywordRankings.top20.slice(0, 5);
+        const totalOrganicValue = topRankings.reduce((sum, k) => sum + parseFloat(k.traffic_cost || 0), 0);
+        const position1Count = data.keywordRankings.bottom20.filter(k => k.position === 1).length;
+
+        insights.insights.push({
+            priority: priority++,
+            title: "Strong Organic Rankings Detected",
+            description: `You have ${position1Count} #1 rankings. Top 5 keywords generate €${totalOrganicValue.toFixed(2)} in organic traffic value.`,
+            action: "Protect these rankings with quality content updates. Consider reducing paid spend on keywords where you rank organically.",
+            impact: "high",
+            category: "seo"
+        });
+    }
+
+    if (data.competitors && data.competitors.top20.length > 0) {
+        const topCompetitor = data.competitors.top20[0];
+        const avgCompetitorTraffic = data.competitors.top20.slice(0, 5).reduce((sum, c) => sum + (c.organic_traffic || 0), 0) / 5;
+
+        insights.insights.push({
+            priority: priority++,
+            title: "Competitive Intelligence Analysis",
+            description: `Top competitor ${topCompetitor.domain} has ${topCompetitor.organic_traffic?.toLocaleString()} organic traffic. Top 5 competitors average ${avgCompetitorTraffic.toFixed(0)} monthly visits.`,
+            action: "Analyze competitor keyword strategies and content approaches. Identify gaps where you can compete more effectively.",
+            impact: "medium",
+            category: "competitive-intelligence"
+        });
+    }
+
+    if (data.traffic && data.traffic.recent.length >= 3) {
+        const recentMonths = data.traffic.recent.slice(0, 3);
+        const olderMonths = data.traffic.recent.slice(-3);
+        const recentAvg = recentMonths.reduce((sum, t) => sum + (t.organic_traffic || 0), 0) / 3;
+        const olderAvg = olderMonths.reduce((sum, t) => sum + (t.organic_traffic || 0), 0) / 3;
+        const growth = ((recentAvg - olderAvg) / olderAvg) * 100;
+
+        insights.insights.push({
+            priority: priority++,
+            title: growth > 0 ? "Traffic Growth Momentum" : "Traffic Decline Alert",
+            description: `Organic traffic ${growth > 0 ? 'increased' : 'decreased'} by ${Math.abs(growth).toFixed(1)}% comparing recent vs earlier months. Recent average: ${recentAvg.toFixed(0)} visits.`,
+            action: growth > 0 ? "Continue successful strategies. Scale content and SEO efforts to maintain momentum." : "Investigate causes of decline. Check for technical SEO issues, algorithm updates, or ranking drops.",
+            impact: Math.abs(growth) > 20 ? "high" : "medium",
+            category: "traffic-growth"
+        });
+    }
+
     const totalSpend = data.campaigns.top20.reduce((sum, c) => sum + parseFloat(c.cost || 0), 0);
     const top5Spend = data.campaigns.top20.slice(0, 5).reduce((sum, c) => sum + parseFloat(c.cost || 0), 0);
     const concentration = (top5Spend / totalSpend) * 100;
@@ -408,6 +525,9 @@ function generateFallbackInsights(data: InsightData) {
                 keywordsAnalyzed: data.keywords.top20.length + data.keywords.bottom20.length,
                 adsAnalyzed: data.ads.top20.length + data.ads.bottom20.length,
                 locationsAnalyzed: data.locations.top20.length + data.locations.bottom20.length,
+                keywordRankingsAnalyzed: (data.keywordRankings?.top20.length || 0) + (data.keywordRankings?.bottom20.length || 0),
+                competitorsAnalyzed: data.competitors?.top20.length || 0,
+                trafficMonthsAnalyzed: data.traffic?.recent.length || 0,
             },
         }),
         {

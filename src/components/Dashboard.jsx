@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { TrendingUp, TrendingDown, DollarSign, MousePointerClick, Target, MapPin, Hash, Users } from 'lucide-react';
+import { TrendingUp, TrendingDown, DollarSign, MousePointerClick, Target, MapPin, Hash, Users, Trophy, Award, Crown } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell } from 'recharts';
 import { supabase } from '../lib/supabase';
 import AnalysisCategories from './AnalysisCategories';
@@ -12,6 +12,7 @@ function Dashboard({ stats, onNavigate }) {
     const [topKeywords, setTopKeywords] = useState([]);
     const [topAds, setTopAds] = useState([]);
     const [topCompetitors, setTopCompetitors] = useState([]);
+    const [topKeywordRankings, setTopKeywordRankings] = useState([]);
     const [trends, setTrends] = useState({
         costTrend: 0,
         clicksTrend: 0,
@@ -196,6 +197,14 @@ function Dashboard({ stats, onNavigate }) {
                 .limit(5);
 
             setTopCompetitors(competitorsData || []);
+
+            const { data: keywordRankingsData } = await supabase
+                .from('keyword_positions')
+                .select('*')
+                .order('position', { ascending: true })
+                .limit(5);
+
+            setTopKeywordRankings(keywordRankingsData || []);
         } catch (error) {
             console.error('Error loading dashboard data:', error);
         }
@@ -351,6 +360,64 @@ function Dashboard({ stats, onNavigate }) {
                             </div>
                         </div>
                     ))}
+                </div>
+            </div>
+
+            <div className="keyword-rankings-section">
+                <div className="keyword-rankings-header">
+                    <div className="keyword-rankings-title-row">
+                        <Trophy size={24} />
+                        <div>
+                            <h3>Top Keyword Rankings</h3>
+                            <p className="keyword-rankings-description">Your highest-performing keywords based on search engine position and monthly traffic value</p>
+                        </div>
+                    </div>
+                </div>
+                <div className="keyword-rankings-podium">
+                    {topKeywordRankings.slice(0, 3).map((keyword, index) => {
+                        const position = keyword.position;
+                        const medals = {
+                            1: { icon: '🥇', color: 'gold', label: '1st Place' },
+                            2: { icon: '🥈', color: 'silver', label: '2nd Place' },
+                            3: { icon: '🥉', color: 'bronze', label: '3rd Place' }
+                        };
+                        const medal = medals[position] || medals[1];
+
+                        return (
+                            <div
+                                key={index}
+                                className={`podium-card podium-${medal.color} podium-position-${position}`}
+                                onClick={() => onNavigate('keyword-rankings', { type: 'keyword', value: keyword.keyword })}
+                            >
+                                <div className="podium-rank-header">
+                                    <div className="podium-medal">{medal.icon}</div>
+                                    <div className="podium-rank-label">{medal.label}</div>
+                                </div>
+                                <div className="podium-content">
+                                    <h4 className="podium-keyword-name">{keyword.keyword}</h4>
+                                    <div className="podium-metrics-grid">
+                                        <div className="podium-metric">
+                                            <div className="podium-metric-value">{parseInt(keyword.search_volume || 0).toLocaleString()}</div>
+                                            <div className="podium-metric-label">Search Volume</div>
+                                        </div>
+                                        <div className="podium-metric">
+                                            <div className="podium-metric-value">{parseInt(keyword.traffic || 0).toLocaleString()}</div>
+                                            <div className="podium-metric-label">Traffic</div>
+                                        </div>
+                                        <div className="podium-metric">
+                                            <div className="podium-metric-value">€{parseFloat(keyword.traffic_cost || 0).toLocaleString()}</div>
+                                            <div className="podium-metric-label">Traffic Value</div>
+                                        </div>
+                                    </div>
+                                    <div className="podium-type-badge-wrapper">
+                                        <span className={`podium-type-badge ${keyword.position_type === 'AI overview' ? 'ai' : 'organic'}`}>
+                                            {keyword.position_type === 'AI overview' ? 'AI Overview' : 'Organic'}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        );
+                    })}
                 </div>
             </div>
 

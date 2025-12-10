@@ -85,6 +85,12 @@ function ActionableInsights() {
         return '#f59e0b';
       case 'keyword-performance':
         return '#ec4899';
+      case 'seo':
+        return '#059669';
+      case 'competitive-intelligence':
+        return '#dc2626';
+      case 'traffic-growth':
+        return '#0891b2';
       default:
         return '#6b7280';
     }

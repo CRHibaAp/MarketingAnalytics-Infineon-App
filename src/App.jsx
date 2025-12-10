@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { BarChart3, TrendingUp, MapPin, Target, Euro, MousePointerClick, Hash, Moon, Sun, Bot, Database, Users, Activity, Shield } from 'lucide-react';
+import { BarChart3, TrendingUp, MapPin, Target, Euro, MousePointerClick, Hash, Moon, Sun, Bot, Database, Users, Activity, Shield, Award, ChevronDown, ChevronRight } from 'lucide-react';
 import Dashboard from './components/Dashboard';
 import CampaignView from './components/CampaignView';
 import LocationView from './components/LocationView';
@@ -7,6 +7,7 @@ import AdView from './components/AdView';
 import KeywordView from './components/KeywordView';
 import TrafficView from './components/TrafficView';
 import CompetitorView from './components/CompetitorView';
+import KeywordRankingView from './components/KeywordRankingView';
 import Chatbot from './components/Chatbot';
 import ChatbotView from './components/ChatbotView';
 import DataExplorer from './components/DataExplorer';
@@ -38,6 +39,7 @@ function App() {
     const [isTransitioning, setIsTransitioning] = useState(false);
     const [animationDirection, setAnimationDirection] = useState(null);
     const [authTransition, setAuthTransition] = useState('idle');
+    const [collapsedGroups, setCollapsedGroups] = useState({});
 
     useEffect(() => {
         supabase.auth.getSession().then(({ data: { session } }) => {
@@ -111,6 +113,13 @@ function App() {
 
     const toggleSidebar = () => {
         setSidebarVisible(!sidebarVisible);
+    };
+
+    const toggleGroup = (groupIndex) => {
+        setCollapsedGroups(prev => ({
+            ...prev,
+            [groupIndex]: !prev[groupIndex]
+        }));
     };
 
     const handleSignOut = async () => {
@@ -210,9 +219,15 @@ function App() {
                 { id: 'locations', label: 'Locations', icon: MapPin },
                 { id: 'keywords', label: 'Keywords', icon: Hash },
                 { id: 'ads', label: 'Ads', icon: TrendingUp },
+                { id: 'data-explorer', label: 'Data Explorer', icon: Database }
+            ]
+        },
+        {
+            title: 'MARKET INTELLIGENCE',
+            items: [
                 { id: 'traffic', label: 'Traffic', icon: Activity },
                 { id: 'competitors', label: 'Competitors', icon: Shield },
-                { id: 'data-explorer', label: 'Data Explorer', icon: Database }
+                { id: 'keyword-rankings', label: 'Keyword Rankings', icon: Award }
             ]
         },
         {
@@ -278,33 +293,50 @@ function App() {
                 </div>
 
                 <nav className="nav">
-                    {navigationGroups.map((group, groupIndex) => (
-                        <div key={groupIndex} className="nav-group">
-                            {group.title && <div className="nav-group-title">{group.title}</div>}
-                            {group.items.map((item) => {
-                                const Icon = item.icon;
-                                return (
+                    {navigationGroups.map((group, groupIndex) => {
+                        const isCollapsed = collapsedGroups[groupIndex];
+                        const hasTitle = group.title;
+
+                        return (
+                            <div key={groupIndex} className={`nav-group ${isCollapsed ? 'collapsed' : ''}`}>
+                                {hasTitle ? (
                                     <button
-                                        key={item.id}
-                                        className={`nav-item ${activeView === item.id ? 'active' : ''}`}
-                                        onClick={() => {
-                                            if (item.id === 'lead-gen') {
-                                                handleNavigateToLeadGen();
-                                            } else {
-                                                setActiveView(item.id);
-                                                if (item.id === 'dashboard') {
-                                                    setSelectedFilter(null);
-                                                }
-                                            }
-                                        }}
+                                        className="nav-group-title clickable"
+                                        onClick={() => toggleGroup(groupIndex)}
                                     >
-                                        <Icon size={20} />
-                                        <span>{item.label}</span>
+                                        <span>{group.title}</span>
+                                        {isCollapsed ? <ChevronRight size={16} /> : <ChevronDown size={16} />}
                                     </button>
-                                );
-                            })}
-                        </div>
-                    ))}
+                                ) : (
+                                    group.title && <div className="nav-group-title">{group.title}</div>
+                                )}
+                                <div className={`nav-group-items ${isCollapsed ? 'hidden' : ''}`}>
+                                    {group.items.map((item) => {
+                                        const Icon = item.icon;
+                                        return (
+                                            <button
+                                                key={item.id}
+                                                className={`nav-item ${activeView === item.id ? 'active' : ''}`}
+                                                onClick={() => {
+                                                    if (item.id === 'lead-gen') {
+                                                        handleNavigateToLeadGen();
+                                                    } else {
+                                                        setActiveView(item.id);
+                                                        if (item.id === 'dashboard') {
+                                                            setSelectedFilter(null);
+                                                        }
+                                                    }
+                                                }}
+                                            >
+                                                <Icon size={20} />
+                                                <span>{item.label}</span>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        );
+                    })}
                 </nav>
 
                 <div className="sidebar-footer">
@@ -371,7 +403,8 @@ function App() {
                             {activeView === 'ads' && <AdView selectedFilter={selectedFilter} onClearFilter={() => setSelectedFilter(null)} />}
                             {activeView === 'traffic' && <TrafficView />}
                             {activeView === 'data-explorer' && <DataExplorer />}
-                            {activeView === 'competitors' && <CompetitorView />}
+                            {activeView === 'competitors' && <CompetitorView selectedFilter={selectedFilter} onClearFilter={() => setSelectedFilter(null)} />}
+                            {activeView === 'keyword-rankings' && <KeywordRankingView selectedFilter={selectedFilter} onClearFilter={() => setSelectedFilter(null)} />}
                             {activeView === 'chatbot' && <ChatbotView />}
                         </>
                     )}
