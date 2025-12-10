@@ -21,10 +21,7 @@ function App() {
     const [authLoading, setAuthLoading] = useState(true);
     const [activeView, setActiveView] = useState('dashboard');
     const [selectedFilter, setSelectedFilter] = useState(null);
-    const [darkMode, setDarkMode] = useState(() => {
-        const saved = localStorage.getItem('darkMode');
-        return saved !== null ? JSON.parse(saved) : false;
-    });
+    const [darkMode, setDarkMode] = useState(false);
     const [sidebarVisible, setSidebarVisible] = useState(true);
     const [showSettings, setShowSettings] = useState(false);
     const [stats, setStats] = useState({
