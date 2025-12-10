@@ -210,7 +210,7 @@ function App() {
             ]
         },
         {
-            title: 'ADD EXPENSE',
+            title: 'AD EXPENSE',
             items: [
                 { id: 'campaigns', label: 'Campaigns', icon: Target },
                 { id: 'locations', label: 'Locations', icon: MapPin },
