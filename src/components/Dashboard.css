@@ -280,9 +280,52 @@ td {
   color: var(--color-primary);
 }
 
-@media (max-width: 1200px) {
+/* Extra Large Screens */
+@media (min-width: 1920px) {
+  .stats-grid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: calc(var(--spacing-unit) * 3);
+  }
+
+  .tables-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: calc(var(--spacing-unit) * 3);
+  }
+
+  .stat-value {
+    font-size: 2.25rem;
+  }
+
+  .chart-card {
+    padding: calc(var(--spacing-unit) * 4);
+  }
+}
+
+/* Medium-Large Screens */
+@media (min-width: 1200px) and (max-width: 1439px) {
+  .tables-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: calc(var(--spacing-unit) * 2.5);
+  }
+
+  .competitors-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* Tablets and Small Laptops */
+@media (max-width: 1199px) {
   .charts-grid {
     grid-template-columns: 1fr;
+  }
+
+  .tables-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: calc(var(--spacing-unit) * 2);
   }
 }
 
@@ -648,9 +691,43 @@ td {
   border: 1px solid rgba(139, 92, 246, 0.2);
 }
 
-@media (max-width: 768px) {
+/* Tablet Screens */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: calc(var(--spacing-unit) * 2);
+  }
+
+  .tables-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .competitors-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .chart-card {
+    padding: calc(var(--spacing-unit) * 2.5);
+  }
+
+  .stat-value {
+    font-size: 1.75rem;
+  }
+
+  .keyword-rankings-podium {
+    gap: calc(var(--spacing-unit) * 2.5);
+  }
+
+  .podium-card {
+    max-width: 300px;
+  }
+}
+
+/* Mobile Screens */
+@media (max-width: 767px) {
   .stats-grid {
     grid-template-columns: 1fr;
+    gap: calc(var(--spacing-unit) * 2);
   }
 
   .tables-grid {
@@ -663,6 +740,10 @@ td {
 
   .stat-value {
     font-size: 1.5rem;
+  }
+
+  .stat-label {
+    font-size: 0.7rem;
   }
 
   .competitors-grid {
@@ -702,5 +783,50 @@ td {
 
   .podium-metric-value {
     font-size: 1.25rem;
+  }
+}
+
+/* Small Mobile */
+@media (max-width: 480px) {
+  .stats-grid {
+    grid-template-columns: 1fr;
+    gap: calc(var(--spacing-unit) * 1.5);
+  }
+
+  .stat-card {
+    padding: calc(var(--spacing-unit) * 2);
+  }
+
+  .stat-value {
+    font-size: 1.25rem;
+  }
+
+  .stat-label {
+    font-size: 0.65rem;
+  }
+
+  .chart-card {
+    padding: calc(var(--spacing-unit) * 1.5);
+  }
+
+  .competitor-stats {
+    grid-template-columns: 1fr;
+    gap: calc(var(--spacing-unit) * 1.5);
+  }
+
+  .competitor-stat-value {
+    font-size: 1rem;
+  }
+
+  .podium-medal {
+    font-size: 2rem;
+  }
+
+  .podium-metric-value {
+    font-size: 1rem;
+  }
+
+  .keyword-rankings-section {
+    padding: calc(var(--spacing-unit) * 2);
   }
 }
