@@ -220,7 +220,7 @@ function App() {
             ]
         },
         {
-            title: 'MARKET INTELLIGENCE',
+            title: 'MARKET INSIGHTS',
             items: [
                 { id: 'traffic', label: 'Traffic', icon: Activity },
                 { id: 'competitors', label: 'Competitors', icon: Shield },
