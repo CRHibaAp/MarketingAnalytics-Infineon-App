@@ -131,7 +131,36 @@ function CampaignView({ selectedFilter, onClearFilter }) {
             );
         }
 
-        setFilteredCampaigns(filtered);
+        const significantCampaigns = filtered.filter(c => {
+            const cost = c.cost || 0;
+            const revenue = c.revenue || 0;
+            return cost >= 100 || revenue >= 100;
+        });
+
+        const campaignsToSort = significantCampaigns.length >= 20 ? significantCampaigns : filtered;
+
+        campaignsToSort.sort((a, b) => {
+            const roasA = a.roas || 0;
+            const roasB = b.roas || 0;
+            const costA = a.cost || 0;
+            const costB = b.cost || 0;
+            const revenueA = a.revenue || 0;
+            const revenueB = b.revenue || 0;
+
+            if (roasB !== roasA) {
+                return roasB - roasA;
+            }
+
+            if (revenueB !== revenueA) {
+                return revenueB - revenueA;
+            }
+
+            return costB - costA;
+        });
+
+        const top20 = campaignsToSort.slice(0, 20);
+
+        setFilteredCampaigns(top20);
     };
 
     const clearFilters = () => {
@@ -148,24 +177,66 @@ function CampaignView({ selectedFilter, onClearFilter }) {
         setExpandedClusters({});
 
         try {
-            const apiUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/campaign-clustering`;
-
-            const response = await fetch(apiUrl, {
-                method: 'POST',
-                headers: {
-                    'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
-                    'Content-Type': 'application/json',
-                },
-            });
+            const response = await fetch('/data/clustered_campaigns.csv');
 
             if (!response.ok) {
-                throw new Error('Failed to fetch clustering data');
+                throw new Error(`HTTP error! status: ${response.status}`);
             }
 
-            const data = await response.json();
-            setClusters(data.clusters || []);
+            const csvText = await response.text();
+            const lines = csvText.split('\n').map(line => line.replace(/\r/g, ''));
+
+            if (lines.length <= 1) {
+                throw new Error('CSV file is empty or has no data rows');
+            }
+
+            const clusterMap = new Map();
+
+            for (let i = 1; i < lines.length; i++) {
+                if (!lines[i].trim()) continue;
+
+                const values = lines[i].split(',');
+                const campaignName = values[0]?.trim();
+                const cluster = values[1]?.trim();
+                const cost = parseFloat(values[4]) || 0;
+                const roas = parseFloat(values[5]) || 0;
+                const ctr = parseFloat(values[6]) || 0;
+                const conversions = parseFloat(values[7]) || 0;
+                const avgCost = parseFloat(values[8]) || 0;
+                const clusterLabel = values[9]?.trim() || `Cluster ${cluster}`;
+
+                if (!campaignName || !cluster) continue;
+
+                if (!clusterMap.has(cluster)) {
+                    clusterMap.set(cluster, {
+                        name: clusterLabel,
+                        description: `Performance cluster ${cluster} for campaigns`,
+                        characteristics: ['Data from CSV analysis'],
+                        recommendation: 'Review campaigns in this cluster for optimization opportunities',
+                        campaigns: []
+                    });
+                }
+
+                clusterMap.get(cluster).campaigns.push({
+                    name: campaignName,
+                    cost: cost,
+                    roas: roas,
+                    ctr: ctr,
+                    conversions: conversions,
+                    avgCost: avgCost,
+                    revenue: cost * roas,
+                    clicks: null,
+                    engagementRate: null
+                });
+            }
+
+            console.log(`Created ${clusterMap.size} clusters from ${lines.length - 1} CSV rows`);
+
+            const clustersArray = Array.from(clusterMap.values());
+            setClusters(clustersArray);
         } catch (error) {
-            console.error('Error fetching clusters:', error);
+            console.error('Error loading clusters:', error);
+            alert(`Failed to load clustering data: ${error.message}`);
             setClusters([]);
         } finally {
             setClusteringLoading(false);
@@ -373,7 +444,7 @@ function CampaignView({ selectedFilter, onClearFilter }) {
 
             <div className="data-table-card">
                 <div className="table-stats">
-                    <span className="table-total">Total Spend: €{campaigns.reduce((sum, c) => sum + (c.cost || 0), 0).toFixed(2)}</span>
+                    <span className="table-total">Total Spend: €{filteredCampaigns.reduce((sum, c) => sum + (c.cost || 0), 0).toFixed(2)}</span>
                 </div>
                 <div className="table-container">
                     <table className="data-table">

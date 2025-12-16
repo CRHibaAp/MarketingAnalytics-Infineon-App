@@ -16,18 +16,26 @@ Deno.serve(async (req: Request) => {
     }
 
     try {
-        const supabase = createClient(
-            Deno.env.get("SUPABASE_URL")!,
-            Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
-        );
+        const body = await req.json().catch(() => ({}));
+        let ads: any[];
 
-        const { data: ads, error } = await supabase
-            .from("ads")
-            .select("*");
+        if (body.ads && Array.isArray(body.ads) && body.ads.length > 0) {
+            ads = body.ads;
+        } else {
+            const supabase = createClient(
+                Deno.env.get("SUPABASE_URL")!,
+                Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
+            );
 
-        if (error) throw error;
+            const { data, error } = await supabase
+                .from("ads")
+                .select("*");
 
-        const clusters = analyzeAds(ads || []);
+            if (error) throw error;
+            ads = data || [];
+        }
+
+        const clusters = analyzeAds(ads);
 
         return new Response(
             JSON.stringify({ clusters }),
@@ -60,42 +68,63 @@ function analyzeAds(ads: any[]) {
         return isNaN(num) ? null : num;
     };
 
-    const adsWithROAS = ads.filter(ad => safeFloat(ad.roas) !== null);
-    const adsWithoutROAS = ads.filter(ad => safeFloat(ad.roas) === null);
+    if (ads.length === 0) return clusters;
+
+    const adsWithROAS = ads.filter(ad => safeFloat(ad.roas) !== null && safeFloat(ad.roas)! > 0);
+    const adsWithoutROAS = ads.filter(ad => safeFloat(ad.roas) === null || safeFloat(ad.roas)! <= 0);
+
+    const costs = ads.map(ad => safeFloat(ad.cost) || 0).filter(c => c > 0);
+    const roasValues = adsWithROAS.map(ad => safeFloat(ad.roas)!).filter(r => r > 0);
+
+    const medianCost = costs.length > 0 ? costs.sort((a, b) => a - b)[Math.floor(costs.length / 2)] : 100;
+    const medianROAS = roasValues.length > 0 ? roasValues.sort((a, b) => a - b)[Math.floor(roasValues.length / 2)] : 1.5;
+    const avgCost = costs.length > 0 ? costs.reduce((a, b) => a + b, 0) / costs.length : 100;
 
     const topPerformers = adsWithROAS.filter(
-        (ad) => safeFloat(ad.roas)! > 5 && safeFloat(ad.revenue)! > 500
+        (ad) => safeFloat(ad.roas)! > Math.max(medianROAS * 1.5, 2.5)
     );
 
     const highCTR = ads.filter(
-        (ad) => safeFloat(ad.ctr)! > 0.03 && safeFloat(ad.clicks)! > 100
+        (ad) => safeFloat(ad.ctr)! > 0.02 && safeFloat(ad.clicks)! > 50
     );
 
     const efficientAds = adsWithROAS.filter(
-        (ad) => safeFloat(ad.roas)! > 2.5 && safeFloat(ad.cost)! < 1000
+        (ad) => {
+            const roas = safeFloat(ad.roas)!;
+            const cost = safeFloat(ad.cost) || 0;
+            return roas > medianROAS && cost < avgCost && cost > 50;
+        }
     );
 
     const poorPerformers = adsWithROAS.filter(
-        (ad) => safeFloat(ad.roas)! < 1 && safeFloat(ad.cost)! > 500
+        (ad) => {
+            const roas = safeFloat(ad.roas)!;
+            const cost = safeFloat(ad.cost) || 0;
+            return roas < Math.min(medianROAS * 0.7, 1.2) && cost > medianCost * 0.5;
+        }
     );
 
     const highSpenders = ads.filter(
-        (ad) => safeFloat(ad.cost)! > 5000
+        (ad) => safeFloat(ad.cost)! > avgCost * 2
     );
 
     const lowSpenders = ads.filter(
-        (ad) => safeFloat(ad.cost)! < 100
+        (ad) => {
+            const cost = safeFloat(ad.cost) || 0;
+            return cost > 0 && cost < medianCost * 0.5;
+        }
     );
 
     if (topPerformers.length > 0) {
+        const avgROAS = topPerformers.reduce((sum, ad) => sum + safeFloat(ad.roas)!, 0) / topPerformers.length;
         clusters.push({
             name: "Top Performing Ads",
-            description: "Ads delivering exceptional ROAS and revenue",
+            description: `${topPerformers.length} ads delivering exceptional ROAS (avg: ${avgROAS.toFixed(2)})`,
             characteristics: [
-                "ROAS above 5.0",
-                "Strong revenue generation (>$500)",
-                "High conversion rates",
+                `ROAS above ${Math.max(medianROAS * 1.5, 2.5).toFixed(1)}`,
+                "Highest returns in portfolio",
                 "Proven creative performance",
+                "Scale-ready campaigns",
             ],
             recommendation:
                 "Maintain these ad creatives and increase budget allocation. Analyze what makes them successful and apply learnings to other ads.",
@@ -108,14 +137,15 @@ function analyzeAds(ads: any[]) {
     }
 
     if (highCTR.length > 0) {
+        const avgCTR = highCTR.reduce((sum, ad) => sum + (safeFloat(ad.ctr) || 0), 0) / highCTR.length;
         clusters.push({
             name: "High Click-Through Winners",
-            description: "Ads with strong click performance and user engagement",
+            description: `${highCTR.length} ads with strong engagement (avg CTR: ${(avgCTR * 100).toFixed(2)}%)`,
             characteristics: [
-                "CTR above 3%",
-                "100+ clicks received",
+                "CTR above 2%",
                 "Strong audience interest",
                 "Compelling ad creative",
+                "High visibility potential",
             ],
             recommendation:
                 "These ads are attracting attention. Optimize landing pages and conversion funnels to capitalize on the traffic.",
@@ -130,10 +160,10 @@ function analyzeAds(ads: any[]) {
     if (efficientAds.length > 0) {
         clusters.push({
             name: "Efficient Performers",
-            description: "Cost-effective ads with solid returns",
+            description: `${efficientAds.length} cost-effective ads with solid returns`,
             characteristics: [
-                "ROAS above 2.5",
-                "Moderate spend (<$1,000)",
+                `Above-median ROAS (>${medianROAS.toFixed(1)})`,
+                "Below-average cost per ad",
                 "Scalable performance",
                 "Growth potential",
             ],
@@ -150,10 +180,10 @@ function analyzeAds(ads: any[]) {
     if (poorPerformers.length > 0) {
         clusters.push({
             name: "Needs Improvement",
-            description: "Ads with significant spend but poor ROAS",
+            description: `${poorPerformers.length} ads with significant spend but underperforming returns`,
             characteristics: [
-                "ROAS below 1.0",
-                "High spend (>$500)",
+                `ROAS below ${Math.min(medianROAS * 0.7, 1.2).toFixed(1)}`,
+                "Above-median spend levels",
                 "Poor conversion efficiency",
                 "Creative refresh needed",
             ],
@@ -168,11 +198,12 @@ function analyzeAds(ads: any[]) {
     }
 
     if (highSpenders.length > 0) {
+        const totalHighSpend = highSpenders.reduce((sum, ad) => sum + (safeFloat(ad.cost) || 0), 0);
         clusters.push({
             name: "High Investment Ads",
-            description: "Ads with substantial budget allocation",
+            description: `${highSpenders.length} ads with substantial budget (€${totalHighSpend.toFixed(0)} total)`,
             characteristics: [
-                "Spend over $5,000",
+                `Spend above €${(avgCost * 2).toFixed(0)}`,
                 "Major budget commitment",
                 "Strategic importance",
                 "Requires close monitoring",
@@ -190,9 +221,9 @@ function analyzeAds(ads: any[]) {
     if (lowSpenders.length > 0) {
         clusters.push({
             name: "Testing & Low Budget",
-            description: "Ads with minimal spend or in testing phase",
+            description: `${lowSpenders.length} ads with minimal spend or in testing phase`,
             characteristics: [
-                "Spend under $100",
+                `Spend below €${(medianCost * 0.5).toFixed(0)}`,
                 "Early stage testing",
                 "Limited data available",
                 "Potential for scaling",
@@ -210,7 +241,7 @@ function analyzeAds(ads: any[]) {
     if (adsWithoutROAS.length > 0) {
         clusters.push({
             name: "Insufficient Revenue Data",
-            description: "Ads lacking revenue or ROAS tracking",
+            description: `${adsWithoutROAS.length} ads lacking revenue or ROAS tracking`,
             characteristics: [
                 "No ROAS data available",
                 "Missing revenue attribution",

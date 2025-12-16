@@ -253,7 +253,7 @@ function Dashboard({ stats, onNavigate }) {
                 <div>
                     <h2>Campaign Performance Overview</h2>
                     <p className="data-period-notice">Annual Performance Data (12-Month Period)</p>
-                    <p>Click on any item to view detailed analytics</p>
+                    <p>Click on any campaign, location, keyword, or ad to view detailed analytics and clustering insights</p>
                 </div>
             </div>
 
@@ -329,7 +329,7 @@ function Dashboard({ stats, onNavigate }) {
                         <Users size={24} />
                         <div>
                             <h3>Competitors Analytics</h3>
-                            <p className="competitors-description">Key market competitors ranked by relevance and organic traffic performance</p>
+                            <p className="competitors-description">Track competitor market share and organic keyword overlap to identify positioning gaps</p>
                         </div>
                     </div>
                 </div>
@@ -369,7 +369,7 @@ function Dashboard({ stats, onNavigate }) {
                         <Trophy size={24} />
                         <div>
                             <h3>Top Keyword Rankings</h3>
-                            <p className="keyword-rankings-description">Your highest-performing keywords based on search engine position and monthly traffic value</p>
+                            <p className="keyword-rankings-description">Monitor top-ranking keywords driving organic traffic and revenue opportunity</p>
                         </div>
                     </div>
                 </div>
@@ -424,7 +424,7 @@ function Dashboard({ stats, onNavigate }) {
             <div className="tables-grid">
                 <div className="table-card clickable-table">
                     <div className="table-header">
-                        <h3>Top Campaigns by Spend</h3>
+                        <h3>Campaigns</h3>
                         <Target size={20} />
                     </div>
                     <div className="table-wrapper">
@@ -455,7 +455,7 @@ function Dashboard({ stats, onNavigate }) {
 
                 <div className="table-card clickable-table">
                     <div className="table-header">
-                        <h3>Top Locations by Spend</h3>
+                        <h3>Locations</h3>
                         <MapPin size={20} />
                     </div>
                     <div className="table-wrapper">
@@ -486,7 +486,7 @@ function Dashboard({ stats, onNavigate }) {
 
                 <div className="table-card clickable-table">
                     <div className="table-header">
-                        <h3>Top Keywords by Spend</h3>
+                        <h3>Keywords</h3>
                         <Hash size={20} />
                     </div>
                     <div className="table-wrapper">
@@ -517,7 +517,7 @@ function Dashboard({ stats, onNavigate }) {
 
                 <div className="table-card clickable-table">
                     <div className="table-header">
-                        <h3>Top Ads by Spend</h3>
+                        <h3>Ads</h3>
                         <TrendingUp size={20} />
                     </div>
                     <div className="table-wrapper">

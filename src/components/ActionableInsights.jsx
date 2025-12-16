@@ -104,7 +104,7 @@ function ActionableInsights() {
             <Lightbulb size={32} />
             <div>
               <h2>Actionable Insights</h2>
-              <p>AI-powered recommendations based on your data</p>
+              <p>Data-driven recommendations to optimize spend allocation and maximize campaign ROI</p>
             </div>
           </div>
         </div>
@@ -125,7 +125,7 @@ function ActionableInsights() {
             <Lightbulb size={32} />
             <div>
               <h2>Actionable Insights</h2>
-              <p>AI-powered recommendations based on your data</p>
+              <p>Data-driven recommendations to optimize spend allocation and maximize campaign ROI</p>
             </div>
           </div>
         </div>
@@ -149,7 +149,7 @@ function ActionableInsights() {
           <Lightbulb size={32} />
           <div>
             <h2>Top 10 Actionable Insights</h2>
-            <p>AI-powered recommendations based on annual campaign performance</p>
+            <p>Data-driven recommendations to optimize spend allocation and maximize campaign ROI</p>
           </div>
         </div>
         <button onClick={fetchInsights} className="refresh-button" title="Refresh insights">

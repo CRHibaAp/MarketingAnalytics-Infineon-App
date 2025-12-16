@@ -32,21 +32,64 @@ Deno.serve(async (req: Request) => {
     }
 
     try {
-        const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-        const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-        const supabase = createClient(supabaseUrl, supabaseKey);
+        const body = await req.json().catch(() => ({}));
+        let campaignData: any[];
 
-        // Fetch all campaigns
-        const { data: campaigns, error } = await supabase
-            .from('campaigns')
-            .select('*')
-            .order('cost', { ascending: false });
+        if (body.campaigns && Array.isArray(body.campaigns) && body.campaigns.length > 0) {
+            campaignData = body.campaigns.map((c: any) => ({
+                name: c.campaign,
+                cost: parseFloat(c.cost) || 0,
+                avgCost: parseFloat(c.avgCost) || 0,
+                roas: c.roas ? parseFloat(c.roas) : null,
+                revenue: parseFloat(c.revenue) || 0,
+                engagementRate: parseFloat(c.engagementRate) || 0,
+                conversions: parseFloat(c.conversions) || 0,
+                clicks: parseInt(c.clicks) || 0,
+                ctr: parseFloat(c.ctr) || 0,
+            }));
+        } else {
+            const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+            const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+            const supabase = createClient(supabaseUrl, supabaseKey);
 
-        if (error) {
-            throw error;
+            const { data: campaigns, error } = await supabase
+                .from('campaigns')
+                .select('*')
+                .order('cost', { ascending: false });
+
+            if (error) {
+                throw error;
+            }
+
+            if (!campaigns || campaigns.length === 0) {
+                return new Response(
+                    JSON.stringify({ error: "No campaign data found" }),
+                    {
+                        status: 404,
+                        headers: {
+                            ...corsHeaders,
+                            "Content-Type": "application/json",
+                        },
+                    }
+                );
+            }
+
+            campaignData = campaigns.map(c => ({
+                name: c.campaign,
+                cost: parseFloat(c.cost) || 0,
+                avgCost: parseFloat(c.avgcost) || 0,
+                roas: c.roas ? parseFloat(c.roas) : null,
+                revenue: parseFloat(c.revenue) || 0,
+                engagementRate: parseFloat(c.engagementrate) || 0,
+                conversions: parseFloat(c.conversions) || 0,
+                clicks: parseInt(c.clicks) || 0,
+                ctr: parseFloat(c.ctr) || 0,
+                globalAvgCost: c.global_avg_cost,
+                globalAvgEngagement: c.global_avg_engagement,
+            }));
         }
 
-        if (!campaigns || campaigns.length === 0) {
+        if (!campaignData || campaignData.length === 0) {
             return new Response(
                 JSON.stringify({ error: "No campaign data found" }),
                 {
@@ -59,24 +102,8 @@ Deno.serve(async (req: Request) => {
             );
         }
 
-        // Prepare data for clustering
-        const campaignData = campaigns.map(c => ({
-            name: c.campaign,
-            cost: parseFloat(c.cost) || 0,
-            avgCost: parseFloat(c.avgcost) || 0,
-            roas: c.roas ? parseFloat(c.roas) : null,
-            revenue: parseFloat(c.revenue) || 0,
-            engagementRate: parseFloat(c.engagementrate) || 0,
-            conversions: parseFloat(c.conversions) || 0,
-            clicks: parseInt(c.clicks) || 0,
-            ctr: parseFloat(c.ctr) || 0,
-            globalAvgCost: c.global_avg_cost,
-            globalAvgEngagement: c.global_avg_engagement,
-        }));
-
         let clusters: Cluster[] = [];
 
-        // Use OpenAI to perform intelligent clustering
         if (OPENAI_API_KEY && OPENAI_API_KEY.length > 0) {
             const openaiResponse = await fetch("https://api.openai.com/v1/chat/completions", {
                 method: "POST",
@@ -121,7 +148,7 @@ Respond ONLY with valid JSON in this exact format:
                         },
                         {
                             role: "user",
-                            content: `Analyze and cluster these ${campaigns.length} campaigns:\n\n${JSON.stringify(campaignData, null, 2)}`
+                            content: `Analyze and cluster these ${campaignData.length} campaigns:\n\n${JSON.stringify(campaignData, null, 2)}`
                         }
                     ],
                     temperature: 0.7,
@@ -136,7 +163,6 @@ Respond ONLY with valid JSON in this exact format:
                 try {
                     const parsed = JSON.parse(responseText);
 
-                    // Map the cluster data to include full campaign objects
                     clusters = parsed.clusters.map((cluster: any) => {
                         const clusterCampaigns = campaignData
                             .filter(c => cluster.campaignNames.includes(c.name))
@@ -158,16 +184,13 @@ Respond ONLY with valid JSON in this exact format:
                     });
                 } catch (parseError) {
                     console.error("Failed to parse OpenAI response:", parseError);
-                    // Fall back to simple clustering
                     clusters = performSimpleClustering(campaignData);
                 }
             } else {
                 console.error("OpenAI API error:", await openaiResponse.text());
-                // Fall back to simple clustering
                 clusters = performSimpleClustering(campaignData);
             }
         } else {
-            // Fall back to simple clustering
             clusters = performSimpleClustering(campaignData);
         }
 
@@ -201,7 +224,6 @@ Respond ONLY with valid JSON in this exact format:
 function performSimpleClustering(campaignData: any[]): Cluster[] {
     const clusters: Cluster[] = [];
 
-    // Calculate medians for segmentation
     const costs = campaignData.map(c => c.cost).sort((a, b) => a - b);
     const roasValues = campaignData.filter(c => c.roas !== null).map(c => c.roas).sort((a, b) => a - b);
     const engagementRates = campaignData.map(c => c.engagementRate).sort((a, b) => a - b);
@@ -210,7 +232,6 @@ function performSimpleClustering(campaignData: any[]): Cluster[] {
     const medianROAS = roasValues.length > 0 ? roasValues[Math.floor(roasValues.length / 2)] : 1;
     const medianEngagement = engagementRates[Math.floor(engagementRates.length / 2)];
 
-    // Cluster 1: High Spend, High ROAS
     const highSpendHighROAS = campaignData.filter(c =>
         c.cost > medianCost && c.roas !== null && c.roas > medianROAS
     );
@@ -235,7 +256,6 @@ function performSimpleClustering(campaignData: any[]): Cluster[] {
         });
     }
 
-    // Cluster 2: High Spend, Low ROAS
     const highSpendLowROAS = campaignData.filter(c =>
         c.cost > medianCost && (c.roas === null || c.roas <= medianROAS)
     );
@@ -260,7 +280,6 @@ function performSimpleClustering(campaignData: any[]): Cluster[] {
         });
     }
 
-    // Cluster 3: Low Spend, High Engagement
     const lowSpendHighEngagement = campaignData.filter(c =>
         c.cost <= medianCost && c.engagementRate > medianEngagement
     );
@@ -285,7 +304,6 @@ function performSimpleClustering(campaignData: any[]): Cluster[] {
         });
     }
 
-    // Cluster 4: Low Spend, Low Engagement
     const lowSpendLowEngagement = campaignData.filter(c =>
         c.cost <= medianCost && c.engagementRate <= medianEngagement
     );

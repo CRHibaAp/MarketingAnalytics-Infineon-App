@@ -16,18 +16,26 @@ Deno.serve(async (req: Request) => {
     }
 
     try {
-        const supabase = createClient(
-            Deno.env.get("SUPABASE_URL")!,
-            Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
-        );
+        const body = await req.json().catch(() => ({}));
+        let locations: any[];
 
-        const { data: locations, error } = await supabase
-            .from("locations")
-            .select("*");
+        if (body.locations && Array.isArray(body.locations) && body.locations.length > 0) {
+            locations = body.locations;
+        } else {
+            const supabase = createClient(
+                Deno.env.get("SUPABASE_URL")!,
+                Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
+            );
 
-        if (error) throw error;
+            const { data, error } = await supabase
+                .from("locations")
+                .select("*");
 
-        const clusters = analyzeLocations(locations || []);
+            if (error) throw error;
+            locations = data || [];
+        }
+
+        const clusters = analyzeLocations(locations);
 
         return new Response(
             JSON.stringify({ clusters }),
@@ -55,37 +63,62 @@ Deno.serve(async (req: Request) => {
 function analyzeLocations(locations: any[]) {
     const clusters = [];
 
-    const highPerformers = locations.filter(
-        (loc) =>
-            parseFloat(loc.roas) > 3 &&
-            parseFloat(loc.cost) > 500
+    if (locations.length === 0) return clusters;
+
+    const safeFloat = (val: any) => {
+        const num = parseFloat(val);
+        return isNaN(num) ? null : num;
+    };
+
+    const locationsWithROAS = locations.filter(loc => safeFloat(loc.roas) !== null && safeFloat(loc.roas)! > 0);
+    const costs = locations.map(loc => safeFloat(loc.cost) || 0).filter(c => c > 0);
+    const roasValues = locationsWithROAS.map(loc => safeFloat(loc.roas)!).filter(r => r > 0);
+
+    const medianCost = costs.length > 0 ? costs.sort((a, b) => a - b)[Math.floor(costs.length / 2)] : 200;
+    const medianROAS = roasValues.length > 0 ? roasValues.sort((a, b) => a - b)[Math.floor(roasValues.length / 2)] : 2;
+    const avgCost = costs.length > 0 ? costs.reduce((a, b) => a + b, 0) / costs.length : 200;
+
+    const highPerformers = locationsWithROAS.filter(
+        (loc) => {
+            const roas = safeFloat(loc.roas)!;
+            const cost = safeFloat(loc.cost) || 0;
+            return roas > Math.max(medianROAS * 1.3, 2.5) && cost > medianCost;
+        }
     );
 
-    const lowCostHighROAS = locations.filter(
-        (loc) =>
-            parseFloat(loc.roas) > 2.5 &&
-            parseFloat(loc.cost) < 500
+    const lowCostHighROAS = locationsWithROAS.filter(
+        (loc) => {
+            const roas = safeFloat(loc.roas)!;
+            const cost = safeFloat(loc.cost) || 0;
+            return roas > medianROAS && cost < medianCost && cost > 50;
+        }
     );
 
-    const needsOptimization = locations.filter(
-        (loc) =>
-            parseFloat(loc.roas) < 1.5 &&
-            parseFloat(loc.cost) > 300
+    const needsOptimization = locationsWithROAS.filter(
+        (loc) => {
+            const roas = safeFloat(loc.roas)!;
+            const cost = safeFloat(loc.cost) || 0;
+            return roas < Math.min(medianROAS * 0.7, 1.5) && cost > medianCost * 0.5;
+        }
     );
 
     const testingPhase = locations.filter(
-        (loc) =>
-            parseFloat(loc.cost) < 200 ||
-            (parseFloat(loc.clicks) || 0) < 50
+        (loc) => {
+            const cost = safeFloat(loc.cost) || 0;
+            const clicks = safeFloat(loc.clicks) || 0;
+            return cost < medianCost * 0.5 || clicks < 50;
+        }
     );
 
     if (highPerformers.length > 0) {
+        const avgROAS = highPerformers.reduce((sum, loc) => sum + safeFloat(loc.roas)!, 0) / highPerformers.length;
+        const totalSpend = highPerformers.reduce((sum, loc) => sum + (safeFloat(loc.cost) || 0), 0);
         clusters.push({
             name: "High-Performing Locations",
-            description: "Locations with strong ROAS and significant spend",
+            description: `${highPerformers.length} locations with strong ROAS (avg: ${avgROAS.toFixed(2)}) and €${totalSpend.toFixed(0)} total spend`,
             characteristics: [
-                "ROAS above 3.0",
-                "Substantial budget allocation",
+                `ROAS above ${Math.max(medianROAS * 1.3, 2.5).toFixed(1)}`,
+                "Above-median budget allocation",
                 "Proven revenue generators",
                 "Scale-ready markets",
             ],
@@ -93,39 +126,41 @@ function analyzeLocations(locations: any[]) {
                 "Increase budget allocation to these locations. They're delivering strong returns and can likely handle increased investment.",
             campaigns: highPerformers.slice(0, 10).map((loc) => ({
                 name: loc.location,
-                cost: parseFloat(loc.cost) || 0,
-                roas: parseFloat(loc.roas) || null,
+                cost: safeFloat(loc.cost) || 0,
+                roas: safeFloat(loc.roas),
             })),
         });
     }
 
     if (lowCostHighROAS.length > 0) {
+        const avgROAS = lowCostHighROAS.reduce((sum, loc) => sum + safeFloat(loc.roas)!, 0) / lowCostHighROAS.length;
         clusters.push({
             name: "Efficient Markets",
-            description: "Cost-effective locations with strong performance",
+            description: `${lowCostHighROAS.length} cost-effective locations (avg ROAS: ${avgROAS.toFixed(2)})`,
             characteristics: [
-                "Lower spend levels",
-                "High engagement rates",
-                "Strong ROAS performance",
+                "Below-median spend levels",
+                `Above-median ROAS (>${medianROAS.toFixed(1)})`,
+                "Cost-efficient performance",
                 "Growth opportunities",
             ],
             recommendation:
                 "Test increased budgets in these locations. They show strong efficiency and could scale effectively with more investment.",
             campaigns: lowCostHighROAS.slice(0, 10).map((loc) => ({
                 name: loc.location,
-                cost: parseFloat(loc.cost) || 0,
-                roas: parseFloat(loc.roas) || null,
+                cost: safeFloat(loc.cost) || 0,
+                roas: safeFloat(loc.roas),
             })),
         });
     }
 
     if (needsOptimization.length > 0) {
+        const totalWaste = needsOptimization.reduce((sum, loc) => sum + (safeFloat(loc.cost) || 0), 0);
         clusters.push({
             name: "Needs Optimization",
-            description: "Locations with high spend but underperforming returns",
+            description: `${needsOptimization.length} locations with €${totalWaste.toFixed(0)} spend but underperforming returns`,
             characteristics: [
-                "High budget allocation",
-                "Below median ROAS",
+                "Above-median budget allocation",
+                `ROAS below ${Math.min(medianROAS * 0.7, 1.5).toFixed(1)}`,
                 "Potential efficiency issues",
                 "Requires immediate attention",
             ],
@@ -133,8 +168,8 @@ function analyzeLocations(locations: any[]) {
                 "Review targeting, ad creative, and bidding strategies. Consider reducing spend until ROAS improves or pause underperformers.",
             campaigns: needsOptimization.slice(0, 10).map((loc) => ({
                 name: loc.location,
-                cost: parseFloat(loc.cost) || 0,
-                roas: parseFloat(loc.roas) || null,
+                cost: safeFloat(loc.cost) || 0,
+                roas: safeFloat(loc.roas),
             })),
         });
     }
@@ -142,9 +177,9 @@ function analyzeLocations(locations: any[]) {
     if (testingPhase.length > 0) {
         clusters.push({
             name: "Testing Phase / Low Priority",
-            description: "Smaller locations with limited engagement",
+            description: `${testingPhase.length} locations with limited engagement or minimal spend`,
             characteristics: [
-                "Minimal budget allocation",
+                `Spend below €${(medianCost * 0.5).toFixed(0)}`,
                 "Limited traffic data",
                 "Early-stage testing",
                 "Lower priority markets",
@@ -153,8 +188,8 @@ function analyzeLocations(locations: any[]) {
                 "Monitor performance before scaling. Consider consolidating or pausing locations that show no improvement over time.",
             campaigns: testingPhase.slice(0, 10).map((loc) => ({
                 name: loc.location,
-                cost: parseFloat(loc.cost) || 0,
-                roas: parseFloat(loc.roas) || null,
+                cost: safeFloat(loc.cost) || 0,
+                roas: safeFloat(loc.roas),
             })),
         });
     }

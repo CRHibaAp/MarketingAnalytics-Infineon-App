@@ -266,13 +266,50 @@ td {
 }
 
 .campaign-name,
-.location-name {
+.location-name,
+.keyword-name,
+.ad-name {
   font-weight: 500;
   color: var(--color-text);
   max-width: 250px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.clickable-row .campaign-name,
+.clickable-row .location-name,
+.clickable-row .keyword-name,
+.clickable-row .ad-name {
+  position: relative;
+  transition: color 0.2s ease;
+}
+
+.clickable-row:hover .campaign-name,
+.clickable-row:hover .location-name,
+.clickable-row:hover .keyword-name,
+.clickable-row:hover .ad-name {
+  color: var(--color-primary);
+}
+
+.clickable-row .campaign-name::after,
+.clickable-row .location-name::after,
+.clickable-row .keyword-name::after,
+.clickable-row .ad-name::after {
+  content: '→';
+  position: absolute;
+  right: -20px;
+  opacity: 0;
+  transition: all 0.2s ease;
+  color: var(--color-primary);
+}
+
+.clickable-row:hover .campaign-name::after,
+.clickable-row:hover .location-name::after,
+.clickable-row:hover .keyword-name::after,
+.clickable-row:hover .ad-name::after {
+  opacity: 1;
+  right: -24px;
 }
 
 .cost-cell {

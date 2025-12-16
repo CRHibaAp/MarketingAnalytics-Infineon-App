@@ -535,7 +535,7 @@ const GuidedSellingWizard = ({ currentDeal, setCurrentDeal, onSuggestionClick })
         {step === 1 && (
           <div className="wizard-content">
             <h2>Who are you speaking with?</h2>
-            <p className="wizard-subtitle">Select the prospect's primary domain to load the correct Infineon playbook.</p>
+            <p className="wizard-subtitle">Select the prospect's industry to match relevant Infineon solutions and technical requirements.</p>
 
             <div className="segment-grid">
               {[
