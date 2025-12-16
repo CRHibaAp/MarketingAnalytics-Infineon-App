@@ -728,6 +728,46 @@ td {
   border: 1px solid rgba(139, 92, 246, 0.2);
 }
 
+.performance-dimensions-section {
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  padding: calc(var(--spacing-unit) * 3);
+  box-shadow: var(--shadow-md);
+  border: 1px solid var(--color-border);
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  margin: calc(var(--spacing-unit) * 3) 0 calc(var(--spacing-unit) * 2) 0;
+}
+
+.performance-dimensions-header {
+  margin-bottom: 0;
+}
+
+.performance-dimensions-title-row {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(var(--spacing-unit) * 2);
+}
+
+.performance-dimensions-title-row svg {
+  color: var(--color-primary);
+  flex-shrink: 0;
+  margin-top: 4px;
+}
+
+.performance-dimensions-title-row h3 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--color-text);
+  margin: 0 0 calc(var(--spacing-unit) / 2) 0;
+}
+
+.performance-dimensions-description {
+  font-size: 0.875rem;
+  color: var(--color-text-light);
+  margin: 0;
+  line-height: 1.5;
+}
+
 /* Tablet Screens */
 @media (min-width: 768px) and (max-width: 1023px) {
   .stats-grid {
@@ -864,6 +904,10 @@ td {
   }
 
   .keyword-rankings-section {
+    padding: calc(var(--spacing-unit) * 2);
+  }
+
+  .performance-dimensions-section {
     padding: calc(var(--spacing-unit) * 2);
   }
 }

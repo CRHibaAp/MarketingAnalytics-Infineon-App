@@ -1545,12 +1545,12 @@ function LeadGenAssistant({ onBackToLexora }) {
             {activeTab === 'catalog' && 'Product Catalog'}
           </h1>
           <p className="page-subtitle">
-            {activeTab === 'dashboard' && 'Real-time insights into your sales performance'}
-            {activeTab === 'guided-sell' && 'AI-powered product recommendations for your deals'}
-            {activeTab === 'live-assist' && 'Real-time conversation intelligence'}
-            {activeTab === 'battlecards' && 'Win against your top competitors'}
-            {activeTab === 'lead-scout' && 'Find qualified prospects on social platforms'}
-            {activeTab === 'catalog' && 'Browse the complete Infineon product portfolio'}
+            {activeTab === 'dashboard' && 'Track active deals, pipeline value, and conversion metrics. Get instant visibility into territory performance and identify hot opportunities'}
+            {activeTab === 'guided-sell' && 'Answer a few questions about your prospect and get tailored product recommendations with technical specs, pricing, and competitive positioning'}
+            {activeTab === 'live-assist' && 'Get instant support during calls and meetings. Real-time suggestions, objection handling, and technical answers to keep conversations moving forward'}
+            {activeTab === 'battlecards' && 'Competitive intelligence and talking points to handle objections. Learn how to position against competitors and close deals faster'}
+            {activeTab === 'lead-scout' && 'Discover high-intent prospects on LinkedIn and other platforms. Find decision-makers actively discussing relevant topics and technologies'}
+            {activeTab === 'catalog' && 'Search and explore the complete product portfolio. Access specs, use cases, pricing, and technical documentation for every solution'}
           </p>
         </div>
 

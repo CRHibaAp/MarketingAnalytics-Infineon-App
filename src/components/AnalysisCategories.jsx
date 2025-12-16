@@ -272,7 +272,7 @@ function AnalysisCategories({ onCategoryClick, onNavigate }) {
         <div className="analysis-categories">
             <div className="categories-header">
                 <h2>Analysis Categories</h2>
-                <p>Performance breakdown by ROI efficiency, spend patterns, and benchmark comparisons</p>
+                <p>Organized insights by performance type. Explore ROI efficiency, spending trends, cost benchmarks, and engagement metrics to pinpoint exactly where to focus your optimization efforts</p>
             </div>
 
             <div className="categories-grid">

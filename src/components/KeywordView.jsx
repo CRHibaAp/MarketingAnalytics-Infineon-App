@@ -17,6 +17,22 @@ function KeywordView({ selectedFilter, onClearFilter }) {
     const [clusteringLoading, setClusteringLoading] = useState(false);
     const [expandedClusters, setExpandedClusters] = useState({});
 
+    const handleTooltipPosition = (e) => {
+        const tooltip = e.currentTarget.querySelector('.metric-tooltip');
+        if (tooltip) {
+            tooltip.style.opacity = '1';
+            tooltip.style.visibility = 'visible';
+        }
+    };
+
+    const handleTooltipHide = (e) => {
+        const tooltip = e.currentTarget.querySelector('.metric-tooltip');
+        if (tooltip) {
+            tooltip.style.opacity = '0';
+            tooltip.style.visibility = 'hidden';
+        }
+    };
+
     useEffect(() => {
         loadKeywords();
 
@@ -277,7 +293,7 @@ function KeywordView({ selectedFilter, onClearFilter }) {
             <div className="view-header">
                 <div>
                     <h2>Keyword Performance</h2>
-                    <p>Detailed keyword analytics and performance metrics</p>
+                    <p>Measure search term effectiveness and cost efficiency. Discover which keywords drive conversions and which drain budget, so you can refine targeting and boost ROI</p>
                     {selectedFilter && selectedFilter.type === 'keyword' && (
                         <div className="filter-badge">
                             Filtered by: <strong>{selectedFilter.value}</strong>
@@ -351,7 +367,7 @@ function KeywordView({ selectedFilter, onClearFilter }) {
                                     <div className="cluster-header">
                                         <div className="cluster-title-group">
                                             <h4>{cluster.name}</h4>
-                                            <div className="info-icon-wrapper">
+                                            <div className="info-icon-wrapper" onMouseEnter={handleTooltipPosition} onMouseLeave={handleTooltipHide}>
                                                 <Info size={14} className="info-icon" />
                                                 <div className="metric-tooltip">
                                                     <strong>Cluster Name:</strong> A descriptive label grouping similar keywords based on their performance patterns and metrics
@@ -365,7 +381,7 @@ function KeywordView({ selectedFilter, onClearFilter }) {
                                     <div className="cluster-characteristics">
                                         <div className="cluster-section-header">
                                             <strong>Characteristics:</strong>
-                                            <div className="info-icon-wrapper">
+                                            <div className="info-icon-wrapper" onMouseEnter={handleTooltipPosition} onMouseLeave={handleTooltipHide}>
                                                 <Info size={12} className="info-icon" />
                                                 <div className="metric-tooltip">
                                                     <strong>Characteristics:</strong> Key performance indicators and metrics that define this cluster's behavior
@@ -382,7 +398,7 @@ function KeywordView({ selectedFilter, onClearFilter }) {
                                     <div className="cluster-recommendation">
                                         <div className="cluster-section-header">
                                             <strong>Recommendation:</strong>
-                                            <div className="info-icon-wrapper">
+                                            <div className="info-icon-wrapper" onMouseEnter={handleTooltipPosition} onMouseLeave={handleTooltipHide}>
                                                 <Info size={12} className="info-icon" />
                                                 <div className="metric-tooltip">
                                                     <strong>Recommendation:</strong> Actionable insights and suggested optimization strategies for keywords in this cluster
@@ -395,7 +411,7 @@ function KeywordView({ selectedFilter, onClearFilter }) {
                                     <div className="cluster-campaigns">
                                         <div className="cluster-section-header">
                                             <strong>Keywords in this cluster:</strong>
-                                            <div className="info-icon-wrapper">
+                                            <div className="info-icon-wrapper" onMouseEnter={handleTooltipPosition} onMouseLeave={handleTooltipHide}>
                                                 <Info size={12} className="info-icon" />
                                                 <div className="metric-tooltip">
                                                     <strong>Keywords List:</strong> All keywords belonging to this cluster, showing their cost and ROAS performance
@@ -445,7 +461,7 @@ function KeywordView({ selectedFilter, onClearFilter }) {
                                     <th key={col.key}>
                                         <div className="column-header">
                                             <span>{col.label}</span>
-                                            <div className="info-icon-wrapper">
+                                            <div className="info-icon-wrapper" onMouseEnter={handleTooltipPosition} onMouseLeave={handleTooltipHide}>
                                                 <Info size={14} className="info-icon" />
                                                 <div className="metric-tooltip">
                                                     <div className="tooltip-row">

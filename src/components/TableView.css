@@ -242,6 +242,7 @@
     box-shadow: var(--shadow-md);
     border: 1px solid var(--color-border);
     overflow: hidden;
+    position: relative;
 }
 
 .table-stats {
@@ -276,6 +277,7 @@
     overflow-x: auto;
     max-height: 600px;
     overflow-y: auto;
+    position: relative;
 }
 
 .data-table {
@@ -299,6 +301,7 @@
     text-transform: uppercase;
     letter-spacing: 0.5px;
     border-bottom: 2px solid var(--color-border);
+    position: relative;
 }
 
 .data-table tbody tr {
@@ -437,6 +440,7 @@
     align-items: center;
     gap: 6px;
     position: relative;
+    white-space: nowrap;
 }
 
 .info-icon-wrapper {
@@ -449,10 +453,11 @@
 .info-icon {
     color: #9ca3af;
     transition: color 0.2s;
+    flex-shrink: 0;
 }
 
 .info-icon-wrapper:hover .info-icon {
-    color: #3b82f6;
+    color: #10b981;
 }
 
 .cluster-card .info-icon-wrapper {
@@ -473,13 +478,14 @@
     text-transform: none;
     letter-spacing: normal;
     white-space: normal;
-    z-index: 1000;
-    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
+    z-index: 999999;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
     opacity: 0;
     visibility: hidden;
     transition: opacity 0.2s, visibility 0.2s;
     pointer-events: none;
-    width: 400px;
+    width: max-content;
+    max-width: 400px;
     line-height: 1.6;
     text-align: left;
 }
@@ -508,14 +514,14 @@
     text-transform: none;
     letter-spacing: normal;
     white-space: normal;
-    z-index: 1000;
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+    z-index: 999999;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
     opacity: 0;
     visibility: hidden;
     transition: opacity 0.2s, visibility 0.2s;
     pointer-events: none;
     width: max-content;
-    max-width: 350px;
+    max-width: 400px;
     line-height: 1.6;
     word-wrap: break-word;
     text-align: left;
@@ -531,10 +537,6 @@
     border-bottom-color: #1f2937;
 }
 
-.info-icon-wrapper:hover .metric-tooltip {
-    opacity: 1;
-    visibility: visible;
-}
 
 .tooltip-row {
     display: flex;
@@ -566,6 +568,7 @@
     animation: slideIn 0.3s ease-out;
     margin-bottom: calc(var(--spacing-unit) * 3);
     box-shadow: var(--shadow-md);
+    position: relative;
 }
 
 [data-theme="dark"] .clustering-panel {
@@ -706,8 +709,8 @@
     padding: 0;
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     box-shadow: var(--shadow-md);
-    overflow: hidden;
     position: relative;
+    overflow: visible;
 }
 
 [data-theme="dark"] .cluster-card {
@@ -743,6 +746,7 @@
     padding: calc(var(--spacing-unit) * 3);
     padding-bottom: calc(var(--spacing-unit) * 2);
     background: rgba(16, 185, 129, 0.03);
+    overflow: visible;
 }
 
 .cluster-title-group {
@@ -750,6 +754,7 @@
     align-items: center;
     gap: calc(var(--spacing-unit) * 1);
     flex: 1;
+    overflow: visible;
 }
 
 .cluster-header h4 {
@@ -787,6 +792,7 @@
 .cluster-characteristics {
     margin-bottom: calc(var(--spacing-unit) * 2.5);
     padding: 0 calc(var(--spacing-unit) * 3);
+    overflow: visible;
 }
 
 .cluster-section-header {
@@ -794,6 +800,8 @@
     align-items: center;
     gap: calc(var(--spacing-unit) * 0.75);
     margin-bottom: calc(var(--spacing-unit) * 1.5);
+    overflow: visible;
+    position: relative;
 }
 
 .cluster-characteristics strong,
@@ -846,6 +854,7 @@
     margin: 0 calc(var(--spacing-unit) * 3);
     margin-bottom: calc(var(--spacing-unit) * 2.5);
     box-shadow: 0 2px 6px rgba(16, 185, 129, 0.08);
+    overflow: visible;
 }
 
 [data-theme="light"] .cluster-recommendation {

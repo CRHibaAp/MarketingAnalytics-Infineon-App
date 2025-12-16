@@ -17,6 +17,22 @@ function LocationView({ selectedFilter, onClearFilter }) {
     const [clusteringLoading, setClusteringLoading] = useState(false);
     const [expandedClusters, setExpandedClusters] = useState({});
 
+    const handleTooltipPosition = (e) => {
+        const tooltip = e.currentTarget.querySelector('.metric-tooltip');
+        if (tooltip) {
+            tooltip.style.opacity = '1';
+            tooltip.style.visibility = 'visible';
+        }
+    };
+
+    const handleTooltipHide = (e) => {
+        const tooltip = e.currentTarget.querySelector('.metric-tooltip');
+        if (tooltip) {
+            tooltip.style.opacity = '0';
+            tooltip.style.visibility = 'hidden';
+        }
+    };
+
     useEffect(() => {
         loadLocations();
 
@@ -235,23 +251,125 @@ function LocationView({ selectedFilter, onClearFilter }) {
     };
 
     const getColumnMetadata = () => [
-        { key: 'location', label: 'Location', description: 'Geographic location', aggregation: 'None', analysis: 'Identification' },
-        { key: 'campaign', label: 'Campaign', description: 'Campaign name identifier', aggregation: 'None', analysis: 'Identification' },
-        { key: 'adgroup', label: 'Adgroup', description: 'Ad group name', aggregation: 'None', analysis: 'Identification' },
-        { key: 'cost', label: 'Cost', description: 'Total location spend', aggregation: 'SUM', analysis: 'Cost Analysis' },
-        { key: 'avgcost', label: 'Avg Cost', description: 'Average cost per action', aggregation: 'AVG', analysis: 'Cost Efficiency' },
-        { key: 'convvalue', label: 'Conv Value', description: 'Total conversion value', aggregation: 'SUM', analysis: 'Revenue Analysis' },
-        { key: 'interactions', label: 'Interactions', description: 'Total user interactions', aggregation: 'SUM', analysis: 'Engagement Analysis' },
-        { key: 'interactionrate', label: 'Interaction Rate', description: 'Percentage of interactions', aggregation: 'AVG', analysis: 'Engagement Analysis' },
-        { key: 'ctr', label: 'CTR', description: 'Click-through rate', aggregation: 'AVG', analysis: 'Performance Metrics' },
-        { key: 'conversions', label: 'Conversions', description: 'Total conversions achieved', aggregation: 'SUM', analysis: 'Performance Metrics' },
-        { key: 'clicks', label: 'Clicks', description: 'Total clicks from location', aggregation: 'SUM', analysis: 'Traffic Metrics' },
-        { key: 'avgcpc', label: 'Avg CPC', description: 'Average cost per click', aggregation: 'AVG', analysis: 'Cost Efficiency' },
-        { key: 'roas', label: 'ROAS', description: 'Return on Ad Spend ratio', aggregation: 'AVG', analysis: 'ROI Analysis' },
-        { key: 'global_average', label: 'Global Average', description: 'Global benchmark average', aggregation: 'AVG', analysis: 'Benchmark Comparison' },
-        { key: 'global_avg_cost', label: 'Global Avg Cost', description: 'Above global average cost', aggregation: 'Boolean', analysis: 'Benchmark Comparison' },
-        { key: 'min_expenseindex', label: 'Min ExpenseIndex', description: 'Minimum expense trend index', aggregation: 'MIN', analysis: 'Trend Analysis' },
-        { key: 'max_expenseindex', label: 'Max ExpenseIndex', description: 'Maximum expense trend index', aggregation: 'MAX', analysis: 'Trend Analysis' },
+        {
+            key: 'location',
+            label: 'Location',
+            description: 'Geographic targeting location where ads are displayed (country, region, or city level)',
+            aggregation: 'Grouped by unique location identifier',
+            analysis: 'Geographic Performance'
+        },
+        {
+            key: 'campaign',
+            label: 'Campaign',
+            description: 'Parent campaign name that this location performance data belongs to',
+            aggregation: 'Grouped by campaign name',
+            analysis: 'Campaign Attribution'
+        },
+        {
+            key: 'adgroup',
+            label: 'Adgroup',
+            description: 'Specific ad group within the campaign targeting this location',
+            aggregation: 'Grouped by ad group name',
+            analysis: 'Ad Group Segmentation'
+        },
+        {
+            key: 'cost',
+            label: 'Cost',
+            description: 'Total advertising spend for this specific location across all campaigns and ad groups',
+            aggregation: 'Sum of all costs for this location',
+            analysis: 'Geographic Cost Distribution'
+        },
+        {
+            key: 'avgcost',
+            label: 'Avg Cost',
+            description: 'Average cost per conversion or action for this location, calculated by dividing total cost by conversions',
+            aggregation: 'Average across all transactions',
+            analysis: 'Location Cost Efficiency'
+        },
+        {
+            key: 'convvalue',
+            label: 'Conv Value',
+            description: 'Total monetary value generated from conversions in this location (revenue or assigned conversion values)',
+            aggregation: 'Sum of all conversion values',
+            analysis: 'Geographic Revenue Performance'
+        },
+        {
+            key: 'interactions',
+            label: 'Interactions',
+            description: 'Total number of user engagements with ads in this location (clicks, views, form submissions, etc.)',
+            aggregation: 'Sum of all interaction events',
+            analysis: 'Geographic Engagement Volume'
+        },
+        {
+            key: 'interactionrate',
+            label: 'Interaction Rate',
+            description: 'Percentage of ad impressions that resulted in user interactions for this location (interactions / impressions)',
+            aggregation: 'Weighted average based on impressions',
+            analysis: 'Geographic Engagement Quality'
+        },
+        {
+            key: 'ctr',
+            label: 'CTR',
+            description: 'Click-through rate: percentage of ad impressions that received clicks in this location (clicks / impressions)',
+            aggregation: 'Weighted average based on impressions',
+            analysis: 'Geographic Ad Relevance'
+        },
+        {
+            key: 'conversions',
+            label: 'Conversions',
+            description: 'Total number of completed conversion actions (purchases, sign-ups, downloads) from users in this location',
+            aggregation: 'Sum of all conversion events',
+            analysis: 'Geographic Conversion Volume'
+        },
+        {
+            key: 'clicks',
+            label: 'Clicks',
+            description: 'Total number of clicks on ads from users in this geographic location',
+            aggregation: 'Sum of all click events',
+            analysis: 'Geographic Traffic Volume'
+        },
+        {
+            key: 'avgcpc',
+            label: 'Avg CPC',
+            description: 'Average cost per click for this location, showing how much you pay per user click (total cost / total clicks)',
+            aggregation: 'Weighted average based on clicks',
+            analysis: 'Geographic Click Cost Efficiency'
+        },
+        {
+            key: 'roas',
+            label: 'ROAS',
+            description: 'Return on Ad Spend: ratio of conversion value to cost for this location (conv value / cost), showing profitability',
+            aggregation: 'Calculated ratio from totals',
+            analysis: 'Geographic ROI Performance'
+        },
+        {
+            key: 'global_average',
+            label: 'Global Average',
+            description: 'Account-wide average metric value used as a benchmark for comparing this location\'s performance',
+            aggregation: 'Calculated from all locations',
+            analysis: 'Performance Benchmarking'
+        },
+        {
+            key: 'global_avg_cost',
+            label: 'Global Avg Cost',
+            description: 'Boolean indicator showing if this location\'s average cost exceeds the global average (Yes = above average cost)',
+            aggregation: 'Comparison flag (Yes/No)',
+            analysis: 'Cost Benchmark Alert'
+        },
+        {
+            key: 'min_expenseindex',
+            label: 'Min ExpenseIndex',
+            description: 'Lowest expense trend index value for this location over time, indicating the minimum spending intensity period',
+            aggregation: 'Minimum value from time series',
+            analysis: 'Cost Trend Floor'
+        },
+        {
+            key: 'max_expenseindex',
+            label: 'Max ExpenseIndex',
+            description: 'Highest expense trend index value for this location over time, indicating the maximum spending intensity period',
+            aggregation: 'Maximum value from time series',
+            analysis: 'Cost Trend Ceiling'
+        },
     ];
 
     if (loading) {
@@ -268,7 +386,7 @@ function LocationView({ selectedFilter, onClearFilter }) {
             <div className="view-header">
                 <div>
                     <h2>Location Performance</h2>
-                    <p>Geographic insights with sheet types and trends</p>
+                    <p>Compare results across geographic markets. Identify high-value regions, understand local performance differences, and allocate budget to areas with the strongest returns</p>
                     {selectedFilter && selectedFilter.type === 'location' && (
                         <div className="filter-badge">
                             Filtered by: <strong>{selectedFilter.value}</strong>
@@ -342,7 +460,7 @@ function LocationView({ selectedFilter, onClearFilter }) {
                                     <div className="cluster-header">
                                         <div className="cluster-title-group">
                                             <h4>{cluster.name}</h4>
-                                            <div className="info-icon-wrapper">
+                                            <div className="info-icon-wrapper" onMouseEnter={handleTooltipPosition} onMouseLeave={handleTooltipHide}>
                                                 <Info size={14} className="info-icon" />
                                                 <div className="metric-tooltip">
                                                     <strong>Cluster Name:</strong> A descriptive label grouping similar locations based on their performance patterns and metrics
@@ -356,7 +474,7 @@ function LocationView({ selectedFilter, onClearFilter }) {
                                     <div className="cluster-characteristics">
                                         <div className="cluster-section-header">
                                             <strong>Characteristics:</strong>
-                                            <div className="info-icon-wrapper">
+                                            <div className="info-icon-wrapper" onMouseEnter={handleTooltipPosition} onMouseLeave={handleTooltipHide}>
                                                 <Info size={12} className="info-icon" />
                                                 <div className="metric-tooltip">
                                                     <strong>Characteristics:</strong> Key performance indicators and metrics that define this cluster's behavior
@@ -373,7 +491,7 @@ function LocationView({ selectedFilter, onClearFilter }) {
                                     <div className="cluster-recommendation">
                                         <div className="cluster-section-header">
                                             <strong>Recommendation:</strong>
-                                            <div className="info-icon-wrapper">
+                                            <div className="info-icon-wrapper" onMouseEnter={handleTooltipPosition} onMouseLeave={handleTooltipHide}>
                                                 <Info size={12} className="info-icon" />
                                                 <div className="metric-tooltip">
                                                     <strong>Recommendation:</strong> Actionable insights and suggested optimization strategies for locations in this cluster
@@ -386,7 +504,7 @@ function LocationView({ selectedFilter, onClearFilter }) {
                                     <div className="cluster-campaigns">
                                         <div className="cluster-section-header">
                                             <strong>Locations in this cluster:</strong>
-                                            <div className="info-icon-wrapper">
+                                            <div className="info-icon-wrapper" onMouseEnter={handleTooltipPosition} onMouseLeave={handleTooltipHide}>
                                                 <Info size={12} className="info-icon" />
                                                 <div className="metric-tooltip">
                                                     <strong>Locations List:</strong> All locations belonging to this cluster, showing their cost and ROAS performance
@@ -436,7 +554,7 @@ function LocationView({ selectedFilter, onClearFilter }) {
                                     <th key={col.key}>
                                         <div className="column-header">
                                             <span>{col.label}</span>
-                                            <div className="info-icon-wrapper">
+                                            <div className="info-icon-wrapper" onMouseEnter={handleTooltipPosition} onMouseLeave={handleTooltipHide}>
                                                 <Info size={14} className="info-icon" />
                                                 <div className="metric-tooltip">
                                                     <div className="tooltip-row">

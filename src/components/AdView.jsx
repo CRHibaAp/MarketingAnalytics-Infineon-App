@@ -17,6 +17,22 @@ function AdView({ selectedFilter, onClearFilter }) {
     const [clusteringLoading, setClusteringLoading] = useState(false);
     const [expandedClusters, setExpandedClusters] = useState({});
 
+    const handleTooltipPosition = (e) => {
+        const tooltip = e.currentTarget.querySelector('.metric-tooltip');
+        if (tooltip) {
+            tooltip.style.opacity = '1';
+            tooltip.style.visibility = 'visible';
+        }
+    };
+
+    const handleTooltipHide = (e) => {
+        const tooltip = e.currentTarget.querySelector('.metric-tooltip');
+        if (tooltip) {
+            tooltip.style.opacity = '0';
+            tooltip.style.visibility = 'hidden';
+        }
+    };
+
     useEffect(() => {
         loadAds();
 
@@ -234,29 +250,29 @@ function AdView({ selectedFilter, onClearFilter }) {
     };
 
     const getColumnMetadata = () => [
-        { key: 'campaign', label: 'Campaign', description: 'Campaign name identifier', aggregation: 'None', analysis: 'Identification' },
-        { key: 'ad_name', label: 'Ad Name', description: 'Ad creative identifier', aggregation: 'None', analysis: 'Identification' },
-        { key: 'ad_group', label: 'Ad Group', description: 'Ad group name', aggregation: 'None', analysis: 'Identification' },
-        { key: 'cost', label: 'Cost', description: 'Total ad spend', aggregation: 'SUM', analysis: 'Cost Analysis' },
-        { key: 'avg_cost', label: 'Avg Cost', description: 'Average cost per action', aggregation: 'AVG', analysis: 'Cost Efficiency' },
-        { key: 'conv_value', label: 'Conv Value', description: 'Total conversion value', aggregation: 'SUM', analysis: 'Revenue Analysis' },
-        { key: 'interactions', label: 'Interactions', description: 'Total user interactions', aggregation: 'SUM', analysis: 'Engagement Analysis' },
-        { key: 'interaction_rate', label: 'Interaction Rate', description: 'Percentage of interactions', aggregation: 'AVG', analysis: 'Engagement Analysis' },
-        { key: 'engagements', label: 'Engagements', description: 'User engagement count', aggregation: 'SUM', analysis: 'Engagement Analysis' },
-        { key: 'engagement_rate', label: 'Engagement Rate', description: 'User engagement percentage', aggregation: 'AVG', analysis: 'Engagement Analysis' },
-        { key: 'ctr', label: 'CTR', description: 'Click-through rate', aggregation: 'AVG', analysis: 'Performance Metrics' },
-        { key: 'conversions', label: 'Conversions', description: 'Total conversions achieved', aggregation: 'SUM', analysis: 'Performance Metrics' },
-        { key: 'revenue', label: 'Revenue', description: 'Total revenue generated', aggregation: 'SUM', analysis: 'Revenue Analysis' },
-        { key: 'roas', label: 'ROAS', description: 'Return on Ad Spend ratio', aggregation: 'AVG', analysis: 'ROI Analysis' },
-        { key: 'impressions', label: 'Impr', description: 'Total impressions received', aggregation: 'SUM', analysis: 'Visibility Metrics' },
-        { key: 'clicks', label: 'Clicks', description: 'Total clicks received', aggregation: 'SUM', analysis: 'Traffic Metrics' },
-        { key: 'conversions_by_conv_time', label: 'Conversions by Conv Time', description: 'Time-based conversion count', aggregation: 'SUM', analysis: 'Performance Metrics' },
-        { key: 'final_url', label: 'Final URL', description: 'Landing page URL', aggregation: 'None', analysis: 'Configuration' },
-        { key: 'global_average', label: 'Global Average', description: 'Global benchmark average', aggregation: 'AVG', analysis: 'Benchmark Comparison' },
-        { key: 'global_avg_engagements', label: 'Global Avg Engagements', description: 'Global average engagement value', aggregation: 'AVG', analysis: 'Benchmark Comparison' },
-        { key: 'min_expenseindex', label: 'Min ExpenseIndex', description: 'Minimum expense trend index', aggregation: 'MIN', analysis: 'Trend Analysis' },
-        { key: 'global_avg_cost', label: 'Global Avg Cost', description: 'Above global average cost', aggregation: 'Boolean', analysis: 'Benchmark Comparison' },
-        { key: 'max_expenseindex', label: 'Max ExpenseIndex', description: 'Maximum expense trend index', aggregation: 'MAX', analysis: 'Trend Analysis' },
+        { key: 'campaign', label: 'Campaign', description: 'The parent campaign name that this ad belongs to', aggregation: 'None', analysis: 'Identification' },
+        { key: 'ad_name', label: 'Ad Name', description: 'Unique identifier for the specific ad creative', aggregation: 'None', analysis: 'Identification' },
+        { key: 'ad_group', label: 'Ad Group', description: 'The ad group organizing related ads together', aggregation: 'None', analysis: 'Identification' },
+        { key: 'cost', label: 'Cost', description: 'Total advertising expenditure for this ad', aggregation: 'SUM', analysis: 'Cost Analysis' },
+        { key: 'avg_cost', label: 'Avg Cost', description: 'Average cost per user action or conversion', aggregation: 'AVG', analysis: 'Cost Efficiency' },
+        { key: 'conv_value', label: 'Conv Value', description: 'Total monetary value generated from conversions', aggregation: 'SUM', analysis: 'Revenue Analysis' },
+        { key: 'interactions', label: 'Interactions', description: 'Total number of user interactions with the ad', aggregation: 'SUM', analysis: 'Engagement Analysis' },
+        { key: 'interaction_rate', label: 'Interaction Rate', description: 'Percentage of impressions that resulted in interactions', aggregation: 'AVG', analysis: 'Engagement Analysis' },
+        { key: 'engagements', label: 'Engagements', description: 'Number of meaningful user engagements with ad content', aggregation: 'SUM', analysis: 'Engagement Analysis' },
+        { key: 'engagement_rate', label: 'Engagement Rate', description: 'Percentage of impressions that resulted in engagements', aggregation: 'AVG', analysis: 'Engagement Analysis' },
+        { key: 'ctr', label: 'CTR', description: 'Click-through rate: percentage of impressions that resulted in clicks', aggregation: 'AVG', analysis: 'Performance Metrics' },
+        { key: 'conversions', label: 'Conversions', description: 'Total number of completed conversion actions', aggregation: 'SUM', analysis: 'Performance Metrics' },
+        { key: 'revenue', label: 'Revenue', description: 'Total revenue attributed to this ad', aggregation: 'SUM', analysis: 'Revenue Analysis' },
+        { key: 'roas', label: 'ROAS', description: 'Return on Ad Spend: revenue generated per dollar spent', aggregation: 'AVG', analysis: 'ROI Analysis' },
+        { key: 'impressions', label: 'Impr', description: 'Total number of times the ad was displayed', aggregation: 'SUM', analysis: 'Visibility Metrics' },
+        { key: 'clicks', label: 'Clicks', description: 'Total number of clicks received on the ad', aggregation: 'SUM', analysis: 'Traffic Metrics' },
+        { key: 'conversions_by_conv_time', label: 'Conversions by Conv Time', description: 'Conversions counted by when the conversion occurred', aggregation: 'SUM', analysis: 'Performance Metrics' },
+        { key: 'final_url', label: 'Final URL', description: 'The destination landing page URL for this ad', aggregation: 'None', analysis: 'Configuration' },
+        { key: 'global_average', label: 'Global Average', description: 'Industry benchmark average for comparison', aggregation: 'AVG', analysis: 'Benchmark Comparison' },
+        { key: 'global_avg_engagements', label: 'Global Avg Engagements', description: 'Global average engagement rate used as a benchmark', aggregation: 'AVG', analysis: 'Benchmark Comparison' },
+        { key: 'min_expenseindex', label: 'Min ExpenseIndex', description: 'Lowest expense trend index value in the dataset', aggregation: 'MIN', analysis: 'Trend Analysis' },
+        { key: 'global_avg_cost', label: 'Global Avg Cost', description: 'Indicates if cost is above the global average benchmark', aggregation: 'Boolean', analysis: 'Benchmark Comparison' },
+        { key: 'max_expenseindex', label: 'Max ExpenseIndex', description: 'Highest expense trend index value in the dataset', aggregation: 'MAX', analysis: 'Trend Analysis' },
     ];
 
     if (loading) {
@@ -273,7 +289,7 @@ function AdView({ selectedFilter, onClearFilter }) {
             <div className="view-header">
                 <div>
                     <h2>Ad Performance</h2>
-                    <p>Detailed insights into individual ad performance</p>
+                    <p>Analyze individual ad creative performance. Compare engagement rates, conversion metrics, and cost efficiency to identify winning ad variations and eliminate underperformers</p>
                     {selectedFilter && selectedFilter.type === 'ad' && (
                         <div className="filter-badge">
                             Filtered by: <strong>{selectedFilter.value}</strong>
@@ -347,10 +363,10 @@ function AdView({ selectedFilter, onClearFilter }) {
                                     <div className="cluster-header">
                                         <div className="cluster-title-group">
                                             <h4>{cluster.name}</h4>
-                                            <div className="info-icon-wrapper">
+                                            <div className="info-icon-wrapper" onMouseEnter={handleTooltipPosition} onMouseLeave={handleTooltipHide}>
                                                 <Info size={14} className="info-icon" />
                                                 <div className="metric-tooltip">
-                                                    <strong>Cluster Name:</strong> A descriptive label grouping similar ads based on their performance patterns and metrics
+                                                    <strong>Cluster Name:</strong> Descriptive label identifying a group of ads with similar performance patterns, cost efficiency, and engagement behaviors
                                                 </div>
                                             </div>
                                         </div>
@@ -361,10 +377,10 @@ function AdView({ selectedFilter, onClearFilter }) {
                                     <div className="cluster-characteristics">
                                         <div className="cluster-section-header">
                                             <strong>Characteristics:</strong>
-                                            <div className="info-icon-wrapper">
+                                            <div className="info-icon-wrapper" onMouseEnter={handleTooltipPosition} onMouseLeave={handleTooltipHide}>
                                                 <Info size={12} className="info-icon" />
                                                 <div className="metric-tooltip">
-                                                    <strong>Characteristics:</strong> Key performance indicators and metrics that define this cluster's behavior
+                                                    <strong>Characteristics:</strong> Key performance indicators, cost metrics, engagement rates, and behavioral patterns that distinguish this cluster from others
                                                 </div>
                                             </div>
                                         </div>
@@ -378,10 +394,10 @@ function AdView({ selectedFilter, onClearFilter }) {
                                     <div className="cluster-recommendation">
                                         <div className="cluster-section-header">
                                             <strong>Recommendation:</strong>
-                                            <div className="info-icon-wrapper">
+                                            <div className="info-icon-wrapper" onMouseEnter={handleTooltipPosition} onMouseLeave={handleTooltipHide}>
                                                 <Info size={12} className="info-icon" />
                                                 <div className="metric-tooltip">
-                                                    <strong>Recommendation:</strong> Actionable insights and suggested optimization strategies for ads in this cluster
+                                                    <strong>Recommendation:</strong> AI-generated actionable insights with specific optimization strategies to improve performance of ads in this cluster
                                                 </div>
                                             </div>
                                         </div>
@@ -391,7 +407,7 @@ function AdView({ selectedFilter, onClearFilter }) {
                                     <div className="cluster-campaigns">
                                         <div className="cluster-section-header">
                                             <strong>Ads in this cluster:</strong>
-                                            <div className="info-icon-wrapper">
+                                            <div className="info-icon-wrapper" onMouseEnter={handleTooltipPosition} onMouseLeave={handleTooltipHide}>
                                                 <Info size={12} className="info-icon" />
                                                 <div className="metric-tooltip">
                                                     <strong>Ads List:</strong> All ads belonging to this cluster, showing their cost and ROAS performance
@@ -443,7 +459,7 @@ function AdView({ selectedFilter, onClearFilter }) {
                                     <th key={col.key}>
                                         <div className="column-header">
                                             <span>{col.label}</span>
-                                            <div className="info-icon-wrapper">
+                                            <div className="info-icon-wrapper" onMouseEnter={handleTooltipPosition} onMouseLeave={handleTooltipHide}>
                                                 <Info size={14} className="info-icon" />
                                                 <div className="metric-tooltip">
                                                     <div className="tooltip-row">

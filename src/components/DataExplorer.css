@@ -274,90 +274,53 @@
     justify-content: center;
     cursor: help;
     flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    transition: all 0.2s;
+}
+
+.info-icon-wrapper:hover {
+    background: rgba(59, 130, 246, 0.1);
 }
 
 .info-icon {
-    color: #9ca3af;
+    color: #6b7280;
     transition: color 0.2s;
+    flex-shrink: 0;
 }
 
 .info-icon-wrapper:hover .info-icon {
     color: #3b82f6;
 }
 
-.cluster-card .info-icon-wrapper {
-    position: relative;
-}
-
-.cluster-card .metric-tooltip {
-    position: absolute;
-    top: calc(100% + 8px);
-    left: 50%;
-    transform: translateX(-50%);
+.metric-tooltip {
+    position: fixed;
     background: #1f2937;
     color: white;
-    padding: 16px 20px;
-    border-radius: 8px;
+    padding: 14px 18px;
+    border-radius: 10px;
     font-size: 13px;
     font-weight: normal;
     text-transform: none;
     letter-spacing: normal;
     white-space: normal;
-    z-index: 1000;
-    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity 0.2s, visibility 0.2s;
-    pointer-events: none;
-    width: 400px;
-    line-height: 1.6;
-    text-align: left;
-}
-
-.cluster-card .metric-tooltip::before {
-    content: '';
-    position: absolute;
-    bottom: 100%;
-    left: 50%;
-    transform: translateX(-50%);
-    border: 6px solid transparent;
-    border-bottom-color: #1f2937;
-}
-
-.metric-tooltip {
-    position: fixed;
-    background: #1f2937;
-    color: white;
-    padding: 12px 16px;
-    border-radius: 8px;
-    font-size: 12px;
-    font-weight: normal;
-    text-transform: none;
-    letter-spacing: normal;
-    white-space: normal;
-    z-index: 1000;
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity 0.2s, visibility 0.2s;
+    z-index: 999999;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
     pointer-events: none;
     width: max-content;
-    max-width: 350px;
+    max-width: 400px;
     line-height: 1.6;
-    word-wrap: break-word;
     text-align: left;
-}
-
-.info-icon-wrapper:hover .metric-tooltip {
-    opacity: 1;
-    visibility: visible;
+    border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .tooltip-row {
     display: flex;
-    gap: 6px;
-    margin-bottom: 6px;
+    gap: 8px;
+    margin-bottom: 10px;
     text-align: left;
+    align-items: flex-start;
 }
 
 .tooltip-row:last-child {
@@ -367,7 +330,13 @@
 .tooltip-row strong {
     font-weight: 600;
     color: #60a5fa;
-    min-width: 90px;
+    min-width: 110px;
+    flex-shrink: 0;
+}
+
+.tooltip-row span {
+    color: #e5e7eb;
+    line-height: 1.5;
 }
 
 .metric-tooltip strong {

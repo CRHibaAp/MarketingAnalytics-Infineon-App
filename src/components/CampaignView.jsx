@@ -17,6 +17,22 @@ function CampaignView({ selectedFilter, onClearFilter }) {
     const [clusteringLoading, setClusteringLoading] = useState(false);
     const [expandedClusters, setExpandedClusters] = useState({});
 
+    const handleTooltipPosition = (e) => {
+        const tooltip = e.currentTarget.querySelector('.metric-tooltip');
+        if (tooltip) {
+            tooltip.style.opacity = '1';
+            tooltip.style.visibility = 'visible';
+        }
+    };
+
+    const handleTooltipHide = (e) => {
+        const tooltip = e.currentTarget.querySelector('.metric-tooltip');
+        if (tooltip) {
+            tooltip.style.opacity = '0';
+            tooltip.style.visibility = 'hidden';
+        }
+    };
+
     useEffect(() => {
         loadCampaigns();
 
@@ -251,25 +267,25 @@ function CampaignView({ selectedFilter, onClearFilter }) {
     };
 
     const getColumnMetadata = () => [
-        { key: 'campaign', label: 'Campaign', description: 'Campaign name identifier', aggregation: 'None', analysis: 'Identification' },
-        { key: 'clicks', label: 'Clicks', description: 'Total number of clicks received', aggregation: 'SUM', analysis: 'Traffic Metrics' },
-        { key: 'cost', label: 'Cost', description: 'Total advertising spend', aggregation: 'SUM', analysis: 'Cost Analysis' },
-        { key: 'avgCost', label: 'Avg Cost', description: 'Average cost per action', aggregation: 'AVG', analysis: 'Cost Efficiency' },
-        { key: 'convValue', label: 'Conv Value', description: 'Total conversion value', aggregation: 'SUM', analysis: 'Revenue Analysis' },
-        { key: 'interactions', label: 'Interactions', description: 'Total user interactions', aggregation: 'SUM', analysis: 'Engagement Analysis' },
-        { key: 'interactionRate', label: 'Interaction Rate', description: 'Percentage of interactions', aggregation: 'AVG', analysis: 'Engagement Analysis' },
-        { key: 'engagements', label: 'Engagements', description: 'Total engagement count', aggregation: 'SUM', analysis: 'Engagement Analysis' },
-        { key: 'engagementRate', label: 'Engagement Rate', description: 'User engagement percentage', aggregation: 'AVG', analysis: 'Engagement Analysis' },
-        { key: 'ctr', label: 'CTR', description: 'Click-through rate', aggregation: 'AVG', analysis: 'Performance Metrics' },
-        { key: 'conversions', label: 'Conversions', description: 'Total conversions achieved', aggregation: 'SUM', analysis: 'Performance Metrics' },
-        { key: 'revenue', label: 'Revenue', description: 'Total revenue generated', aggregation: 'SUM', analysis: 'Revenue Analysis' },
-        { key: 'avgCpc', label: 'Avg CPC', description: 'Average cost per click', aggregation: 'AVG', analysis: 'Cost Efficiency' },
-        { key: 'roas', label: 'ROAS', description: 'Return on Ad Spend ratio', aggregation: 'AVG', analysis: 'ROI Analysis' },
-        { key: 'globalAverage', label: 'Global Average', description: 'Global benchmark average', aggregation: 'AVG', analysis: 'Benchmark Comparison' },
-        { key: 'globalAvgCost', label: 'Global Avg Cost', description: 'Above global average cost', aggregation: 'Boolean', analysis: 'Benchmark Comparison' },
-        { key: 'globalAvgEngagement', label: 'Global Avg Engagement', description: 'Above global average engagement', aggregation: 'Boolean', analysis: 'Benchmark Comparison' },
-        { key: 'minExpenseIndex', label: 'Min ExpenseIndex', description: 'Minimum expense trend index', aggregation: 'MIN', analysis: 'Trend Analysis' },
-        { key: 'maxExpenseIndex', label: 'Max ExpenseIndex', description: 'Maximum expense trend index', aggregation: 'MAX', analysis: 'Trend Analysis' },
+        { key: 'campaign', label: 'Campaign', description: 'Strategic initiative identifier for budget allocation tracking and performance isolation', aggregation: 'None', analysis: 'Identification' },
+        { key: 'clicks', label: 'Clicks', description: 'User intent signal volume indicating ad relevance and audience targeting precision', aggregation: 'SUM', analysis: 'Traffic Metrics' },
+        { key: 'cost', label: 'Cost', description: 'Capital deployed measuring investment concentration and bidding strategy effectiveness', aggregation: 'SUM', analysis: 'Cost Analysis' },
+        { key: 'avgCost', label: 'Avg Cost', description: 'Per-action acquisition efficiency revealing bid optimization opportunities and market competitiveness', aggregation: 'AVG', analysis: 'Cost Efficiency' },
+        { key: 'convValue', label: 'Conv Value', description: 'Attributed revenue potential quantifying downstream conversion quality and customer value', aggregation: 'SUM', analysis: 'Revenue Analysis' },
+        { key: 'interactions', label: 'Interactions', description: 'Engagement depth indicator measuring creative resonance beyond initial click response', aggregation: 'SUM', analysis: 'Engagement Analysis' },
+        { key: 'interactionRate', label: 'Interaction Rate', description: 'Normalized engagement propensity exposing messaging effectiveness and audience qualification', aggregation: 'AVG', analysis: 'Engagement Analysis' },
+        { key: 'engagements', label: 'Engagements', description: 'Active participation count reflecting creative hook strength and user journey commitment', aggregation: 'SUM', analysis: 'Engagement Analysis' },
+        { key: 'engagementRate', label: 'Engagement Rate', description: 'Interaction density metric revealing content-audience fit and attention capture efficiency', aggregation: 'AVG', analysis: 'Engagement Analysis' },
+        { key: 'ctr', label: 'CTR', description: 'Ad compelling power ratio measuring relevance perception and copy-creative synergy impact', aggregation: 'AVG', analysis: 'Performance Metrics' },
+        { key: 'conversions', label: 'Conversions', description: 'Goal completion volume validating funnel effectiveness and audience purchase intent alignment', aggregation: 'SUM', analysis: 'Performance Metrics' },
+        { key: 'revenue', label: 'Revenue', description: 'Monetization output demonstrating commercial viability and customer lifetime value trajectory', aggregation: 'SUM', analysis: 'Revenue Analysis' },
+        { key: 'avgCpc', label: 'Avg CPC', description: 'Click acquisition cost benchmark revealing competitive positioning and quality score impact', aggregation: 'AVG', analysis: 'Cost Efficiency' },
+        { key: 'roas', label: 'ROAS', description: 'Revenue multiplier efficiency quantifying investment return velocity and profit margin sustainability', aggregation: 'AVG', analysis: 'ROI Analysis' },
+        { key: 'globalAverage', label: 'Global Average', description: 'Portfolio-wide performance baseline enabling relative efficiency assessment and outlier detection', aggregation: 'AVG', analysis: 'Benchmark Comparison' },
+        { key: 'globalAvgCost', label: 'Global Avg Cost', description: 'Above-benchmark cost flag highlighting premium spend zones requiring optimization scrutiny', aggregation: 'Boolean', analysis: 'Benchmark Comparison' },
+        { key: 'globalAvgEngagement', label: 'Global Avg Engagement', description: 'Above-benchmark engagement indicator identifying high-resonance creative and audience combinations', aggregation: 'Boolean', analysis: 'Benchmark Comparison' },
+        { key: 'minExpenseIndex', label: 'Min ExpenseIndex', description: 'Spending floor threshold revealing cost volatility range and budget pacing predictability', aggregation: 'MIN', analysis: 'Trend Analysis' },
+        { key: 'maxExpenseIndex', label: 'Max ExpenseIndex', description: 'Spending ceiling threshold exposing peak investment periods and scaling capacity limits', aggregation: 'MAX', analysis: 'Trend Analysis' },
     ];
 
     if (loading) {
@@ -286,7 +302,7 @@ function CampaignView({ selectedFilter, onClearFilter }) {
             <div className="view-header">
                 <div>
                     <h2>Campaign Performance</h2>
-                    <p>Analyze performance across all campaigns</p>
+                    <p>Evaluate campaign-level results across all your initiatives. Track spending patterns, conversion rates, and engagement metrics to optimize budget allocation and improve overall ROI</p>
                     {selectedFilter && selectedFilter.type === 'campaign' && (
                         <div className="filter-badge">
                             Filtered by: <strong>{selectedFilter.value}</strong>
@@ -360,10 +376,10 @@ function CampaignView({ selectedFilter, onClearFilter }) {
                                     <div className="cluster-header">
                                         <div className="cluster-title-group">
                                             <h4>{cluster.name}</h4>
-                                            <div className="info-icon-wrapper">
+                                            <div className="info-icon-wrapper" onMouseEnter={handleTooltipPosition} onMouseLeave={handleTooltipHide}>
                                                 <Info size={14} className="info-icon" />
                                                 <div className="metric-tooltip">
-                                                    <strong>Cluster Name:</strong> A descriptive label grouping similar campaigns based on their performance patterns and metrics
+                                                    <strong>Cluster Name:</strong> Machine-learned performance cohort aggregating campaigns exhibiting convergent ROI signatures, spend behaviors, and conversion dynamics
                                                 </div>
                                             </div>
                                         </div>
@@ -374,10 +390,10 @@ function CampaignView({ selectedFilter, onClearFilter }) {
                                     <div className="cluster-characteristics">
                                         <div className="cluster-section-header">
                                             <strong>Characteristics:</strong>
-                                            <div className="info-icon-wrapper">
+                                            <div className="info-icon-wrapper" onMouseEnter={handleTooltipPosition} onMouseLeave={handleTooltipHide}>
                                                 <Info size={12} className="info-icon" />
                                                 <div className="metric-tooltip">
-                                                    <strong>Characteristics:</strong> Key performance indicators and metrics that define this cluster's behavior
+                                                    <strong>Characteristics:</strong> Defining performance attributes revealing shared efficiency patterns, cost structures, and engagement thresholds distinguishing this cohort
                                                 </div>
                                             </div>
                                         </div>
@@ -391,10 +407,10 @@ function CampaignView({ selectedFilter, onClearFilter }) {
                                     <div className="cluster-recommendation">
                                         <div className="cluster-section-header">
                                             <strong>Recommendation:</strong>
-                                            <div className="info-icon-wrapper">
+                                            <div className="info-icon-wrapper" onMouseEnter={handleTooltipPosition} onMouseLeave={handleTooltipHide}>
                                                 <Info size={12} className="info-icon" />
                                                 <div className="metric-tooltip">
-                                                    <strong>Recommendation:</strong> Actionable insights and suggested optimization strategies for campaigns in this cluster
+                                                    <strong>Recommendation:</strong> Strategic optimization pathways targeting bid adjustments, creative refresh cycles, and budget reallocation opportunities specific to this performance cohort
                                                 </div>
                                             </div>
                                         </div>
@@ -404,10 +420,10 @@ function CampaignView({ selectedFilter, onClearFilter }) {
                                     <div className="cluster-campaigns">
                                         <div className="cluster-section-header">
                                             <strong>Campaigns in this cluster:</strong>
-                                            <div className="info-icon-wrapper">
+                                            <div className="info-icon-wrapper" onMouseEnter={handleTooltipPosition} onMouseLeave={handleTooltipHide}>
                                                 <Info size={12} className="info-icon" />
                                                 <div className="metric-tooltip">
-                                                    <strong>Campaigns List:</strong> All campaigns belonging to this cluster, showing their cost and ROAS performance
+                                                    <strong>Campaigns List:</strong> Constituent initiatives within this performance cohort ranked by investment magnitude and revenue multiplication efficiency
                                                 </div>
                                             </div>
                                         </div>
@@ -454,7 +470,7 @@ function CampaignView({ selectedFilter, onClearFilter }) {
                                     <th key={col.key}>
                                         <div className="column-header">
                                             <span>{col.label}</span>
-                                            <div className="info-icon-wrapper">
+                                            <div className="info-icon-wrapper" onMouseEnter={handleTooltipPosition} onMouseLeave={handleTooltipHide}>
                                                 <Info size={14} className="info-icon" />
                                                 <div className="metric-tooltip">
                                                     <div className="tooltip-row">

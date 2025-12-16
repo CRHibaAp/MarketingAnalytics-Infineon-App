@@ -104,7 +104,7 @@ function ActionableInsights() {
             <Lightbulb size={32} />
             <div>
               <h2>Actionable Insights</h2>
-              <p>Data-driven recommendations to optimize spend allocation and maximize campaign ROI</p>
+              <p>AI-powered recommendations based on your campaign data. Get specific actions to reduce costs, boost engagement, and improve ROI across all your marketing channels</p>
             </div>
           </div>
         </div>
@@ -125,7 +125,7 @@ function ActionableInsights() {
             <Lightbulb size={32} />
             <div>
               <h2>Actionable Insights</h2>
-              <p>Data-driven recommendations to optimize spend allocation and maximize campaign ROI</p>
+              <p>AI-powered recommendations based on your campaign data. Get specific actions to reduce costs, boost engagement, and improve ROI across all your marketing channels</p>
             </div>
           </div>
         </div>

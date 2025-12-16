@@ -187,7 +187,7 @@ function TrafficView() {
                     <BarChart3 size={32} />
                     <div>
                         <h2>Traffic Analytics</h2>
-                        <p>Monitor and analyze website traffic performance across all channels</p>
+                        <p>Track organic and paid traffic trends over time. Monitor visitor volume, keyword rankings, and estimated traffic value to identify growth opportunities</p>
                     </div>
                 </div>
             </div>

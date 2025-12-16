@@ -111,7 +111,7 @@ export default function CompetitorView({ selectedFilter, onClearFilter }) {
                 <div className="header-content">
                     <h1>Competitive Intelligence</h1>
                     <div className="subtitle-row">
-                        <p className="subtitle">Analyze competitor performance and market insights</p>
+                        <p className="subtitle">Benchmark your performance against competitors. Discover their top keywords, traffic sources, and market positioning to identify gaps and opportunities</p>
                         <div className="search-box">
                             <Search size={20} />
                             <input

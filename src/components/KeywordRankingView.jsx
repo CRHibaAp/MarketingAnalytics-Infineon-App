@@ -159,7 +159,7 @@ export default function KeywordRankingView({ selectedFilter, onClearFilter }) {
                         </div>
                         <div>
                             <h1>Keyword Rankings</h1>
-                            <p className="subtitle">Track your search engine positions and performance metrics</p>
+                            <p className="subtitle">Monitor your search engine rankings across thousands of keywords. Track position changes, search volume, and competition levels to prioritize optimization efforts</p>
                         </div>
                     </div>
                 </div>

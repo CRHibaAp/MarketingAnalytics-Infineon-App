@@ -5,94 +5,63 @@ import { formatCurrency, formatNumber, formatPercent } from '../utils/formatters
 import './DataExplorer.css';
 
 function InfoTooltip({ description, aggregation, analysis }) {
-    const [tooltipStyle, setTooltipStyle] = useState({});
     const [isVisible, setIsVisible] = useState(false);
+    const [position, setPosition] = useState({ top: 0, left: 0 });
     const iconRef = useRef(null);
     const tooltipRef = useRef(null);
 
-    const handleMouseEnter = () => {
-        setIsVisible(true);
-        setTimeout(() => {
-            if (iconRef.current && tooltipRef.current) {
-                const iconRect = iconRef.current.getBoundingClientRect();
-                const tooltipRect = tooltipRef.current.getBoundingClientRect();
+    useEffect(() => {
+        if (isVisible && iconRef.current && tooltipRef.current) {
+            const iconRect = iconRef.current.getBoundingClientRect();
+            const tooltipRect = tooltipRef.current.getBoundingClientRect();
 
-                const margin = 20;
-                const offset = 12;
+            const margin = 20;
+            const offset = 12;
 
-                let top;
-                let left;
+            let top = iconRect.bottom + offset;
+            let left = iconRect.left + (iconRect.width / 2) - (tooltipRect.width / 2);
 
-                const spaceBelow = window.innerHeight - iconRect.bottom;
-                const spaceAbove = iconRect.top;
-                const spaceRight = window.innerWidth - iconRect.right;
-                const spaceLeft = iconRect.left;
-
-                if (spaceBelow >= tooltipRect.height + offset) {
-                    top = iconRect.bottom + offset;
-                    left = iconRect.right - tooltipRect.width;
-                } else if (spaceAbove >= tooltipRect.height + offset) {
-                    top = iconRect.top - tooltipRect.height - offset;
-                    left = iconRect.right - tooltipRect.width;
-                } else if (spaceRight >= tooltipRect.width + offset) {
-                    top = iconRect.top + (iconRect.height / 2) - (tooltipRect.height / 2);
-                    left = iconRect.right + offset;
-                } else {
-                    top = iconRect.top + (iconRect.height / 2) - (tooltipRect.height / 2);
-                    left = iconRect.left - tooltipRect.width - offset;
-                }
-
-                if (left < margin) {
-                    left = margin;
-                }
-                if (left + tooltipRect.width > window.innerWidth - margin) {
-                    left = window.innerWidth - tooltipRect.width - margin;
-                }
-
-                if (top < margin) {
-                    top = margin;
-                }
-                if (top + tooltipRect.height > window.innerHeight - margin) {
-                    top = window.innerHeight - tooltipRect.height - margin;
-                }
-
-                setTooltipStyle({
-                    top: `${top}px`,
-                    left: `${left}px`,
-                    opacity: 1,
-                    visibility: 'visible'
-                });
+            if (top + tooltipRect.height > window.innerHeight - margin) {
+                top = iconRect.top - tooltipRect.height - offset;
             }
-        }, 0);
-    };
 
-    const handleMouseLeave = () => {
-        setIsVisible(false);
-        setTooltipStyle({});
-    };
+            if (left < margin) {
+                left = margin;
+            } else if (left + tooltipRect.width > window.innerWidth - margin) {
+                left = window.innerWidth - tooltipRect.width - margin;
+            }
+
+            setPosition({ top, left });
+        }
+    }, [isVisible]);
 
     return (
         <div
             className="info-icon-wrapper"
             ref={iconRef}
-            onMouseEnter={handleMouseEnter}
-            onMouseLeave={handleMouseLeave}
+            onMouseEnter={() => setIsVisible(true)}
+            onMouseLeave={() => setIsVisible(false)}
         >
             <Info size={14} className="info-icon" />
             {isVisible && (
                 <div
                     ref={tooltipRef}
                     className="metric-tooltip"
-                    style={tooltipStyle}
+                    style={{
+                        top: `${position.top}px`,
+                        left: `${position.left}px`,
+                        opacity: position.top ? 1 : 0,
+                        visibility: position.top ? 'visible' : 'hidden'
+                    }}
                 >
                     <div className="tooltip-row">
-                        <strong>Description:</strong> {description}
+                        <strong>Description:</strong> <span>{description}</span>
                     </div>
                     <div className="tooltip-row">
-                        <strong>Aggregation:</strong> {aggregation}
+                        <strong>Aggregation:</strong> <span>{aggregation}</span>
                     </div>
                     <div className="tooltip-row">
-                        <strong>Analysis Type:</strong> {analysis}
+                        <strong>Analysis Type:</strong> <span>{analysis}</span>
                     </div>
                 </div>
             )}
@@ -149,36 +118,36 @@ function DataExplorer() {
         switch (dataType) {
             case 'campaigns':
                 return [
-                    { key: 'campaign', label: 'Campaign', type: 'name', description: 'Campaign identifier', aggregation: 'None', analysis: 'Identification' },
-                    { key: 'cost', label: 'Cost', type: 'currency', description: 'Total advertising spend', aggregation: 'SUM', analysis: 'Cost Analysis' },
-                    { key: 'clicks', label: 'Clicks', type: 'number', description: 'Total number of clicks received', aggregation: 'SUM', analysis: 'Traffic Metrics' },
-                    { key: 'conversions', label: 'Conversions', type: 'number', description: 'Total conversions achieved', aggregation: 'SUM', analysis: 'Performance Metrics' },
-                    { key: 'engagementrate', label: 'Engagement Rate', type: 'percent', description: 'User engagement percentage', aggregation: 'AVG', analysis: 'Engagement Analysis' },
-                    { key: 'roas', label: 'ROAS', type: 'number', description: 'Return on Ad Spend ratio', aggregation: 'AVG', analysis: 'ROI Analysis' },
-                    { key: 'revenue', label: 'Revenue', type: 'currency', description: 'Total revenue generated', aggregation: 'SUM', analysis: 'Revenue Analysis' },
+                    { key: 'campaign', label: 'Campaign', type: 'name', description: 'Unique campaign name identifying the marketing initiative', aggregation: 'None', analysis: 'Identification' },
+                    { key: 'cost', label: 'Cost', type: 'currency', description: 'Total amount spent on this campaign across all channels', aggregation: 'SUM', analysis: 'Cost Analysis' },
+                    { key: 'clicks', label: 'Clicks', type: 'number', description: 'Total number of user clicks received on campaign ads', aggregation: 'SUM', analysis: 'Traffic Metrics' },
+                    { key: 'conversions', label: 'Conversions', type: 'number', description: 'Total completed conversion actions from campaign traffic', aggregation: 'SUM', analysis: 'Performance Metrics' },
+                    { key: 'engagementrate', label: 'Engagement Rate', type: 'percent', description: 'Percentage of users who actively engaged with campaign content', aggregation: 'AVG', analysis: 'Engagement Analysis' },
+                    { key: 'roas', label: 'ROAS', type: 'number', description: 'Return on Ad Spend - revenue generated per dollar spent', aggregation: 'AVG', analysis: 'ROI Analysis' },
+                    { key: 'revenue', label: 'Revenue', type: 'currency', description: 'Total revenue directly attributed to this campaign', aggregation: 'SUM', analysis: 'Revenue Analysis' },
                 ];
             case 'keywords':
                 return [
-                    { key: 'keyword', label: 'Keyword', type: 'name', description: 'Search keyword used', aggregation: 'None', analysis: 'Identification' },
-                    { key: 'cost', label: 'Cost', type: 'currency', description: 'Total keyword advertising spend', aggregation: 'SUM', analysis: 'Cost Analysis' },
-                    { key: 'clicks', label: 'Clicks', type: 'number', description: 'Total clicks on keyword', aggregation: 'SUM', analysis: 'Traffic Metrics' },
-                    { key: 'engagements', label: 'Engagement', type: 'number', description: 'User engagement count', aggregation: 'SUM', analysis: 'Engagement Analysis' },
-                    { key: 'roas', label: 'ROAS', type: 'number', description: 'Return on Ad Spend ratio', aggregation: 'AVG', analysis: 'ROI Analysis' },
+                    { key: 'keyword', label: 'Keyword', type: 'name', description: 'Search term or phrase targeted in paid search campaigns', aggregation: 'None', analysis: 'Identification' },
+                    { key: 'cost', label: 'Cost', type: 'currency', description: 'Total amount spent bidding on this keyword across all campaigns', aggregation: 'SUM', analysis: 'Cost Analysis' },
+                    { key: 'clicks', label: 'Clicks', type: 'number', description: 'Total number of clicks generated from this keyword', aggregation: 'SUM', analysis: 'Traffic Metrics' },
+                    { key: 'engagements', label: 'Engagement', type: 'number', description: 'Total user interactions triggered by this keyword', aggregation: 'SUM', analysis: 'Engagement Analysis' },
+                    { key: 'roas', label: 'ROAS', type: 'number', description: 'Return on Ad Spend - revenue per dollar spent on this keyword', aggregation: 'AVG', analysis: 'ROI Analysis' },
                 ];
             case 'ads':
                 return [
-                    { key: 'ad_name', label: 'Ad Name', type: 'name', description: 'Ad creative identifier', aggregation: 'None', analysis: 'Identification' },
-                    { key: 'cost', label: 'Cost', type: 'currency', description: 'Total ad spend', aggregation: 'SUM', analysis: 'Cost Analysis' },
-                    { key: 'clicks', label: 'Clicks', type: 'number', description: 'Total clicks received', aggregation: 'SUM', analysis: 'Traffic Metrics' },
-                    { key: 'engagements', label: 'Engagement', type: 'number', description: 'User engagement count', aggregation: 'SUM', analysis: 'Engagement Analysis' },
-                    { key: 'roas', label: 'ROAS', type: 'number', description: 'Return on Ad Spend ratio', aggregation: 'AVG', analysis: 'ROI Analysis' },
+                    { key: 'ad_name', label: 'Ad Name', type: 'name', description: 'Unique identifier for the ad creative or ad variation', aggregation: 'None', analysis: 'Identification' },
+                    { key: 'cost', label: 'Cost', type: 'currency', description: 'Total amount spent on displaying this specific ad creative', aggregation: 'SUM', analysis: 'Cost Analysis' },
+                    { key: 'clicks', label: 'Clicks', type: 'number', description: 'Total number of clicks this ad creative has received', aggregation: 'SUM', analysis: 'Traffic Metrics' },
+                    { key: 'engagements', label: 'Engagement', type: 'number', description: 'Total user interactions with this ad creative', aggregation: 'SUM', analysis: 'Engagement Analysis' },
+                    { key: 'roas', label: 'ROAS', type: 'number', description: 'Return on Ad Spend - revenue per dollar spent on this ad', aggregation: 'AVG', analysis: 'ROI Analysis' },
                 ];
             case 'locations':
                 return [
-                    { key: 'location', label: 'Location', type: 'name', description: 'Geographic location', aggregation: 'None', analysis: 'Identification' },
-                    { key: 'cost', label: 'Cost', type: 'currency', description: 'Total location spend', aggregation: 'SUM', analysis: 'Cost Analysis' },
-                    { key: 'clicks', label: 'Clicks', type: 'number', description: 'Total clicks from location', aggregation: 'SUM', analysis: 'Traffic Metrics' },
-                    { key: 'roas', label: 'ROAS', type: 'number', description: 'Return on Ad Spend ratio', aggregation: 'AVG', analysis: 'ROI Analysis' },
+                    { key: 'location', label: 'Location', type: 'name', description: 'Geographic region or market where ads were displayed', aggregation: 'None', analysis: 'Identification' },
+                    { key: 'cost', label: 'Cost', type: 'currency', description: 'Total amount spent targeting users in this location', aggregation: 'SUM', analysis: 'Cost Analysis' },
+                    { key: 'clicks', label: 'Clicks', type: 'number', description: 'Total clicks from users in this geographic location', aggregation: 'SUM', analysis: 'Traffic Metrics' },
+                    { key: 'roas', label: 'ROAS', type: 'number', description: 'Return on Ad Spend - revenue per dollar spent in this location', aggregation: 'AVG', analysis: 'ROI Analysis' },
                 ];
             default:
                 return [];
@@ -269,7 +238,7 @@ function DataExplorer() {
                         <Database size={32} />
                         <div>
                             <h2>Data Explorer</h2>
-                            <p>View top 20 and bottom 20 records by cost with engagement metrics</p>
+                            <p>Deep dive into your top and bottom performers. Compare cost, engagement, and returns across your campaigns, keywords, ads, and locations</p>
                         </div>
                     </div>
                 </div>
@@ -289,7 +258,7 @@ function DataExplorer() {
                         <Database size={32} />
                         <div>
                             <h2>Data Explorer</h2>
-                            <p>View top 20 and bottom 20 records by cost with engagement metrics</p>
+                            <p>Deep dive into your top and bottom performers. Compare cost, engagement, and returns across your campaigns, keywords, ads, and locations</p>
                         </div>
                     </div>
                 </div>
@@ -309,7 +278,7 @@ function DataExplorer() {
                     <Database size={32} />
                     <div>
                         <h2>Data Explorer</h2>
-                        <p>View top 20 and bottom 20 records by cost with engagement metrics</p>
+                        <p>Deep dive into your top and bottom performers. Compare cost, engagement, and returns across your campaigns, keywords, ads, and locations</p>
                     </div>
                 </div>
                 <div className="data-type-selector">

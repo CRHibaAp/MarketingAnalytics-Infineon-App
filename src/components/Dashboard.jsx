@@ -253,7 +253,7 @@ function Dashboard({ stats, onNavigate }) {
                 <div>
                     <h2>Campaign Performance Overview</h2>
                     <p className="data-period-notice">Annual Performance Data (12-Month Period)</p>
-                    <p>Click on any campaign, location, keyword, or ad to view detailed analytics and clustering insights</p>
+                    <p>Cross-dimensional performance analysis revealing spend efficiency patterns, engagement anomalies, and conversion opportunity clusters across your campaign ecosystem</p>
                 </div>
             </div>
 
@@ -329,7 +329,7 @@ function Dashboard({ stats, onNavigate }) {
                         <Users size={24} />
                         <div>
                             <h3>Competitors Analytics</h3>
-                            <p className="competitors-description">Track competitor market share and organic keyword overlap to identify positioning gaps</p>
+                            <p className="competitors-description">Strategic intelligence mapping competitor traffic acquisition patterns, keyword portfolio overlap, and market share dynamics to expose defensible positioning opportunities</p>
                         </div>
                     </div>
                 </div>
@@ -369,7 +369,7 @@ function Dashboard({ stats, onNavigate }) {
                         <Trophy size={24} />
                         <div>
                             <h3>Top Keyword Rankings</h3>
-                            <p className="keyword-rankings-description">Monitor top-ranking keywords driving organic traffic and revenue opportunity</p>
+                            <p className="keyword-rankings-description">High-intent keyword performance tracking quantifying search volume capture, traffic monetization efficiency, and AI-driven discovery pathway dominance</p>
                         </div>
                     </div>
                 </div>
@@ -418,6 +418,18 @@ function Dashboard({ stats, onNavigate }) {
                             </div>
                         );
                     })}
+                </div>
+            </div>
+
+            <div className="performance-dimensions-section">
+                <div className="performance-dimensions-header">
+                    <div className="performance-dimensions-title-row">
+                        <TrendingUp size={24} />
+                        <div>
+                            <h3>Performance Dimensions</h3>
+                            <p className="performance-dimensions-description">Multi-layered spend and engagement analysis across campaigns, geographies, search terms, and creative executions revealing optimization leverage points and budget reallocation opportunities</p>
+                        </div>
+                    </div>
                 </div>
             </div>
 
