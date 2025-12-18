@@ -1500,7 +1500,7 @@ function LeadGenAssistant({ onBackToLexora }) {
             <div className="sales-logo-icon">IF</div>
             <div className="sales-logo-text">
               <span className="sales-logo-name">Infineon</span>
-              <span className="sales-subtitle">Lead Gen Assistant</span>
+              <span className="sales-subtitle">Guided Sales Agent</span>
             </div>
           </div>
         </div>

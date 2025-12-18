@@ -83,7 +83,7 @@ function Chatbot() {
             // Add welcome message
             const welcomeMessage = {
                 id: Date.now(),
-                text: "Hello! I'm Lexora AI, your intelligent analytics advisor. I can help you explore your campaign data and provide insights. What would you like to know?",
+                text: "Hello! I'm Marketing Chatbot, your intelligent analytics advisor. I can help you explore your campaign data and provide insights. What would you like to know?",
                 sender: 'bot',
                 timestamp: new Date()
             };
@@ -323,7 +323,7 @@ function Chatbot() {
                         <div className="chatbot-header-content">
                             <Bot size={24} />
                             <div>
-                                <h3>Lexora AI</h3>
+                                <h3>Marketing Chatbot</h3>
                             </div>
                         </div>
                         <div style={{ display: 'flex', gap: '8px' }}>

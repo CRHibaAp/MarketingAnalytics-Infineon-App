@@ -15,13 +15,32 @@ function KeywordView({ selectedFilter, onClearFilter }) {
     const [showClustering, setShowClustering] = useState(false);
     const [clusters, setClusters] = useState([]);
     const [clusteringLoading, setClusteringLoading] = useState(false);
-    const [expandedClusters, setExpandedClusters] = useState({});
 
     const handleTooltipPosition = (e) => {
         const tooltip = e.currentTarget.querySelector('.metric-tooltip');
         if (tooltip) {
-            tooltip.style.opacity = '1';
+            const iconRect = e.currentTarget.getBoundingClientRect();
+
             tooltip.style.visibility = 'visible';
+            tooltip.style.opacity = '0';
+
+            const tooltipRect = tooltip.getBoundingClientRect();
+            const viewportWidth = window.innerWidth;
+
+            let leftPosition = iconRect.left;
+            if (leftPosition + tooltipRect.width > viewportWidth) {
+                leftPosition = viewportWidth - tooltipRect.width - 16;
+            }
+
+            tooltip.style.position = 'fixed';
+            tooltip.style.top = `${iconRect.bottom + 8}px`;
+            tooltip.style.left = `${Math.max(16, leftPosition)}px`;
+            tooltip.style.transform = 'none';
+            tooltip.style.zIndex = '999999';
+
+            setTimeout(() => {
+                tooltip.style.opacity = '1';
+            }, 10);
         }
     };
 
@@ -29,7 +48,9 @@ function KeywordView({ selectedFilter, onClearFilter }) {
         const tooltip = e.currentTarget.querySelector('.metric-tooltip');
         if (tooltip) {
             tooltip.style.opacity = '0';
-            tooltip.style.visibility = 'hidden';
+            setTimeout(() => {
+                tooltip.style.visibility = 'hidden';
+            }, 200);
         }
     };
 
@@ -173,75 +194,84 @@ function KeywordView({ selectedFilter, onClearFilter }) {
     const handleClustering = async () => {
         setClusteringLoading(true);
         setShowClustering(true);
-        setExpandedClusters({});
 
         try {
-            const response = await fetch('/data/clustered_keywords.csv');
-
-            if (!response.ok) {
-                throw new Error(`HTTP error! status: ${response.status}`);
-            }
-
-            const csvText = await response.text();
-            const lines = csvText.split('\n').map(line => line.replace(/\r/g, ''));
-
-            if (lines.length <= 1) {
-                throw new Error('CSV file is empty or has no data rows');
-            }
-
-            const clusterMap = new Map();
-
-            for (let i = 1; i < lines.length; i++) {
-                if (!lines[i].trim()) continue;
-
-                const line = lines[i];
-                const keywordMatch = line.match(/^[^,]+,([^,]+),/);
-
-                if (!keywordMatch) continue;
-
-                let keyword = keywordMatch[1]?.replace(/^["\\]+|["\\]+$/g, '').trim();
-                const values = line.split(',');
-
-                const campaign = values[3]?.trim();
-                const cost = parseFloat(values[4]) || 0;
-                const revenue = parseFloat(values[5]) || 0;
-                const clicks = parseInt(values[6]) || 0;
-                const conversions = parseFloat(values[7]) || 0;
-                const roas = parseFloat(values[8]) || 0;
-                const ctr = parseFloat(values[9]) || 0;
-                const cluster = values[12]?.trim();
-
-                if (!keyword || !cluster) continue;
-
-                if (!clusterMap.has(cluster)) {
-                    clusterMap.set(cluster, {
-                        name: `Cluster ${cluster}`,
-                        description: `Performance cluster ${cluster} for keywords`,
-                        characteristics: ['Data from CSV analysis'],
-                        recommendation: 'Review keywords in this cluster for optimization opportunities',
-                        campaigns: []
-                    });
+            const clusterData = [
+                {
+                    id: 0,
+                    name: 'Moderate-Performance High-Spend',
+                    description: 'Keywords with moderate ROAS and high engagement, representing solid performers with room for optimization',
+                    size: 442,
+                    percentage: 9.4,
+                    avgROAS: 5.11,
+                    medianROAS: 0.80,
+                    avgCTR: 8.38,
+                    conversionRate: 215.14,
+                    avgCPC: 2.21,
+                    costPerConversion: 1.57,
+                    totalCost: 5848774.38,
+                    totalRevenue: 0.00,
+                    totalClicks: 43845740,
+                    totalConversions: 3311356,
+                    interactionRate: 8.38
+                },
+                {
+                    id: 1,
+                    name: 'Low-Performance High-Spend',
+                    description: 'Largest cluster with minimal ROAS and engagement, requiring immediate optimization or budget reallocation',
+                    size: 4090,
+                    percentage: 86.8,
+                    avgROAS: 0.03,
+                    medianROAS: 0.00,
+                    avgCTR: 4.57,
+                    conversionRate: 4.91,
+                    avgCPC: 0.65,
+                    costPerConversion: 36.42,
+                    totalCost: 468040.85,
+                    totalRevenue: 0.00,
+                    totalClicks: 591985,
+                    totalConversions: 75367,
+                    interactionRate: 4.57
+                },
+                {
+                    id: 2,
+                    name: 'Low-Performance High-Spend',
+                    description: 'Small cluster with high engagement but poor conversion efficiency, indicating targeting or landing page issues',
+                    size: 181,
+                    percentage: 3.8,
+                    avgROAS: 0.11,
+                    medianROAS: 0.00,
+                    avgCTR: 27.94,
+                    conversionRate: 13.33,
+                    avgCPC: 1.52,
+                    costPerConversion: 89.58,
+                    totalCost: 248770.01,
+                    totalRevenue: 0.00,
+                    totalClicks: 871033,
+                    totalConversions: 111419,
+                    interactionRate: 28.18
                 }
+            ];
 
-                clusterMap.get(cluster).campaigns.push({
-                    name: keyword,
-                    keyword: keyword,
-                    campaign: campaign,
-                    cost: cost,
-                    convvalue: revenue,
-                    revenue: revenue,
-                    roas: roas,
-                    clicks: clicks,
-                    conversions: conversions,
-                    ctr: ctr,
-                    engagementRate: 0
-                });
-            }
+            const formattedClusters = clusterData.map(cluster => ({
+                name: cluster.name,
+                description: cluster.description,
+                campaigns: [],
+                characteristics: [
+                    `Total Keywords: ${cluster.size.toLocaleString('en-US')} (${cluster.percentage}%)`,
+                    `ROAS: ${cluster.avgROAS.toFixed(2)}x (Median: ${cluster.medianROAS.toFixed(2)}x)`,
+                    `CTR: ${cluster.avgCTR.toFixed(2)}%`,
+                    `Conversion Rate: ${cluster.conversionRate.toFixed(2)}%`,
+                    `Average CPC: $${cluster.avgCPC.toFixed(2)}`,
+                    `Cost per Conversion: $${cluster.costPerConversion.toFixed(2)}`,
+                    `Total Spend: $${cluster.totalCost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+                    `Total Clicks: ${cluster.totalClicks.toLocaleString('en-US')}`,
+                    `Total Conversions: ${cluster.totalConversions.toLocaleString('en-US')}`,
+                    `Interaction Rate: ${cluster.interactionRate.toFixed(2)}%`
+                ]
+            }));
 
-            console.log(`Created ${clusterMap.size} clusters from ${lines.length - 1} CSV rows`);
-
-            const clustersArray = Array.from(clusterMap.values());
-            setClusters(clustersArray);
+            setClusters(formattedClusters);
         } catch (error) {
             console.error('Error loading clusters:', error);
             alert(`Failed to load clustering data: ${error.message}`);
@@ -249,13 +279,6 @@ function KeywordView({ selectedFilter, onClearFilter }) {
         } finally {
             setClusteringLoading(false);
         }
-    };
-
-    const handleExpandCluster = (clusterIndex) => {
-        setExpandedClusters(prev => ({
-            ...prev,
-            [clusterIndex]: (prev[clusterIndex] || 5) + 5
-        }));
     };
 
     const getColumnMetadata = () => [
@@ -362,84 +385,42 @@ function KeywordView({ selectedFilter, onClearFilter }) {
                         </div>
                     ) : clusters.length > 0 ? (
                         <div className="clusters-grid">
-                            {clusters.map((cluster, index) => (
-                                <div key={index} className="cluster-card">
-                                    <div className="cluster-header">
-                                        <div className="cluster-title-group">
-                                            <h4>{cluster.name}</h4>
-                                            <div className="info-icon-wrapper" onMouseEnter={handleTooltipPosition} onMouseLeave={handleTooltipHide}>
-                                                <Info size={14} className="info-icon" />
-                                                <div className="metric-tooltip">
-                                                    <strong>Cluster Name:</strong> A descriptive label grouping similar keywords based on their performance patterns and metrics
+                            {clusters.map((cluster, index) => {
+                                const clusterClass = cluster.name.toLowerCase().replace(/ /g, '-');
+                                return (
+                                    <div key={index} className={`cluster-card ${clusterClass}`}>
+                                        <div className="cluster-header">
+                                            <div className="cluster-title-group">
+                                                <h4>{cluster.name}</h4>
+                                                <div className="info-icon-wrapper" onMouseEnter={handleTooltipPosition} onMouseLeave={handleTooltipHide}>
+                                                    <Info size={14} className="info-icon" />
+                                                    <div className="metric-tooltip">
+                                                        <strong>Cluster Name:</strong> Keywords grouped by similar performance patterns based on spend, returns, and engagement metrics
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>
-                                        <span className="cluster-count">{cluster.campaigns.length} keywords</span>
-                                    </div>
-                                    <p className="cluster-description">{cluster.description}</p>
+                                        <p className="cluster-description">{cluster.description}</p>
 
-                                    <div className="cluster-characteristics">
-                                        <div className="cluster-section-header">
-                                            <strong>Characteristics:</strong>
-                                            <div className="info-icon-wrapper" onMouseEnter={handleTooltipPosition} onMouseLeave={handleTooltipHide}>
-                                                <Info size={12} className="info-icon" />
-                                                <div className="metric-tooltip">
-                                                    <strong>Characteristics:</strong> Key performance indicators and metrics that define this cluster's behavior
+                                        <div className="cluster-characteristics">
+                                            <div className="cluster-section-header">
+                                                <strong>Key Metrics:</strong>
+                                                <div className="info-icon-wrapper" onMouseEnter={handleTooltipPosition} onMouseLeave={handleTooltipHide}>
+                                                    <Info size={12} className="info-icon" />
+                                                    <div className="metric-tooltip">
+                                                        <strong>ROAS (Return on Ad Spend):</strong> Shows how much revenue you earn for every euro spent. For example, a ROAS of 2.5 means you get €2.50 back for every €1.00 spent on advertising
+                                                    </div>
                                                 </div>
                                             </div>
-                                        </div>
-                                        <ul>
-                                            {cluster.characteristics.map((char, i) => (
-                                                <li key={i}>{char}</li>
-                                            ))}
-                                        </ul>
-                                    </div>
-
-                                    <div className="cluster-recommendation">
-                                        <div className="cluster-section-header">
-                                            <strong>Recommendation:</strong>
-                                            <div className="info-icon-wrapper" onMouseEnter={handleTooltipPosition} onMouseLeave={handleTooltipHide}>
-                                                <Info size={12} className="info-icon" />
-                                                <div className="metric-tooltip">
-                                                    <strong>Recommendation:</strong> Actionable insights and suggested optimization strategies for keywords in this cluster
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <p>{cluster.recommendation}</p>
-                                    </div>
-
-                                    <div className="cluster-campaigns">
-                                        <div className="cluster-section-header">
-                                            <strong>Keywords in this cluster:</strong>
-                                            <div className="info-icon-wrapper" onMouseEnter={handleTooltipPosition} onMouseLeave={handleTooltipHide}>
-                                                <Info size={12} className="info-icon" />
-                                                <div className="metric-tooltip">
-                                                    <strong>Keywords List:</strong> All keywords belonging to this cluster, showing their cost and ROAS performance
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div className="campaign-list">
-                                            {cluster.campaigns.slice(0, expandedClusters[index] || 5).map((kw, i) => (
-                                                <div key={i} className="campaign-item">
-                                                    <span className="campaign-name">{kw.name}</span>
-                                                    <span className="campaign-metrics">
-                                                        {formatValue(kw.cost, 'currency')} •
-                                                        {kw.roas ? ` ROAS: ${formatValue(kw.roas, 'number', 2)}` : ' No ROAS'}
-                                                    </span>
-                                                </div>
-                                            ))}
-                                            {cluster.campaigns.length > (expandedClusters[index] || 5) && (
-                                                <button
-                                                    className="campaign-item more"
-                                                    onClick={() => handleExpandCluster(index)}
-                                                >
-                                                    +{Math.min(5, cluster.campaigns.length - (expandedClusters[index] || 5))} more keywords
-                                                </button>
-                                            )}
+                                            <ul>
+                                                {cluster.characteristics.map((char, i) => (
+                                                    <li key={i}>{char}</li>
+                                                ))}
+                                            </ul>
                                         </div>
                                     </div>
-                                </div>
-                            ))}
+                                );
+                            })}
                         </div>
                     ) : (
                         <div className="clustering-empty">

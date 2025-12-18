@@ -42,7 +42,7 @@ function ChatbotView() {
 
             const welcomeMessage = {
                 id: Date.now(),
-                text: "Hello! I'm Lexora AI. I analyze your campaign performance, ROI trends, and spending patterns to help identify optimization opportunities. What would you like to explore?",
+                text: "Hello! I'm Marketing Chatbot. I analyze your campaign performance, ROI trends, and spending patterns to help identify optimization opportunities. What would you like to explore?",
                 sender: 'bot',
                 timestamp: new Date()
             };
@@ -244,9 +244,9 @@ function ChatbotView() {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                     <div>
                         <div className="chatbot-view-title">
-                            <h2>Lexora AI</h2>
+                            <h2>Marketing Chatbot</h2>
                         </div>
-                        <p className="chatbot-view-subtitle">Your intelligent analytics advisor</p>
+                        <p className="chatbot-view-subtitle">Get instant answers about campaign performance, ROI trends, and optimization opportunities through natural conversation</p>
                     </div>
                     <div style={{ display: 'flex', gap: '12px' }}>
                         <button

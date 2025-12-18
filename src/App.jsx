@@ -210,7 +210,7 @@ function App() {
             ]
         },
         {
-            title: 'AD EXPENSE',
+            title: 'AD EXPENSE ANALYTICS',
             items: [
                 { id: 'campaigns', label: 'Campaigns', icon: Target },
                 { id: 'locations', label: 'Locations', icon: MapPin },
@@ -220,7 +220,7 @@ function App() {
             ]
         },
         {
-            title: 'MARKET INSIGHTS',
+            title: 'CONTENT ENGAGEMENT ANALYTICS',
             items: [
                 { id: 'traffic', label: 'Traffic', icon: Activity },
                 { id: 'competitors', label: 'Competitors', icon: Shield },
@@ -230,8 +230,8 @@ function App() {
         {
             title: 'AI ASSISTANTS',
             items: [
-                { id: 'lead-gen', label: 'Lead Gen Assistant', icon: Users },
-                { id: 'chatbot', label: 'Lexora AI', icon: Bot }
+                { id: 'lead-gen', label: 'Guided Sales Agent', icon: Users },
+                { id: 'chatbot', label: 'Marketing Chatbot', icon: Bot }
             ]
         }
     ];

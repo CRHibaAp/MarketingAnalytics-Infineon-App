@@ -280,6 +280,14 @@
     position: relative;
 }
 
+.table-container thead {
+    overflow: visible;
+}
+
+.table-container thead th {
+    overflow: visible;
+}
+
 .data-table {
     width: 100%;
     border-collapse: collapse;
@@ -290,6 +298,7 @@
     position: sticky;
     top: 0;
     z-index: 10;
+    overflow: visible;
 }
 
 .data-table th {
@@ -302,6 +311,7 @@
     letter-spacing: 0.5px;
     border-bottom: 2px solid var(--color-border);
     position: relative;
+    overflow: visible;
 }
 
 .data-table tbody tr {
@@ -441,6 +451,7 @@
     gap: 6px;
     position: relative;
     white-space: nowrap;
+    overflow: visible;
 }
 
 .info-icon-wrapper {
@@ -448,6 +459,7 @@
     display: inline-flex;
     align-items: center;
     cursor: help;
+    z-index: 1;
 }
 
 .info-icon {
@@ -462,13 +474,11 @@
 
 .cluster-card .info-icon-wrapper {
     position: relative;
+    z-index: 1001;
 }
 
 .cluster-card .metric-tooltip {
-    position: absolute;
-    top: calc(100% + 8px);
-    left: 50%;
-    transform: translateX(-50%);
+    position: fixed;
     background: #1f2937;
     color: white;
     padding: 16px 20px;
@@ -488,23 +498,20 @@
     max-width: 400px;
     line-height: 1.6;
     text-align: left;
+    margin: 0;
 }
 
 .cluster-card .metric-tooltip::before {
     content: '';
     position: absolute;
     bottom: 100%;
-    left: 50%;
-    transform: translateX(-50%);
+    left: 24px;
     border: 6px solid transparent;
     border-bottom-color: #1f2937;
 }
 
 .metric-tooltip {
-    position: absolute;
-    top: calc(100% + 8px);
-    left: 50%;
-    transform: translateX(-50%);
+    position: fixed;
     background: #1f2937;
     color: white;
     padding: 12px 16px;
@@ -525,14 +532,14 @@
     line-height: 1.6;
     word-wrap: break-word;
     text-align: left;
+    margin: 0;
 }
 
 .metric-tooltip::before {
     content: '';
     position: absolute;
     bottom: 100%;
-    left: 50%;
-    transform: translateX(-50%);
+    left: 24px;
     border: 6px solid transparent;
     border-bottom-color: #1f2937;
 }
@@ -727,8 +734,33 @@
     top: 0;
     left: 0;
     right: 0;
-    height: 4px;
+    height: 5px;
     background: linear-gradient(90deg, var(--color-primary) 0%, var(--color-success) 100%);
+    border-radius: calc(var(--radius-lg) + 2px) calc(var(--radius-lg) + 2px) 0 0;
+}
+
+.cluster-card.high-performers::before {
+    background: linear-gradient(90deg, #059669 0%, #10b981 100%);
+}
+
+.cluster-card.moderate-performers::before {
+    background: linear-gradient(90deg, #f59e0b 0%, #fbbf24 100%);
+}
+
+.cluster-card.low-performers::before {
+    background: linear-gradient(90deg, #dc2626 0%, #ef4444 100%);
+}
+
+.cluster-card.high-spend::before {
+    background: linear-gradient(90deg, #7c3aed 0%, #a78bfa 100%);
+}
+
+.cluster-card.medium-spend::before {
+    background: linear-gradient(90deg, #2563eb 0%, #60a5fa 100%);
+}
+
+.cluster-card.low-spend::before {
+    background: linear-gradient(90deg, #0891b2 0%, #06b6d4 100%);
 }
 
 .cluster-card:hover {
@@ -780,6 +812,82 @@
     background: linear-gradient(135deg, var(--color-primary) 0%, #0077cc 100%);
 }
 
+.cluster-card.high-performers .cluster-count {
+    background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+    box-shadow: 0 2px 6px rgba(5, 150, 105, 0.3);
+}
+
+.cluster-card.moderate-performers .cluster-count {
+    background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%);
+    box-shadow: 0 2px 6px rgba(245, 158, 11, 0.3);
+}
+
+.cluster-card.low-performers .cluster-count {
+    background: linear-gradient(135deg, #dc2626 0%, #ef4444 100%);
+    box-shadow: 0 2px 6px rgba(220, 38, 38, 0.3);
+}
+
+.cluster-card.high-spend .cluster-count {
+    background: linear-gradient(135deg, #7c3aed 0%, #a78bfa 100%);
+    box-shadow: 0 2px 6px rgba(124, 58, 237, 0.3);
+}
+
+.cluster-card.medium-spend .cluster-count {
+    background: linear-gradient(135deg, #2563eb 0%, #60a5fa 100%);
+    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.3);
+}
+
+.cluster-card.low-spend .cluster-count {
+    background: linear-gradient(135deg, #0891b2 0%, #06b6d4 100%);
+    box-shadow: 0 2px 6px rgba(8, 145, 178, 0.3);
+}
+
+.performance-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: calc(var(--spacing-unit) * 0.75) calc(var(--spacing-unit) * 1.5);
+    border-radius: 6px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: calc(var(--spacing-unit) * 1.5);
+}
+
+.performance-badge.high {
+    background: rgba(5, 150, 105, 0.15);
+    color: #059669;
+    border: 1px solid rgba(5, 150, 105, 0.3);
+}
+
+.performance-badge.high::before {
+    content: '🚀';
+    font-size: 0.875rem;
+}
+
+.performance-badge.moderate {
+    background: rgba(245, 158, 11, 0.15);
+    color: #d97706;
+    border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+.performance-badge.moderate::before {
+    content: '⚡';
+    font-size: 0.875rem;
+}
+
+.performance-badge.low {
+    background: rgba(220, 38, 38, 0.15);
+    color: #dc2626;
+    border: 1px solid rgba(220, 38, 38, 0.3);
+}
+
+.performance-badge.low::before {
+    content: '⚠️';
+    font-size: 0.875rem;
+}
+
 .cluster-description {
     color: var(--color-text);
     font-size: 0.9rem;
@@ -793,6 +901,8 @@
     margin-bottom: calc(var(--spacing-unit) * 2.5);
     padding: 0 calc(var(--spacing-unit) * 3);
     overflow: visible;
+    position: relative;
+    z-index: 1;
 }
 
 .cluster-section-header {
@@ -802,6 +912,7 @@
     margin-bottom: calc(var(--spacing-unit) * 1.5);
     overflow: visible;
     position: relative;
+    z-index: 1;
 }
 
 .cluster-characteristics strong,
@@ -855,6 +966,8 @@
     margin-bottom: calc(var(--spacing-unit) * 2.5);
     box-shadow: 0 2px 6px rgba(16, 185, 129, 0.08);
     overflow: visible;
+    position: relative;
+    z-index: 1;
 }
 
 [data-theme="light"] .cluster-recommendation {
@@ -888,6 +1001,9 @@
     border-top: 2px solid rgba(16, 185, 129, 0.1);
     padding: calc(var(--spacing-unit) * 2.5) calc(var(--spacing-unit) * 3);
     padding-bottom: calc(var(--spacing-unit) * 3);
+    overflow: visible;
+    position: relative;
+    z-index: 1;
 }
 
 .cluster-campaigns .cluster-section-header {

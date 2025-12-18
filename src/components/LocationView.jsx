@@ -15,13 +15,32 @@ function LocationView({ selectedFilter, onClearFilter }) {
     const [showClustering, setShowClustering] = useState(false);
     const [clusters, setClusters] = useState([]);
     const [clusteringLoading, setClusteringLoading] = useState(false);
-    const [expandedClusters, setExpandedClusters] = useState({});
 
     const handleTooltipPosition = (e) => {
         const tooltip = e.currentTarget.querySelector('.metric-tooltip');
         if (tooltip) {
-            tooltip.style.opacity = '1';
+            const iconRect = e.currentTarget.getBoundingClientRect();
+
             tooltip.style.visibility = 'visible';
+            tooltip.style.opacity = '0';
+
+            const tooltipRect = tooltip.getBoundingClientRect();
+            const viewportWidth = window.innerWidth;
+
+            let leftPosition = iconRect.left;
+            if (leftPosition + tooltipRect.width > viewportWidth) {
+                leftPosition = viewportWidth - tooltipRect.width - 16;
+            }
+
+            tooltip.style.position = 'fixed';
+            tooltip.style.top = `${iconRect.bottom + 8}px`;
+            tooltip.style.left = `${Math.max(16, leftPosition)}px`;
+            tooltip.style.transform = 'none';
+            tooltip.style.zIndex = '999999';
+
+            setTimeout(() => {
+                tooltip.style.opacity = '1';
+            }, 10);
         }
     };
 
@@ -29,7 +48,9 @@ function LocationView({ selectedFilter, onClearFilter }) {
         const tooltip = e.currentTarget.querySelector('.metric-tooltip');
         if (tooltip) {
             tooltip.style.opacity = '0';
-            tooltip.style.visibility = 'hidden';
+            setTimeout(() => {
+                tooltip.style.visibility = 'hidden';
+            }, 200);
         }
     };
 
@@ -167,73 +188,96 @@ function LocationView({ selectedFilter, onClearFilter }) {
     const handleClustering = async () => {
         setClusteringLoading(true);
         setShowClustering(true);
-        setExpandedClusters({});
 
         try {
-            const response = await fetch('/data/clustered_locations.csv');
-
-            if (!response.ok) {
-                throw new Error(`HTTP error! status: ${response.status}`);
-            }
-
-            const csvText = await response.text();
-            const lines = csvText.split('\n').map(line => line.replace(/\r/g, ''));
-
-            if (lines.length <= 1) {
-                throw new Error('CSV file is empty or has no data rows');
-            }
-
-            const clusterMap = new Map();
-
-            for (let i = 1; i < lines.length; i++) {
-                if (!lines[i].trim()) continue;
-
-                const line = lines[i];
-                const match = line.match(/^"?([^",]+)"?,([^,]+),/);
-
-                if (!match) continue;
-
-                const location = match[1]?.trim();
-                const values = line.split(',');
-
-                const campaign = values[1]?.trim();
-                const cost = parseFloat(values[2]) || 0;
-                const clicks = parseInt(values[3]) || 0;
-                const conversions = parseFloat(values[7]) || 0;
-                const cpc = parseFloat(values[9]) || 0;
-                const conversionRate = parseFloat(values[10]) || 0;
-                const cluster = values[11]?.trim();
-
-                if (!location || !cluster) continue;
-
-                if (!clusterMap.has(cluster)) {
-                    clusterMap.set(cluster, {
-                        name: `Cluster ${cluster}`,
-                        description: `Performance cluster ${cluster} for locations`,
-                        characteristics: ['Data from CSV analysis'],
-                        recommendation: 'Review locations in this cluster for optimization opportunities',
-                        campaigns: []
-                    });
+            const clusterData = [
+                {
+                    id: 0,
+                    name: 'High-Engagement Standard High-Converting',
+                    description: 'Strong engagement and conversion rates with moderate costs, representing premium markets with excellent ROI potential',
+                    size: 1862,
+                    percentage: 6.9,
+                    avgCTR: 31.38,
+                    medianCTR: 27.27,
+                    interactionRate: 43.93,
+                    conversionRate: 44.84,
+                    avgCPC: 1.59,
+                    medianCPC: 0.95,
+                    costPerConversion: 26.97,
+                    avgCost: 1.37,
+                    totalCost: 38257.86,
+                    totalClicks: 149495,
+                    totalInteractions: 10156736,
+                    totalConversions: 1840,
+                    interactionEfficiency: 52.14,
+                    clickEfficiency: 6.43
+                },
+                {
+                    id: 1,
+                    name: 'Medium-Engagement Premium Moderate-Converting',
+                    description: 'Largest cluster with balanced performance metrics, representing stable markets with consistent returns',
+                    size: 20223,
+                    percentage: 74.6,
+                    avgCTR: 5.89,
+                    medianCTR: 5.00,
+                    interactionRate: 6.40,
+                    conversionRate: 30.44,
+                    avgCPC: 1.61,
+                    medianCPC: 1.21,
+                    costPerConversion: 14.39,
+                    avgCost: 1.59,
+                    totalCost: 904462.27,
+                    totalClicks: 2068322,
+                    totalInteractions: 2639523,
+                    totalConversions: 26158,
+                    interactionEfficiency: 5.19,
+                    clickEfficiency: 4.35
+                },
+                {
+                    id: 2,
+                    name: 'Low-Engagement Budget Low-Converting',
+                    description: 'Low engagement and conversion rates with minimal costs, representing budget markets requiring optimization or phase-out',
+                    size: 5031,
+                    percentage: 18.6,
+                    avgCTR: 4.36,
+                    medianCTR: 3.68,
+                    interactionRate: 5.32,
+                    conversionRate: 1.13,
+                    avgCPC: 0.02,
+                    medianCPC: 0.02,
+                    costPerConversion: 10.97,
+                    avgCost: 0.02,
+                    totalCost: 117384.41,
+                    totalClicks: 7131037,
+                    totalInteractions: 7643521,
+                    totalConversions: 6393,
+                    interactionEfficiency: 71.75,
+                    clickEfficiency: 62.99
                 }
+            ];
 
-                clusterMap.get(cluster).campaigns.push({
-                    name: location,
-                    location: location,
-                    campaign: campaign,
-                    cost: cost,
-                    convvalue: 0,
-                    roas: null,
-                    clicks: clicks,
-                    conversions: conversions,
-                    ctr: 0,
-                    interactionRate: 0
-                });
-            }
+            const formattedClusters = clusterData.map(cluster => ({
+                name: cluster.name,
+                description: cluster.description,
+                campaigns: [],
+                characteristics: [
+                    `Total Locations: ${cluster.size.toLocaleString('en-US')} (${cluster.percentage}%)`,
+                    `CTR: ${cluster.avgCTR.toFixed(2)}% (Median: ${cluster.medianCTR.toFixed(2)}%)`,
+                    `Interaction Rate: ${cluster.interactionRate.toFixed(2)}%`,
+                    `Conversion Rate: ${cluster.conversionRate.toFixed(2)}%`,
+                    `Average CPC: $${cluster.avgCPC.toFixed(2)} (Median: $${cluster.medianCPC.toFixed(2)})`,
+                    `Cost per Conversion: $${cluster.costPerConversion.toFixed(2)}`,
+                    `Average Cost: $${cluster.avgCost.toFixed(2)}`,
+                    `Total Spend: $${cluster.totalCost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+                    `Total Clicks: ${cluster.totalClicks.toLocaleString('en-US')}`,
+                    `Total Interactions: ${cluster.totalInteractions.toLocaleString('en-US')}`,
+                    `Total Conversions: ${cluster.totalConversions.toLocaleString('en-US')}`,
+                    `Interaction Efficiency: ${cluster.interactionEfficiency.toFixed(2)} interactions/$`,
+                    `Click Efficiency: ${cluster.clickEfficiency.toFixed(2)} clicks/$`
+                ]
+            }));
 
-            console.log(`Created ${clusterMap.size} clusters from ${lines.length - 1} CSV rows`);
-
-            const clustersArray = Array.from(clusterMap.values());
-            setClusters(clustersArray);
+            setClusters(formattedClusters);
         } catch (error) {
             console.error('Error loading clusters:', error);
             alert(`Failed to load clustering data: ${error.message}`);
@@ -241,13 +285,6 @@ function LocationView({ selectedFilter, onClearFilter }) {
         } finally {
             setClusteringLoading(false);
         }
-    };
-
-    const handleExpandCluster = (clusterIndex) => {
-        setExpandedClusters(prev => ({
-            ...prev,
-            [clusterIndex]: (prev[clusterIndex] || 5) + 5
-        }));
     };
 
     const getColumnMetadata = () => [
@@ -455,84 +492,42 @@ function LocationView({ selectedFilter, onClearFilter }) {
                         </div>
                     ) : clusters.length > 0 ? (
                         <div className="clusters-grid">
-                            {clusters.map((cluster, index) => (
-                                <div key={index} className="cluster-card">
-                                    <div className="cluster-header">
-                                        <div className="cluster-title-group">
-                                            <h4>{cluster.name}</h4>
-                                            <div className="info-icon-wrapper" onMouseEnter={handleTooltipPosition} onMouseLeave={handleTooltipHide}>
-                                                <Info size={14} className="info-icon" />
-                                                <div className="metric-tooltip">
-                                                    <strong>Cluster Name:</strong> A descriptive label grouping similar locations based on their performance patterns and metrics
+                            {clusters.map((cluster, index) => {
+                                const clusterClass = cluster.name.toLowerCase().replace(/ /g, '-');
+                                return (
+                                    <div key={index} className={`cluster-card ${clusterClass}`}>
+                                        <div className="cluster-header">
+                                            <div className="cluster-title-group">
+                                                <h4>{cluster.name}</h4>
+                                                <div className="info-icon-wrapper" onMouseEnter={handleTooltipPosition} onMouseLeave={handleTooltipHide}>
+                                                    <Info size={14} className="info-icon" />
+                                                    <div className="metric-tooltip">
+                                                        <strong>Cluster Name:</strong> Locations grouped by similar spending patterns and geographic performance characteristics
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>
-                                        <span className="cluster-count">{cluster.campaigns.length} locations</span>
-                                    </div>
-                                    <p className="cluster-description">{cluster.description}</p>
+                                        <p className="cluster-description">{cluster.description}</p>
 
-                                    <div className="cluster-characteristics">
-                                        <div className="cluster-section-header">
-                                            <strong>Characteristics:</strong>
-                                            <div className="info-icon-wrapper" onMouseEnter={handleTooltipPosition} onMouseLeave={handleTooltipHide}>
-                                                <Info size={12} className="info-icon" />
-                                                <div className="metric-tooltip">
-                                                    <strong>Characteristics:</strong> Key performance indicators and metrics that define this cluster's behavior
+                                        <div className="cluster-characteristics">
+                                            <div className="cluster-section-header">
+                                                <strong>Key Metrics:</strong>
+                                                <div className="info-icon-wrapper" onMouseEnter={handleTooltipPosition} onMouseLeave={handleTooltipHide}>
+                                                    <Info size={12} className="info-icon" />
+                                                    <div className="metric-tooltip">
+                                                        <strong>Key Metrics:</strong> Important performance indicators including spend, clicks, conversions, and cost efficiency for this geographic cluster
+                                                    </div>
                                                 </div>
                                             </div>
-                                        </div>
-                                        <ul>
-                                            {cluster.characteristics.map((char, i) => (
-                                                <li key={i}>{char}</li>
-                                            ))}
-                                        </ul>
-                                    </div>
-
-                                    <div className="cluster-recommendation">
-                                        <div className="cluster-section-header">
-                                            <strong>Recommendation:</strong>
-                                            <div className="info-icon-wrapper" onMouseEnter={handleTooltipPosition} onMouseLeave={handleTooltipHide}>
-                                                <Info size={12} className="info-icon" />
-                                                <div className="metric-tooltip">
-                                                    <strong>Recommendation:</strong> Actionable insights and suggested optimization strategies for locations in this cluster
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <p>{cluster.recommendation}</p>
-                                    </div>
-
-                                    <div className="cluster-campaigns">
-                                        <div className="cluster-section-header">
-                                            <strong>Locations in this cluster:</strong>
-                                            <div className="info-icon-wrapper" onMouseEnter={handleTooltipPosition} onMouseLeave={handleTooltipHide}>
-                                                <Info size={12} className="info-icon" />
-                                                <div className="metric-tooltip">
-                                                    <strong>Locations List:</strong> All locations belonging to this cluster, showing their cost and ROAS performance
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div className="campaign-list">
-                                            {cluster.campaigns.slice(0, expandedClusters[index] || 5).map((loc, i) => (
-                                                <div key={i} className="campaign-item">
-                                                    <span className="campaign-name">{loc.name}</span>
-                                                    <span className="campaign-metrics">
-                                                        {formatValue(loc.cost, 'currency')} •
-                                                        {loc.roas ? ` ROAS: ${formatValue(loc.roas, 'number', 2)}` : ' No ROAS'}
-                                                    </span>
-                                                </div>
-                                            ))}
-                                            {cluster.campaigns.length > (expandedClusters[index] || 5) && (
-                                                <button
-                                                    className="campaign-item more"
-                                                    onClick={() => handleExpandCluster(index)}
-                                                >
-                                                    +{Math.min(5, cluster.campaigns.length - (expandedClusters[index] || 5))} more locations
-                                                </button>
-                                            )}
+                                            <ul>
+                                                {cluster.characteristics.map((char, i) => (
+                                                    <li key={i}>{char}</li>
+                                                ))}
+                                            </ul>
                                         </div>
                                     </div>
-                                </div>
-                            ))}
+                                );
+                            })}
                         </div>
                     ) : (
                         <div className="clustering-empty">
