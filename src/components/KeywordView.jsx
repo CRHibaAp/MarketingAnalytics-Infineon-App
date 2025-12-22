@@ -23,6 +23,7 @@ function KeywordView({ selectedFilter, onClearFilter }) {
 
             tooltip.style.visibility = 'visible';
             tooltip.style.opacity = '0';
+            tooltip.style.position = 'fixed';
 
             const tooltipRect = tooltip.getBoundingClientRect();
             const viewportWidth = window.innerWidth;
@@ -32,8 +33,8 @@ function KeywordView({ selectedFilter, onClearFilter }) {
                 leftPosition = viewportWidth - tooltipRect.width - 16;
             }
 
-            tooltip.style.position = 'fixed';
-            tooltip.style.top = `${iconRect.bottom + 8}px`;
+            tooltip.style.top = `${iconRect.top - tooltipRect.height - 8}px`;
+            tooltip.style.bottom = 'auto';
             tooltip.style.left = `${Math.max(16, leftPosition)}px`;
             tooltip.style.transform = 'none';
             tooltip.style.zIndex = '999999';

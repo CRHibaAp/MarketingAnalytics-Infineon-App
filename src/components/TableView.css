@@ -504,10 +504,10 @@
 .cluster-card .metric-tooltip::before {
     content: '';
     position: absolute;
-    bottom: 100%;
+    top: 100%;
     left: 24px;
     border: 6px solid transparent;
-    border-bottom-color: #1f2937;
+    border-top-color: #1f2937;
 }
 
 .metric-tooltip {
@@ -538,10 +538,10 @@
 .metric-tooltip::before {
     content: '';
     position: absolute;
-    bottom: 100%;
+    top: 100%;
     left: 24px;
     border: 6px solid transparent;
-    border-bottom-color: #1f2937;
+    border-top-color: #1f2937;
 }
 
 

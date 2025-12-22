@@ -1377,8 +1377,8 @@ const LeadScoutModule = ({ onSuggestionClick }) => {
                       <td>{lead.company || '-'}</td>
                       <td>
                         <span className={`lead-intent-badge ${lead.intent_score >= 7 ? 'lead-intent-high' :
-                            lead.intent_score >= 5 ? 'lead-intent-medium' :
-                              'lead-intent-low'
+                          lead.intent_score >= 5 ? 'lead-intent-medium' :
+                            'lead-intent-low'
                           }`}>
                           {lead.intent_score}/10
                         </span>

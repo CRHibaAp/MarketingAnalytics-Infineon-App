@@ -82,8 +82,8 @@ Deno.serve(async (req: Request) => {
             title: 'Top Performers by ROAS',
             data: topROAS.slice(0, 10).map(item => ({
               name: item.name.substring(0, 30),
-              roas: item.roas,
-              engagement: item.engagement
+              roas: parseFloat(item.roas || 0),
+              engagement: parseFloat(item.engagement || 0)
             }))
           };
         }
@@ -110,7 +110,7 @@ Deno.serve(async (req: Request) => {
             title: 'Highest Cost Campaigns',
             data: expensiveCampaigns.map(c => ({
               name: c.campaign.substring(0, 30),
-              cost: parseFloat(c.cost),
+              cost: parseFloat(c.cost || 0),
               roas: parseFloat(c.roas || 0)
             }))
           };
@@ -136,8 +136,8 @@ Deno.serve(async (req: Request) => {
             title: 'Campaigns with Low Engagement Rates',
             data: campaigns.map(c => ({
               name: c.campaign.substring(0, 30),
-              engagement: parseFloat(c.engagementrate),
-              engagements: c.engagements
+              engagement: parseFloat(c.engagementrate || 0),
+              engagements: parseInt(c.engagements || 0)
             }))
           };
         }
@@ -193,9 +193,9 @@ Deno.serve(async (req: Request) => {
             title: 'Top Campaigns by Spend',
             data: data.slice(0, 10).map(c => ({
               name: c.campaign.substring(0, 30),
-              cost: parseFloat(c.cost),
-              clicks: c.clicks,
-              conversions: parseFloat(c.conversions)
+              cost: parseFloat(c.cost || 0),
+              clicks: parseInt(c.clicks || 0),
+              conversions: parseFloat(c.conversions || 0)
             }))
           };
         }
@@ -218,8 +218,8 @@ Deno.serve(async (req: Request) => {
             title: 'Top Keywords by Spend',
             data: data.slice(0, 10).map(k => ({
               name: k.keyword.substring(0, 30),
-              cost: parseFloat(k.cost),
-              clicks: k.clicks
+              cost: parseFloat(k.cost || 0),
+              clicks: parseInt(k.clicks || 0)
             }))
           };
         }
@@ -242,8 +242,8 @@ Deno.serve(async (req: Request) => {
             title: 'Top Locations by Spend',
             data: data.slice(0, 10).map(l => ({
               name: l.location.substring(0, 30),
-              cost: parseFloat(l.cost),
-              clicks: l.clicks
+              cost: parseFloat(l.cost || 0),
+              clicks: parseInt(l.clicks || 0)
             }))
           };
         }
@@ -266,8 +266,8 @@ Deno.serve(async (req: Request) => {
             title: 'Top Ads by Spend',
             data: data.slice(0, 10).map(a => ({
               name: (a.ad_name || 'Unnamed').substring(0, 30),
-              cost: parseFloat(a.cost),
-              clicks: a.clicks
+              cost: parseFloat(a.cost || 0),
+              clicks: parseInt(a.clicks || 0)
             }))
           };
         }
@@ -290,9 +290,44 @@ Deno.serve(async (req: Request) => {
             title: 'Top Competitors by Relevance',
             data: data.slice(0, 10).map(c => ({
               name: c.domain,
-              relevance: parseFloat(c.competitor_relevance),
-              organicTraffic: c.organic_traffic,
-              commonKeywords: c.common_keywords
+              relevance: parseFloat(c.competitor_relevance || 0),
+              organicTraffic: parseInt(c.organic_traffic || 0),
+              commonKeywords: parseInt(c.common_keywords || 0)
+            }))
+          };
+        }
+      }
+    }
+
+    if (queryAnalysis.needsHighEngagementLowRevenue) {
+      const { data: campaigns } = await supabase
+        .from('campaigns')
+        .select('*')
+        .not('engagementrate', 'is', null)
+        .not('roas', 'is', null)
+        .order('engagementrate', { ascending: false })
+        .limit(100);
+
+      if (campaigns && campaigns.length > 0) {
+        const avgEngagement = campaigns.reduce((sum, c) => sum + parseFloat(c.engagementrate || 0), 0) / campaigns.length;
+
+        const highEngagementLowROAS = campaigns.filter(c => {
+          const engagement = parseFloat(c.engagementrate || 0);
+          const roas = parseFloat(c.roas || 0);
+          return engagement > avgEngagement && roas < 2.0;
+        }).sort((a, b) => parseFloat(b.engagementrate) - parseFloat(a.engagementrate)).slice(0, 15);
+
+        allData.highEngagementLowRevenue = highEngagementLowROAS;
+
+        if (userWantsChart && highEngagementLowROAS.length > 0) {
+          chartData = {
+            type: 'bar',
+            title: 'Campaigns with High Engagement but Low Revenue Impact',
+            data: highEngagementLowROAS.slice(0, 10).map(c => ({
+              name: c.campaign.substring(0, 30),
+              engagement: parseFloat(c.engagementrate || 0),
+              roas: parseFloat(c.roas || 0),
+              cost: parseFloat(c.cost || 0)
             }))
           };
         }
@@ -438,11 +473,12 @@ You should include a chart visualization in your response.
 When responding, provide TWO parts:
 PART 1: Your conversational response (insights, analysis, recommendations)
 PART 2: A JSON object with chart data formatted EXACTLY as:
-CHART_DATA: {"type": "bar", "title": "Chart Title", "data": [{"name": "Item1", "value": 123}, ...]}
+CHART_DATA: {"type": "bar", "title": "Chart Title", "data": [{"name": "Item1", "cost": 123, "roas": 4.5}, ...]}
 
 Chart Guidelines:
 - Chart data should contain 5-10 items max for readability
-- Use appropriate metrics: cost, clicks, conversions, engagement, roas, etc.
+- CRITICAL: ALL numeric values MUST be actual numbers, NOT strings. Use 123 not "123"
+- CRITICAL: NEVER use generic keys like "value" - ALWAYS use specific metric names: cost, clicks, conversions, engagement, roas, revenue, etc.
 - Make chart titles descriptive and specific
 - CRITICAL: Create chart ONLY from the data category that matches the user's question:
   * If user asks about keywords -> use data from "keywords" array
@@ -454,6 +490,7 @@ Chart Guidelines:
   * If user asks about low engagement -> use data from "lowEngagement" array
   * If user asks about expense trend -> use data from "expenseTrend" array
   * If user asks about competitors -> use data from "competitors" array
+  * If user asks about high engagement but low revenue -> use data from "highEngagementLowRevenue" array
 - Use the EXACT names and values from the data provided
 - If comparing metrics, include both in the data objects
 - IMPORTANT: The CHART_DATA line must be at the end of your response
@@ -489,9 +526,30 @@ Chart Type Selection:
           try {
             const parsedChart = JSON.parse(chartMatch[1]);
             if (parsedChart.data && parsedChart.data.length > 0) {
+              // Normalize chart data: convert string numbers to actual numbers
+              parsedChart.data = parsedChart.data.map(item => {
+                const normalizedItem: any = { name: item.name };
+                Object.keys(item).forEach(key => {
+                  if (key !== 'name') {
+                    const value = item[key];
+                    // Try to convert to number if it's a string number
+                    if (typeof value === 'string' && !isNaN(parseFloat(value))) {
+                      normalizedItem[key] = parseFloat(value);
+                    } else if (typeof value === 'number') {
+                      normalizedItem[key] = value;
+                    } else {
+                      normalizedItem[key] = value;
+                    }
+                  }
+                });
+                return normalizedItem;
+              });
+
+              console.log('Normalized chart data:', JSON.stringify(parsedChart.data));
+
               const hasValidData = parsedChart.data.every(item => {
                 const keys = Object.keys(item).filter(k => k !== 'name');
-                return keys.length > 0 && keys.some(k => typeof item[k] === 'number');
+                return keys.length > 0 && keys.some(k => typeof item[k] === 'number' && !isNaN(item[k]));
               });
 
               if (hasValidData) {
@@ -515,7 +573,7 @@ Chart Type Selection:
                   aiGeneratedChart = null;
                 }
               } else {
-                console.log('AI chart data invalid: no numeric values found');
+                console.log('AI chart data invalid: no numeric values found after normalization');
               }
             }
             aiResponse = fullResponse.replace(/CHART_DATA:[\s\S]*$/, '').trim();
@@ -583,10 +641,11 @@ function analyzeQuery(query: string): {
   needsLowEngagement: boolean;
   needsExpenseTrend: boolean;
   needsCompetitors: boolean;
+  needsHighEngagementLowRevenue: boolean;
 } {
   const hasROAS = query.includes("roas") || query.includes("return on ad spend") || query.includes("roi") || query.includes("revenue");
   const hasHighCost = query.includes("high cost") || query.includes("expensive") || query.includes("above average cost") || query.includes("costly") || query.includes("draining") || query.includes("wasting");
-  const hasLowEngagement = query.includes("low engagement") || query.includes("poor engagement") || query.includes("engagement below") || query.includes("engagement rate");
+  const hasLowEngagement = query.includes("low engagement") || query.includes("poor engagement") || query.includes("engagement below") && !query.includes("engagement but");
   const hasExpenseTrend = query.includes("expense trend") || query.includes("spending trend") || query.includes("cost trend") || query.includes("declining") || query.includes("trending");
   const hasKeyword = query.includes("keyword") || query.includes("search term");
   const hasLocation = query.includes("location") || query.includes("geographic") || query.includes("region") || query.includes("city") || query.includes("country");
@@ -594,6 +653,8 @@ function analyzeQuery(query: string): {
   const hasCampaign = query.includes("campaign");
   const hasOverview = query.includes("overview") || query.includes("summary") || query.includes("all data") || query.includes("correlation") || query.includes("compare") || query.includes("analysis");
   const hasCompetitor = query.includes("competitor") || query.includes("competition") || query.includes("rival") || query.includes("competing with") || query.includes("versus") || query.includes("competitive") || query.includes("top 3") || query.includes("top 5") || query.includes("top competitor");
+  const hasHighEngagementLowRevenue = (query.includes("engagement") && (query.includes("low revenue") || query.includes("no revenue") || query.includes("zero revenue") || query.includes("poor revenue") || query.includes("revenue impact"))) ||
+    (query.includes("engagement but") && (query.includes("low") || query.includes("poor") || query.includes("no sales")));
 
   return {
     needsROAS: hasROAS,
@@ -605,7 +666,8 @@ function analyzeQuery(query: string): {
     needsAds: hasAd,
     needsCampaigns: hasCampaign || hasOverview,
     needsOverview: hasOverview,
-    needsCompetitors: hasCompetitor
+    needsCompetitors: hasCompetitor,
+    needsHighEngagementLowRevenue: hasHighEngagementLowRevenue
   };
 }
 
@@ -663,8 +725,8 @@ function generateFallbackResponse(query: string, allData: any): string {
       const topCampaign = sorted[0];
       const avgCost = sorted.reduce((sum, c) => sum + parseFloat(c.cost || 0), 0) / sorted.length;
 
-      responseText += `📊 Found ${sorted.length} campaigns with total annual spend of €${sorted.reduce((sum, c) => sum + parseFloat(c.cost || 0), 0).toFixed(2)}.\n\n`;
-      responseText += `Top spender: "${topCampaign.campaign}" at €${parseFloat(topCampaign.cost).toFixed(2)}/year`;
+      responseText += `\u{1F4CA} Found ${sorted.length} campaigns with total annual spend of \u20ac${sorted.reduce((sum, c) => sum + parseFloat(c.cost || 0), 0).toFixed(2)}.\n\n`;
+      responseText += `Top spender: "${topCampaign.campaign}" at \u20ac${parseFloat(topCampaign.cost).toFixed(2)}/year`;
 
       if (topCampaign.roas) {
         responseText += ` with ROAS of ${parseFloat(topCampaign.roas).toFixed(2)}`;
@@ -676,7 +738,7 @@ function generateFallbackResponse(query: string, allData: any): string {
 
       const highSpenders = sorted.filter(c => parseFloat(c.cost) > avgCost * 1.5).length;
       if (highSpenders > 0) {
-        responseText += `\n⚠️ ${highSpenders} campaigns spending >50% above average (€${avgCost.toFixed(2)}) - worth reviewing.\n`;
+        responseText += `\n\u26a0\ufe0f ${highSpenders} campaigns spending >50% above average (\u20ac${avgCost.toFixed(2)}) - worth reviewing.\n`;
       }
     }
 
@@ -685,37 +747,37 @@ function generateFallbackResponse(query: string, allData: any): string {
       const topROAS = sortedRoas[0];
       const worstROAS = sortedRoas[sortedRoas.length - 1];
 
-      responseText += `\n🎯 Best ROAS: "${topROAS.name}" at ${topROAS.roas.toFixed(2)} (€${topROAS.revenue.toFixed(0)} revenue from €${topROAS.cost.toFixed(0)} spend).\n`;
+      responseText += `\n\u{1F3AF} Best ROAS: "${topROAS.name}" at ${topROAS.roas.toFixed(2)} (\u20ac${topROAS.revenue.toFixed(0)} revenue from \u20ac${topROAS.cost.toFixed(0)} spend).\n`;
 
       if (worstROAS.roas < 1.0) {
-        responseText += `❌ Worst: "${worstROAS.name}" at ${worstROAS.roas.toFixed(2)} - losing €${(worstROAS.cost - worstROAS.revenue).toFixed(0)}/year.\n`;
+        responseText += `\u274c Worst: "${worstROAS.name}" at ${worstROAS.roas.toFixed(2)} - losing \u20ac${(worstROAS.cost - worstROAS.revenue).toFixed(0)}/year.\n`;
       }
     }
 
     if (allData.keywords && Array.isArray(allData.keywords) && allData.keywords.length > 0) {
       const sorted = allData.keywords.sort((a, b) => parseFloat(b.cost) - parseFloat(a.cost));
       const topKeyword = sorted[0];
-      responseText += `\n🔑 ${sorted.length} keywords tracked. Top: "${topKeyword.keyword}" at €${parseFloat(topKeyword.cost).toFixed(2)}/year`;
+      responseText += `\n\u{1F511} ${sorted.length} keywords tracked. Top: "${topKeyword.keyword}" at \u20ac${parseFloat(topKeyword.cost).toFixed(2)}/year`;
 
       if (topKeyword.clicks) {
         const cpc = parseFloat(topKeyword.cost) / topKeyword.clicks;
-        responseText += ` (${topKeyword.clicks} clicks, €${cpc.toFixed(2)} CPC)`;
+        responseText += ` (${topKeyword.clicks} clicks, \u20ac${cpc.toFixed(2)} CPC)`;
       }
       responseText += `.\n`;
     }
 
     if (allData.highCost && Array.isArray(allData.highCost) && allData.highCost.length > 0) {
-      responseText += `\n💰 ${allData.highCost.length} items above global average cost - potential optimization opportunities.\n`;
+      responseText += `\n\u{1F4B0} ${allData.highCost.length} items above global average cost - potential optimization opportunities.\n`;
     }
 
     if (allData.lowEngagement && Array.isArray(allData.lowEngagement) && allData.lowEngagement.length > 0) {
       const worst = allData.lowEngagement[0];
-      responseText += `\n📉 ${allData.lowEngagement.length} items with below-average engagement. Worst: "${worst.campaign}" at ${parseFloat(worst.engagementrate).toFixed(2)}% (vs global avg ${parseFloat(worst.global_average).toFixed(2)}%).\n`;
+      responseText += `\n\u{1F4C9} ${allData.lowEngagement.length} items with below-average engagement. Worst: "${worst.campaign}" at ${parseFloat(worst.engagementrate).toFixed(2)}% (vs global avg ${parseFloat(worst.global_average).toFixed(2)}%).\n`;
     }
 
     if (allData.competitors && Array.isArray(allData.competitors) && allData.competitors.length > 0) {
       const topCompetitor = allData.competitors[0];
-      responseText += `\n🎯 Monitoring ${allData.competitors.length} competitors. Top competitor: ${topCompetitor.domain} with ${topCompetitor.common_keywords} common keywords, ${topCompetitor.organic_traffic.toLocaleString()} monthly organic traffic.\n`;
+      responseText += `\n\u{1F3AF} Monitoring ${allData.competitors.length} competitors. Top competitor: ${topCompetitor.domain} with ${topCompetitor.common_keywords} common keywords, ${topCompetitor.organic_traffic.toLocaleString()} monthly organic traffic.\n`;
 
       const topByTraffic = [...allData.competitors].sort((a, b) => b.organic_traffic - a.organic_traffic).slice(0, 3);
       responseText += `\nTop 3 by traffic:\n`;
@@ -724,22 +786,33 @@ function generateFallbackResponse(query: string, allData: any): string {
       });
     }
 
+    if (allData.highEngagementLowRevenue && Array.isArray(allData.highEngagementLowRevenue) && allData.highEngagementLowRevenue.length > 0) {
+      responseText += `\n\u26a0\ufe0f Found ${allData.highEngagementLowRevenue.length} campaigns with high engagement but low revenue impact:\n`;
+
+      allData.highEngagementLowRevenue.slice(0, 3).forEach((c, i) => {
+        const engagement = parseFloat(c.engagementrate).toFixed(2);
+        const roas = parseFloat(c.roas).toFixed(2);
+        const cost = parseFloat(c.cost).toFixed(2);
+        responseText += `${i + 1}. "${c.campaign}" - ${engagement}% engagement but only ${roas} ROAS (\u20ac${cost} spend)\n`;
+      });
+    }
+
     if (responseText.length > 0) {
-      responseText += "\n\n💡 RECOMMENDATIONS:\n";
+      responseText += "\n\n\u{1F4A1} RECOMMENDATIONS:\n";
 
       if (allData.roas) {
         const losing = allData.roas.filter(r => r.roas < 1.0);
         if (losing.length > 0) {
           losing.slice(0, 2).forEach(item => {
             const loss = item.cost - item.revenue;
-            responseText += `• PAUSE "${item.name}" - ROAS ${item.roas.toFixed(2)} is losing €${loss.toFixed(0)}/year\n`;
+            responseText += `\u2022 PAUSE "${item.name}" - ROAS ${item.roas.toFixed(2)} is losing \u20ac${loss.toFixed(0)}/year\n`;
           });
         }
 
         const winners = allData.roas.filter(r => r.roas > 3.0);
         if (winners.length > 0) {
           winners.slice(0, 2).forEach(item => {
-            responseText += `• SCALE UP "${item.name}" - Excellent ROAS ${item.roas.toFixed(2)}, increase budget by 30-50%\n`;
+            responseText += `\u2022 SCALE UP "${item.name}" - Excellent ROAS ${item.roas.toFixed(2)}, increase budget by 30-50%\n`;
           });
         }
       }
@@ -747,18 +820,18 @@ function generateFallbackResponse(query: string, allData: any): string {
       if (allData.campaigns) {
         const sorted = allData.campaigns.sort((a, b) => parseFloat(b.cost) - parseFloat(a.cost));
         if (sorted.length > 0 && sorted[0].roas && parseFloat(sorted[0].roas) < 1.5) {
-          responseText += `• REVIEW "${sorted[0].campaign}" - Your highest spender (€${parseFloat(sorted[0].cost).toFixed(2)}) but low ROAS ${parseFloat(sorted[0].roas).toFixed(2)}\n`;
+          responseText += `\u2022 REVIEW "${sorted[0].campaign}" - Your highest spender (\u20ac${parseFloat(sorted[0].cost).toFixed(2)}) but low ROAS ${parseFloat(sorted[0].roas).toFixed(2)}\n`;
         }
       }
 
       if (allData.highCost && allData.highCost.length > 0) {
         const top = allData.highCost[0];
-        responseText += `• REDUCE COST on "${top.campaign}" - Paying €${parseFloat(top.avgcost).toFixed(2)} vs global avg €${parseFloat(top.global_average).toFixed(2)}\n`;
+        responseText += `\u2022 REDUCE COST on "${top.campaign}" - Paying \u20ac${parseFloat(top.avgcost).toFixed(2)} vs global avg \u20ac${parseFloat(top.global_average).toFixed(2)}\n`;
       }
 
       if (allData.lowEngagement && allData.lowEngagement.length > 0) {
         const worst = allData.lowEngagement[0];
-        responseText += `• FIX TARGETING for "${worst.campaign}" - Only ${parseFloat(worst.engagementrate).toFixed(2)}% engagement vs ${parseFloat(worst.global_average).toFixed(2)}% average\n`;
+        responseText += `\u2022 FIX TARGETING for "${worst.campaign}" - Only ${parseFloat(worst.engagementrate).toFixed(2)}% engagement vs ${parseFloat(worst.global_average).toFixed(2)}% average\n`;
       }
     }
 

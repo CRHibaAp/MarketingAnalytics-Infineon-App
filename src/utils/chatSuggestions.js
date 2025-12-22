@@ -113,50 +113,50 @@ const buildIntelligentSuggestions = (viewType, insights, conversationHistory) =>
 
     if (insights.hasLowROAS && !recentTopics.includes('low-roas')) {
         suggestions.push(
-            `Show me exactly how much money I'm losing on negative ROAS ${viewType || 'campaigns'}`,
-            `Which ${viewType || 'campaigns'} should I kill today to stop bleeding budget?`
+            `Show me all ${viewType || 'campaigns'} with negative ROAS`,
+            `Display ${viewType || 'campaigns'} losing money vs breaking even`
         );
     }
 
     if (insights.hasHighCost && !recentTopics.includes('high-cost')) {
         suggestions.push(
-            `How much am I overpaying vs market rates on these ${viewType || 'campaigns'}?`,
-            `Quantify my cost inefficiency - where am I getting ripped off?`
+            `Compare my ${viewType || 'campaign'} costs vs industry benchmarks`,
+            `Show me highest-cost ${viewType || 'campaigns'} by spend`
         );
     }
 
     if (insights.hasDecliningTrends && !recentTopics.includes('trends')) {
         suggestions.push(
-            `Which ${viewType || 'campaigns'} are in death spirals I need to fix now?`,
-            `Show me declining ${viewType || 'campaigns'} before they tank completely`
+            `Display ${viewType || 'campaigns'} with declining performance trends`,
+            `Show me ${viewType || 'campaigns'} needing immediate attention`
         );
     }
 
     if (insights.hasUnderutilizedOpportunities && !recentTopics.includes('scale')) {
         suggestions.push(
-            `Which ${viewType || 'campaigns'} would 10x my revenue if I double budget?`,
-            `Show me proven winners I'm criminally underfunding right now`
+            `Show me top ${viewType || 'campaigns'} for budget increase`,
+            `Display best opportunities for scaling by ROAS`
         );
     }
 
     if (insights.topPerformers.length > 0 && !recentTopics.includes('top-performers')) {
         suggestions.push(
-            `What secret sauce makes my top ${viewType || 'campaigns'} print money?`,
-            `Extract winning patterns I can replicate across all ${viewType || 'campaigns'}`
+            `Show me success factors of my top ${viewType || 'campaigns'}`,
+            `Display patterns in highest-performing ${viewType || 'campaigns'}`
         );
     }
 
     if (insights.bottomPerformers.length > 0 && !recentTopics.includes('bottom-performers')) {
         suggestions.push(
-            `Why are my worst ${viewType || 'campaigns'} hemorrhaging cash?`,
-            `What fatal flaws are killing my bottom ${viewType || 'campaigns'}?`
+            `Show me limiting factors of underperforming ${viewType || 'campaigns'}`,
+            `Display lowest-ranking ${viewType || 'campaigns'} by performance`
         );
     }
 
     if (insights.avgROAS > 0 && !recentTopics.includes('roas-analysis')) {
         suggestions.push(
-            `Visualize exactly where I'm making vs losing money on ROAS`,
-            `Show me the brutal truth about my ROAS performance gaps`
+            `Visualize ROAS distribution across my portfolio`,
+            `Show me ROAS variance across all ${viewType || 'campaigns'}`
         );
     }
 
@@ -172,46 +172,46 @@ const buildIntelligentSuggestions = (viewType, insights, conversationHistory) =>
 const getContextSpecificSuggestions = (viewType, recentTopics) => {
     const suggestionMap = {
         campaign: [
-            "Which campaigns are bleeding money vs driving profit?",
-            "Show me exact cost-per-conversion winners and losers",
-            "Identify campaigns with engagement but zero revenue impact",
-            "What budget reallocation would maximize my ROAS?",
-            "Which campaigns need immediate pause or scale decisions?"
+            "Show me campaigns generating positive vs negative ROI",
+            "Compare cost-per-conversion for my best vs worst campaigns",
+            "Display campaigns with high engagement but low revenue",
+            "Visualize my budget allocation across all campaigns",
+            "Show me top campaigns to scale and bottom campaigns to pause"
         ],
         ad: [
-            "Which ad creatives are converting vs just getting clicks?",
-            "Show me ads with strong CTR but poor conversion rates",
-            "Identify creative patterns in my highest ROAS ads",
-            "What messaging drives actual revenue, not just engagement?",
-            "Which ads show fatigue and need replacement now?"
+            "Compare ad conversion rates vs click-through rates",
+            "Show me ads with high CTR but low conversions",
+            "Display my highest-performing ad creatives",
+            "Compare ad messaging strategies by revenue performance",
+            "Show me ads with declining engagement over time"
         ],
         keyword: [
-            "Which keywords drive revenue vs which waste spend?",
-            "Show me high-intent keywords I'm underinvesting in",
-            "Identify keywords with strong engagement but weak ROAS",
-            "What keyword budget shifts would double my ROI?",
-            "Which keywords are expensive traps to avoid?"
+            "Display keywords by revenue performance",
+            "Show me top high-intent keywords I'm underutilizing",
+            "Compare keywords with good engagement vs ROAS",
+            "Visualize keyword costs relative to performance",
+            "Display my most and least efficient keywords"
         ],
         location: [
-            "Which locations deliver profit vs drain budget?",
-            "Show me untapped geographic markets with high potential",
-            "Identify locations where I'm overpaying per conversion",
-            "What regional budget reallocation maximizes revenue?",
-            "Which locations should I exit vs scale aggressively?"
+            "Show me top locations by ROI performance",
+            "Compare geographic markets by conversion rates",
+            "Display costs per conversion across all locations",
+            "Visualize budget allocation by region",
+            "Show me highest vs lowest performing locations"
         ],
         traffic: [
-            "Which traffic sources actually convert to revenue?",
-            "Show me traffic quality gaps costing me conversions",
-            "Identify traffic channels with engagement but no sales",
-            "What traffic mix optimization would boost my ROAS?",
-            "Which channels are bringing low-quality visitors?"
+            "Compare traffic sources by conversion rates",
+            "Display traffic quality metrics across all channels",
+            "Show me channels with high engagement but low conversions",
+            "Visualize traffic source performance by ROAS",
+            "Compare visitor quality across all channels"
         ],
         general: [
-            "What's the #1 change that would 10x my ROAS?",
-            "Show me exactly where I'm wasting budget right now",
-            "Which metrics actually predict success vs vanity numbers?",
-            "What strategic shifts separate winners from losers?",
-            "Create my 30-day roadmap to double performance"
+            "Show me top opportunities to improve ROAS",
+            "Display budget efficiency across all categories",
+            "Compare my best vs worst performing metrics",
+            "Visualize strategic performance adjustments needed",
+            "Show me prioritized optimization opportunities"
         ]
     };
 
@@ -223,28 +223,28 @@ const getStrategicSuggestions = (viewType, insights, recentTopics) => {
     const strategic = [];
 
     if (insights.avgROAS < 2 && !recentTopics.includes('improvement')) {
-        strategic.push("What immediate actions would 3x my current ROAS?");
+        strategic.push("Show me top opportunities to improve ROAS performance");
     }
 
     if (!recentTopics.includes('benchmark')) {
-        strategic.push("Am I underperforming vs industry standards and by how much?");
+        strategic.push("Compare my performance vs industry benchmarks");
     }
 
     if (!recentTopics.includes('attribution')) {
-        strategic.push("Which touchpoints actually drive conversions vs waste budget?");
+        strategic.push("Display customer touchpoints driving most conversions");
     }
 
     if (!recentTopics.includes('forecast')) {
-        strategic.push("What's my revenue trajectory if I optimize top 3 issues?");
+        strategic.push("Visualize projected impact of top optimization opportunities");
     }
 
     if (!recentTopics.includes('competitive')) {
-        strategic.push("What competitive gaps am I missing in my strategy?");
+        strategic.push("Show me strategic gaps in my marketing approach");
     }
 
     strategic.push(
-        "What invisible profit leaks are costing me revenue?",
-        "Build me a 90-day plan to dominate my best segments"
+        "Display hidden inefficiencies affecting profitability",
+        "Show me a strategic optimization roadmap"
     );
 
     return strategic;
@@ -300,40 +300,40 @@ const isTopicCovered = (suggestion, recentTopics) => {
 const getFallbackSuggestions = (viewType) => {
     const fallback = {
         campaign: [
-            "Which campaigns are making vs losing money right now?",
-            "Show me my biggest ROAS winners to scale immediately",
-            "What campaigns need to be paused today to save budget?",
-            "Compare my profit generators vs budget drains"
+            "Show me campaigns generating positive vs negative returns",
+            "Display my highest-performing campaigns worth scaling",
+            "Compare campaigns that need optimization",
+            "Visualize my most vs least profitable campaigns"
         ],
         ad: [
-            "Which ads actually convert vs just burn budget?",
-            "Show me ads with high engagement but zero revenue",
-            "What creative patterns drive my highest ROAS?",
-            "Identify ads wasting spend with poor conversion rates"
+            "Show me ad creatives by conversion rate",
+            "Display ads with high engagement but lower revenue",
+            "Compare creative elements in top-performing ads",
+            "Show me ads with suboptimal conversion performance"
         ],
         keyword: [
-            "Which keywords drive revenue vs vanity metrics?",
-            "Show me high-intent keywords I'm underinvesting in",
-            "What keywords have strong engagement but weak sales?",
-            "Identify expensive keywords that don't convert"
+            "Display keywords driving most valuable conversions",
+            "Show me high-potential keywords for investment",
+            "Compare keywords with good engagement vs optimization needs",
+            "Visualize keywords with high costs vs performance"
         ],
         location: [
-            "Which locations generate profit vs drain resources?",
-            "Show me geographic markets with untapped potential",
-            "What locations am I overpaying for low conversion?",
-            "Compare high-ROI regions vs budget traps"
+            "Show me most profitable geographic locations",
+            "Display markets with strongest growth potential",
+            "Compare cost-per-conversion metrics by location",
+            "Visualize regional performance across campaigns"
         ],
         traffic: [
-            "Which traffic sources actually generate revenue?",
-            "Show me channels with engagement but no conversions",
-            "What traffic sources have the best conversion quality?",
-            "Identify channels bringing visitors who don't buy"
+            "Display traffic channels by conversion performance",
+            "Show me channels with high engagement but lower conversion",
+            "Compare traffic sources by visitor quality",
+            "Visualize channels that need optimization"
         ],
         general: [
-            "What's costing me the most money with worst ROI?",
-            "Show me my top 3 opportunities to maximize revenue",
-            "Which areas are bleeding budget without results?",
-            "What changes would have the biggest profit impact?"
+            "Show me largest opportunities to improve ROI",
+            "Display my top three optimization priorities",
+            "Compare areas with greatest efficiency gain potential",
+            "Visualize most impactful improvements"
         ]
     };
 
@@ -350,12 +350,12 @@ const shuffleArray = (array) => {
 };
 
 export const suggestedQuestions = [
-    "Which campaigns are wasting budget with ROAS below 1.0?",
-    "Show me my highest ROI opportunities to scale immediately",
-    "What's draining my budget - campaigns above global cost average",
-    "Identify my worst performing assets losing money right now",
-    "Which high-performing campaigns should I double down on?",
-    "Show correlation between engagement rates and actual revenue",
-    "What hidden patterns exist in my top vs bottom performers?",
-    "Create an action plan for my 3 biggest optimization wins"
+    "Show me campaigns with ROAS below 1.0",
+    "Display my top 10 highest-performing campaigns by ROAS",
+    "Compare campaigns with costs above vs below global average",
+    "Show me campaigns with high engagement but low ROAS",
+    "Visualize the correlation between engagement rates and revenue",
+    "Display top vs bottom performing campaigns side by side",
+    "Show me which campaigns would benefit from budget reallocation",
+    "Compare cost efficiency across all my campaigns"
 ];

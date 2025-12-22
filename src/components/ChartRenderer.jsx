@@ -13,22 +13,60 @@ const labelMap = {
     expenseIndex: 'Expense Index',
     conversions: 'Conversions',
     revenue: 'Revenue (€)',
-    engagements: 'Engagements'
+    engagements: 'Engagements',
+    relevance: 'Relevance',
+    organicTraffic: 'Organic Traffic',
+    commonKeywords: 'Common Keywords'
 };
 
 function ChartRenderer({ chartData, compact = false }) {
     if (!chartData || !chartData.data || chartData.data.length === 0) {
+        console.warn('ChartRenderer: No chart data provided or data is empty');
         return null;
     }
 
     const chartType = chartData.type || 'bar';
-    const data = chartData.data;
+
+    // Normalize data: convert string numbers to actual numbers
+    const data = chartData.data.map(item => {
+        const normalizedItem = { name: item.name };
+        Object.keys(item).forEach(key => {
+            if (key !== 'name') {
+                const value = item[key];
+                // Try to convert to number if it's a string number
+                if (typeof value === 'string' && !isNaN(parseFloat(value))) {
+                    normalizedItem[key] = parseFloat(value);
+                } else if (typeof value === 'number') {
+                    normalizedItem[key] = value;
+                } else {
+                    normalizedItem[key] = value;
+                }
+            }
+        });
+        return normalizedItem;
+    });
+
     const firstItem = data[0];
-    const dataKeys = Object.keys(firstItem).filter(key => key !== 'name');
+    const dataKeys = Object.keys(firstItem).filter(key => {
+        const isName = key === 'name';
+        const value = firstItem[key];
+        const isNumeric = typeof value === 'number' && !isNaN(value);
+        return !isName && isNumeric;
+    });
+
+    console.log('ChartRenderer - Chart type:', chartType);
+    console.log('ChartRenderer - Data items:', data.length);
+    console.log('ChartRenderer - First item:', firstItem);
+    console.log('ChartRenderer - Numeric data keys:', dataKeys);
 
     if (dataKeys.length === 0) {
-        console.error('Chart data has no displayable keys:', chartData);
-        return null;
+        console.error('Chart data has no numeric keys. All keys:', Object.keys(firstItem));
+        console.error('First item values:', firstItem);
+        return (
+            <div style={{ padding: '1rem', color: '#ef4444', fontSize: '0.875rem' }}>
+                Chart data is invalid - no numeric values found
+            </div>
+        );
     }
 
     const height = compact ? 300 : 400;
