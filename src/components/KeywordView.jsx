@@ -20,12 +20,12 @@ function KeywordView({ selectedFilter, onClearFilter }) {
     const formatSheetTypeName = (type) => {
         return type
             .replace(/_/g, ' ')
-            .replace(/AvgCost Highest GlobalAvg False/g, 'Highest Avg Cost (Below Global Avg)')
-            .replace(/AvgCost Highest GlobalAvg True/g, 'Highest Avg Cost (Above Global Avg)')
-            .replace(/AvgEngagement Highest GlobalAvg False/g, 'Highest Avg Engagement (Below Global Avg)')
-            .replace(/AvgEngagement Highest GlobalAvg True/g, 'Highest Avg Engagement (Above Global Avg)')
-            .replace(/Highest Expense Trend Than500/g, 'Highest Expense Trend (>$500)')
-            .replace(/Lowest Expense Trend Than500/g, 'Lowest Expense Trend (<$500)')
+            .replace(/AvgCost Highest GlobalAvg False/g, 'Highest Average Cost (Below Global Average)')
+            .replace(/AvgCost Highest GlobalAvg True/g, 'Highest Average Cost (Above Global Average)')
+            .replace(/AvgEngagement Highest GlobalAvg False/g, 'Highest Average Engagement (Below Global Average)')
+            .replace(/AvgEngagement Highest GlobalAvg True/g, 'Highest Average Engagement (Above Global Average)')
+            .replace(/Highest Expense Trend Than500/g, 'Highest Expense Trend (Above €500)')
+            .replace(/Lowest Expense Trend Than500/g, 'Lowest Expense Trend (Below €500)')
             .replace(/ROAS/g, 'ROAS');
     };
 

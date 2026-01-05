@@ -20,12 +20,12 @@ function CampaignView({ selectedFilter, onClearFilter }) {
   const formatSheetTypeName = (type) => {
     return type
       .replace(/_/g, ' ')
-      .replace(/AvgCost Highest GlobalAvg False/g, 'Highest Avg Cost (Below Global Avg)')
-      .replace(/AvgCost Highest GlobalAvg True/g, 'Highest Avg Cost (Above Global Avg)')
-      .replace(/AvgEngagement Lower GlobalAvg False/g, 'Lower Avg Engagement (Below Global Avg)')
-      .replace(/AvgEngagement Lower GlobalAvg True/g, 'Lower Avg Engagement (Above Global Avg)')
-      .replace(/Higher Expense Trend Than500/g, 'Higher Expense Trend (>$500)')
-      .replace(/Lower Expense Trend Than500/g, 'Lower Expense Trend (<$500)')
+      .replace(/AvgCost Highest GlobalAvg False/g, 'Highest Average Cost (Below Global Average)')
+      .replace(/AvgCost Highest GlobalAvg True/g, 'Highest Average Cost (Above Global Average)')
+      .replace(/AvgEngagement Lower GlobalAvg False/g, 'Lower Average Engagement (Below Global Average)')
+      .replace(/AvgEngagement Lower GlobalAvg True/g, 'Lower Average Engagement (Above Global Average)')
+      .replace(/Higher Expense Trend Than500/g, 'Higher Expense Trend (Above €500)')
+      .replace(/Lower Expense Trend Than500/g, 'Lower Expense Trend (Below €500)')
       .replace(/Page Engagement Trend/g, 'Page Engagement Trend')
       .replace(/ROAS/g, 'ROAS');
   };
