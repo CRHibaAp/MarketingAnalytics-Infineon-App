@@ -168,9 +168,10 @@
 
 .tables-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(400px, 1fr));
   grid-auto-rows: 1fr;
   gap: calc(var(--spacing-unit) * 3);
+  width: 100%;
 }
 
 .table-card {
@@ -212,13 +213,16 @@
 
 .table-wrapper {
   overflow-x: auto;
+  overflow-y: auto;
   flex: 1;
   display: flex;
   flex-direction: column;
+  max-width: 100%;
 }
 
 table {
   width: 100%;
+  min-width: 600px;
   border-collapse: collapse;
 }
 

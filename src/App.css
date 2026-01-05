@@ -31,7 +31,12 @@
   position: fixed;
   height: 100vh;
   z-index: 50;
-  transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+    box-shadow 0.3s ease;
+  will-change: transform;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
 
 [data-theme="dark"] .sidebar {
@@ -39,7 +44,7 @@
 }
 
 .sidebar.hidden {
-  transform: translateX(-100%);
+  transform: translateX(-100%) translateZ(0);
   box-shadow: none;
   overflow: hidden;
 }
@@ -55,19 +60,25 @@
   padding: calc(var(--spacing-unit) * 2);
   color: white;
   cursor: pointer;
-  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1),
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
   box-shadow: var(--shadow-lg), 0 0 20px rgba(16, 185, 129, 0.3);
   animation: fadeInSlide 0.4s ease-out;
+  will-change: transform;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
 
 .floating-toggle:hover {
   background: var(--color-secondary);
-  transform: scale(1.1) rotate(5deg);
+  transform: scale(1.1) rotate(5deg) translateZ(0);
   box-shadow: var(--shadow-xl), 0 0 30px rgba(16, 185, 129, 0.5);
 }
 
 .floating-toggle:active {
-  transform: scale(0.95);
+  transform: scale(0.95) translateZ(0);
 }
 
 @keyframes fadeInSlide {
@@ -434,7 +445,11 @@
   flex: 1;
   margin-left: 280px;
   min-height: 100vh;
-  transition: margin-left 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: margin-left;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  overflow-x: auto;
 }
 
 .main-content.full-width {
@@ -443,9 +458,16 @@
 
 .content-wrapper {
   padding: calc(var(--spacing-unit) * 4);
-  max-width: 1600px;
-  margin: 0 auto;
+  min-width: 100%;
+  width: max-content;
+  max-width: none;
   animation: fadeIn 0.5s ease-in;
+  transition: padding-top 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: padding-top;
+}
+
+.main-content.full-width .content-wrapper {
+  padding-top: calc(var(--spacing-unit) * 12);
 }
 
 .loading-container {
@@ -493,7 +515,9 @@
   }
 
   .content-wrapper {
-    max-width: 1800px;
+    min-width: 100%;
+    width: max-content;
+    max-width: none;
     padding: calc(var(--spacing-unit) * 5);
   }
 }
@@ -516,7 +540,7 @@
   }
 
   .sidebar.hidden {
-    transform: translateX(-100%);
+    transform: translateX(-100%) translateZ(0);
     overflow: hidden;
   }
 
@@ -529,8 +553,14 @@
   }
 
   .content-wrapper {
-    max-width: 1400px;
+    min-width: 100%;
+    width: max-content;
+    max-width: none;
     padding: calc(var(--spacing-unit) * 4);
+  }
+
+  .main-content.full-width .content-wrapper {
+    padding-top: calc(var(--spacing-unit) * 11);
   }
 
   .nav-item {
@@ -546,7 +576,7 @@
   }
 
   .sidebar.hidden {
-    transform: translateX(-100%);
+    transform: translateX(-100%) translateZ(0);
     overflow: hidden;
   }
 
@@ -560,7 +590,13 @@
 
   .content-wrapper {
     padding: calc(var(--spacing-unit) * 3);
-    max-width: 100%;
+    min-width: 100%;
+    width: max-content;
+    max-width: none;
+  }
+
+  .main-content.full-width .content-wrapper {
+    padding-top: calc(var(--spacing-unit) * 10);
   }
 
   .logo h1 {
@@ -585,17 +621,17 @@
 @media (max-width: 767px) {
   .sidebar {
     width: 280px;
-    transform: translateX(-280px);
+    transform: translateX(-280px) translateZ(0);
     box-shadow: none;
   }
 
   .sidebar:not(.hidden) {
-    transform: translateX(0);
+    transform: translateX(0) translateZ(0);
     box-shadow: var(--shadow-xl), 0 0 0 9999px rgba(0, 0, 0, 0.4);
   }
 
   .sidebar.hidden {
-    transform: translateX(-100%);
+    transform: translateX(-100%) translateZ(0);
     box-shadow: none;
     overflow: hidden;
   }
@@ -607,6 +643,10 @@
 
   .content-wrapper {
     padding: calc(var(--spacing-unit) * 2);
+  }
+
+  .main-content.full-width .content-wrapper {
+    padding-top: calc(var(--spacing-unit) * 10);
   }
 
   .logo h1 {
@@ -639,16 +679,20 @@
   }
 
   .sidebar:not(.hidden) {
-    transform: translateX(0);
+    transform: translateX(0) translateZ(0);
   }
 
   .sidebar.hidden {
-    transform: translateX(-100%);
+    transform: translateX(-100%) translateZ(0);
     overflow: hidden;
   }
 
   .content-wrapper {
     padding: calc(var(--spacing-unit) * 1.5);
+  }
+
+  .main-content.full-width .content-wrapper {
+    padding-top: calc(var(--spacing-unit) * 9);
   }
 
   .logo h1 {

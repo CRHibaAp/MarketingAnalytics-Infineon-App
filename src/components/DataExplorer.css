@@ -19,7 +19,7 @@
     gap: 16px;
 }
 
-.explorer-title-section svg {
+ac .explorer-title-section svg {
     color: #3b82f6;
 }
 
@@ -342,4 +342,166 @@
 .metric-tooltip strong {
     font-weight: 600;
     color: #60a5fa;
+}
+
+/* Tablet Screens */
+@media (max-width: 1024px) {
+    .data-explorer {
+        padding: 20px;
+    }
+
+    .explorer-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 16px;
+    }
+
+    .explorer-title-section h2 {
+        font-size: 24px;
+    }
+
+    .data-type-selector {
+        width: 100%;
+        overflow-x: auto;
+    }
+
+    .data-section {
+        padding: 20px;
+    }
+
+    .section-header h3 {
+        font-size: 18px;
+    }
+}
+
+/* Mobile Screens */
+@media (max-width: 768px) {
+    .data-explorer {
+        padding: 16px;
+    }
+
+    .explorer-header {
+        margin-bottom: 24px;
+    }
+
+    .explorer-title-section {
+        gap: 12px;
+    }
+
+    .explorer-title-section h2 {
+        font-size: 20px;
+    }
+
+    .explorer-title-section p {
+        font-size: 13px;
+    }
+
+    .data-type-selector {
+        padding: 3px;
+        gap: 4px;
+    }
+
+    .data-type-button {
+        padding: 6px 12px;
+        font-size: 13px;
+    }
+
+    .data-sections {
+        gap: 24px;
+    }
+
+    .data-section {
+        padding: 16px;
+        border-radius: 10px;
+    }
+
+    .section-header {
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 16px;
+    }
+
+    .section-header h3 {
+        font-size: 16px;
+    }
+
+    .section-header .record-count {
+        padding: 3px 10px;
+        font-size: 12px;
+    }
+
+    .data-table-wrapper {
+        border-radius: 6px;
+    }
+
+    .data-table {
+        font-size: 13px;
+    }
+
+    .data-table th {
+        padding: 10px 12px;
+        font-size: 11px;
+    }
+
+    .data-table td {
+        padding: 10px 12px;
+        font-size: 13px;
+    }
+
+    .data-table td.name-cell {
+        max-width: 200px;
+    }
+
+    .metric-tooltip {
+        max-width: 280px;
+        font-size: 12px;
+        padding: 12px 14px;
+    }
+}
+
+/* Small Mobile */
+@media (max-width: 480px) {
+    .data-explorer {
+        padding: 12px;
+    }
+
+    .explorer-title-section h2 {
+        font-size: 18px;
+    }
+
+    .data-type-button {
+        padding: 5px 10px;
+        font-size: 12px;
+    }
+
+    .data-section {
+        padding: 12px;
+    }
+
+    .section-header h3 {
+        font-size: 15px;
+    }
+
+    .data-table {
+        font-size: 12px;
+    }
+
+    .data-table th {
+        padding: 8px 10px;
+        font-size: 10px;
+    }
+
+    .data-table td {
+        padding: 8px 10px;
+        font-size: 12px;
+    }
+
+    .data-table td.name-cell {
+        max-width: 150px;
+    }
+
+    .metric-badge {
+        padding: 3px 6px;
+        font-size: 11px;
+    }
 }
