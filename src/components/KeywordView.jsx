@@ -15,6 +15,7 @@ function KeywordView({ selectedFilter, onClearFilter }) {
     const [showClustering, setShowClustering] = useState(false);
     const [clusters, setClusters] = useState([]);
     const [clusteringLoading, setClusteringLoading] = useState(false);
+    const [expandedCluster, setExpandedCluster] = useState(null);
 
     const handleTooltipPosition = (e) => {
         const tooltip = e.currentTarget.querySelector('.metric-tooltip');
@@ -330,19 +331,10 @@ function KeywordView({ selectedFilter, onClearFilter }) {
             </div>
 
             <div className="view-controls">
-                <div className="search-box">
-                    <Search size={18} />
-                    <input
-                        type="text"
-                        placeholder="Search keywords, keyword IDs, campaigns..."
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                    />
-                </div>
                 <div className="control-buttons">
                     <button className="btn-secondary" onClick={handleClustering}>
                         <Network size={18} />
-                        Clustering
+                        Insights
                     </button>
                     <button className="btn-secondary" onClick={() => setShowFilters(!showFilters)}>
                         <Filter size={18} />
@@ -354,6 +346,15 @@ function KeywordView({ selectedFilter, onClearFilter }) {
                             Clear
                         </button>
                     )}
+                </div>
+                <div className="search-box">
+                    <Search size={18} />
+                    <input
+                        type="text"
+                        placeholder="Search keywords, keyword IDs, campaigns..."
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                    />
                 </div>
             </div>
 
@@ -373,7 +374,7 @@ function KeywordView({ selectedFilter, onClearFilter }) {
             {showClustering && (
                 <div className="clustering-panel">
                     <div className="clustering-header">
-                        <h3>Keyword Clusters</h3>
+                        <h3>Keyword Insights</h3>
                         <button className="close-button" onClick={() => setShowClustering(false)}>
                             <X size={20} />
                         </button>
@@ -388,36 +389,60 @@ function KeywordView({ selectedFilter, onClearFilter }) {
                         <div className="clusters-grid">
                             {clusters.map((cluster, index) => {
                                 const clusterClass = cluster.name.toLowerCase().replace(/ /g, '-');
+                                const isExpanded = expandedCluster === index;
                                 return (
                                     <div key={index} className={`cluster-card ${clusterClass}`}>
                                         <div className="cluster-header">
                                             <div className="cluster-title-group">
                                                 <h4>{cluster.name}</h4>
-                                                <div className="info-icon-wrapper" onMouseEnter={handleTooltipPosition} onMouseLeave={handleTooltipHide}>
-                                                    <Info size={14} className="info-icon" />
-                                                    <div className="metric-tooltip">
-                                                        <strong>Cluster Name:</strong> Keywords grouped by similar performance patterns based on spend, returns, and engagement metrics
-                                                    </div>
-                                                </div>
+                                                <button
+                                                    className={`info-toggle-button ${isExpanded ? 'expanded' : ''}`}
+                                                    onClick={() => setExpandedCluster(isExpanded ? null : index)}
+                                                    aria-label="Toggle cluster information"
+                                                >
+                                                    <Info size={16} />
+                                                </button>
                                             </div>
                                         </div>
-                                        <p className="cluster-description">{cluster.description}</p>
 
-                                        <div className="cluster-characteristics">
-                                            <div className="cluster-section-header">
-                                                <strong>Key Metrics:</strong>
-                                                <div className="info-icon-wrapper" onMouseEnter={handleTooltipPosition} onMouseLeave={handleTooltipHide}>
-                                                    <Info size={12} className="info-icon" />
-                                                    <div className="metric-tooltip">
-                                                        <strong>ROAS (Return on Ad Spend):</strong> Shows how much revenue you earn for every euro spent. For example, a ROAS of 2.5 means you get €2.50 back for every €1.00 spent on advertising
+                                        <div className="cluster-body">
+                                            <div className={`cluster-details ${isExpanded ? 'expanded' : ''}`}>
+                                                <div className="cluster-details-content">
+                                                    <div className="detail-section">
+                                                        <div className="detail-header">What this cluster means</div>
+                                                        <div className="detail-content">{cluster.description}</div>
                                                     </div>
+                                                    <div className="detail-section">
+                                                        <div className="detail-header">Key characteristics</div>
+                                                        <div className="detail-content">
+                                                            <ul>
+                                                                {cluster.characteristics.map((char, i) => (
+                                                                    <li key={i}>{char}</li>
+                                                                ))}
+                                                            </ul>
+                                                        </div>
+                                                    </div>
+                                                    {cluster.recommendation && (
+                                                        <div className="detail-section">
+                                                            <div className="detail-header">Recommended action</div>
+                                                            <div className="detail-content">{cluster.recommendation}</div>
+                                                        </div>
+                                                    )}
                                                 </div>
                                             </div>
-                                            <ul>
-                                                {cluster.characteristics.map((char, i) => (
-                                                    <li key={i}>{char}</li>
-                                                ))}
-                                            </ul>
+
+                                            <p className="cluster-description">{cluster.description}</p>
+
+                                            <div className="cluster-characteristics">
+                                                <div className="cluster-section-header">
+                                                    <strong>Key Metrics:</strong>
+                                                </div>
+                                                <ul>
+                                                    {cluster.characteristics.map((char, i) => (
+                                                        <li key={i}>{char}</li>
+                                                    ))}
+                                                </ul>
+                                            </div>
                                         </div>
                                     </div>
                                 );

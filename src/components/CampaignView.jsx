@@ -15,6 +15,7 @@ function CampaignView({ selectedFilter, onClearFilter }) {
   const [showClustering, setShowClustering] = useState(false);
   const [clusters, setClusters] = useState([]);
   const [clusteringLoading, setClusteringLoading] = useState(false);
+  const [expandedCluster, setExpandedCluster] = useState(null);
 
   const handleTooltipPosition = (e) => {
     const tooltip = e.currentTarget.querySelector('.metric-tooltip');
@@ -28,14 +29,23 @@ function CampaignView({ selectedFilter, onClearFilter }) {
       const tooltipRect = tooltip.getBoundingClientRect();
       const viewportWidth = window.innerWidth;
 
-      let leftPosition = iconRect.left;
-      if (leftPosition + tooltipRect.width > viewportWidth) {
-        leftPosition = viewportWidth - tooltipRect.width - 16;
+      let top = iconRect.top - tooltipRect.height - 12;
+      let left = iconRect.left + (iconRect.width / 2) - (tooltipRect.width / 2);
+
+      if (left + tooltipRect.width > viewportWidth - 20) {
+        left = viewportWidth - tooltipRect.width - 20;
+      }
+      if (left < 20) {
+        left = 20;
       }
 
-      tooltip.style.top = `${iconRect.top - tooltipRect.height - 8}px`;
+      if (top < 20) {
+        top = iconRect.bottom + 12;
+      }
+
+      tooltip.style.top = `${top}px`;
+      tooltip.style.left = `${left}px`;
       tooltip.style.bottom = 'auto';
-      tooltip.style.left = `${Math.max(16, leftPosition)}px`;
       tooltip.style.transform = 'none';
       tooltip.style.zIndex = '999999';
 
@@ -240,25 +250,177 @@ function CampaignView({ selectedFilter, onClearFilter }) {
   };
 
   const getColumnMetadata = () => [
-    { key: 'campaign', label: 'Campaign', description: 'Strategic initiative identifier for budget allocation tracking and performance isolation', aggregation: 'None', analysis: 'Identification' },
-    { key: 'clicks', label: 'Clicks', description: 'User intent signal volume indicating ad relevance and audience targeting precision', aggregation: 'SUM', analysis: 'Traffic Metrics' },
-    { key: 'cost', label: 'Cost', description: 'Capital deployed measuring investment concentration and bidding strategy effectiveness', aggregation: 'SUM', analysis: 'Cost Analysis' },
-    { key: 'avgCost', label: 'Avg Cost', description: 'Per-action acquisition efficiency revealing bid optimization opportunities and market competitiveness', aggregation: 'AVG', analysis: 'Cost Efficiency' },
-    { key: 'convValue', label: 'Conv Value', description: 'Attributed revenue potential quantifying downstream conversion quality and customer value', aggregation: 'SUM', analysis: 'Revenue Analysis' },
-    { key: 'interactions', label: 'Interactions', description: 'Engagement depth indicator measuring creative resonance beyond initial click response', aggregation: 'SUM', analysis: 'Engagement Analysis' },
-    { key: 'interactionRate', label: 'Interaction Rate', description: 'Normalized engagement propensity exposing messaging effectiveness and audience qualification', aggregation: 'AVG', analysis: 'Engagement Analysis' },
-    { key: 'engagements', label: 'Engagements', description: 'Active participation count reflecting creative hook strength and user journey commitment', aggregation: 'SUM', analysis: 'Engagement Analysis' },
-    { key: 'engagementRate', label: 'Engagement Rate', description: 'Interaction density metric revealing content-audience fit and attention capture efficiency', aggregation: 'AVG', analysis: 'Engagement Analysis' },
-    { key: 'ctr', label: 'CTR', description: 'Ad compelling power ratio measuring relevance perception and copy-creative synergy impact', aggregation: 'AVG', analysis: 'Performance Metrics' },
-    { key: 'conversions', label: 'Conversions', description: 'Goal completion volume validating funnel effectiveness and audience purchase intent alignment', aggregation: 'SUM', analysis: 'Performance Metrics' },
-    { key: 'revenue', label: 'Revenue', description: 'Monetization output demonstrating commercial viability and customer lifetime value trajectory', aggregation: 'SUM', analysis: 'Revenue Analysis' },
-    { key: 'avgCpc', label: 'Avg CPC', description: 'Click acquisition cost benchmark revealing competitive positioning and quality score impact', aggregation: 'AVG', analysis: 'Cost Efficiency' },
-    { key: 'roas', label: 'ROAS', description: 'Revenue multiplier efficiency quantifying investment return velocity and profit margin sustainability', aggregation: 'AVG', analysis: 'ROI Analysis' },
-    { key: 'globalAverage', label: 'Global Average', description: 'Portfolio-wide performance baseline enabling relative efficiency assessment and outlier detection', aggregation: 'AVG', analysis: 'Benchmark Comparison' },
-    { key: 'globalAvgCost', label: 'Global Avg Cost', description: 'Above-benchmark cost flag highlighting premium spend zones requiring optimization scrutiny', aggregation: 'Boolean', analysis: 'Benchmark Comparison' },
-    { key: 'globalAvgEngagement', label: 'Global Avg Engagement', description: 'Above-benchmark engagement indicator identifying high-resonance creative and audience combinations', aggregation: 'Boolean', analysis: 'Benchmark Comparison' },
-    { key: 'minExpenseIndex', label: 'Min ExpenseIndex', description: 'Spending floor threshold revealing cost volatility range and budget pacing predictability', aggregation: 'MIN', analysis: 'Trend Analysis' },
-    { key: 'maxExpenseIndex', label: 'Max ExpenseIndex', description: 'Spending ceiling threshold exposing peak investment periods and scaling capacity limits', aggregation: 'MAX', analysis: 'Trend Analysis' },
+    {
+      key: 'campaign',
+      label: 'Campaign',
+      description: 'Your campaign name - the strategic initiative you\'re tracking',
+      insight: 'Group related ads together under one campaign to measure collective performance and allocate budgets effectively',
+      actionable: 'Compare campaigns to identify which strategic approaches deliver the best ROI',
+      aggregation: 'Identifier',
+      analysis: 'Campaign Organization'
+    },
+    {
+      key: 'clicks',
+      label: 'Clicks',
+      description: 'How many times users clicked on your ads',
+      insight: 'High clicks indicate your ad is attracting attention, but compare with conversions to ensure quality traffic',
+      actionable: 'If clicks are high but conversions low, refine your targeting or landing page experience',
+      aggregation: 'Total Count',
+      analysis: 'Traffic Volume'
+    },
+    {
+      key: 'cost',
+      label: 'Cost',
+      description: 'Total amount spent on this campaign',
+      insight: 'Your investment in reaching potential customers - should be evaluated against revenue generated',
+      actionable: 'Redistribute budget from high-cost, low-ROAS campaigns to top performers',
+      aggregation: 'Total Sum',
+      analysis: 'Budget Spending'
+    },
+    {
+      key: 'avgCost',
+      label: 'Avg Cost',
+      description: 'Average cost per result (conversion or click)',
+      insight: 'Shows efficiency - lower average cost means better value for each customer action',
+      actionable: 'Campaigns with high avg cost need better targeting, ad quality, or bid strategy optimization',
+      aggregation: 'Average Value',
+      analysis: 'Cost Efficiency'
+    },
+    {
+      key: 'convValue',
+      label: 'Conv Value',
+      description: 'Estimated value of all conversions',
+      insight: 'Measures the monetary value customers bring after clicking your ad',
+      actionable: 'Focus spending on campaigns with higher conversion value to maximize revenue impact',
+      aggregation: 'Total Value',
+      analysis: 'Revenue Potential'
+    },
+    {
+      key: 'interactions',
+      label: 'Interactions',
+      description: 'Total user interactions with your ads (clicks, video views, etc.)',
+      insight: 'Shows how engaging your ad creative is - more interactions mean higher user interest',
+      actionable: 'Low interactions suggest creative needs refreshing or targeting refinement',
+      aggregation: 'Total Count',
+      analysis: 'User Engagement'
+    },
+    {
+      key: 'interactionRate',
+      label: 'Interaction Rate',
+      description: 'Percentage of people who interacted after seeing your ad',
+      insight: 'Higher rates indicate your message resonates with the audience you\'re reaching',
+      actionable: 'Rates below 2% may indicate targeting or creative misalignment with audience needs',
+      aggregation: 'Percentage',
+      analysis: 'Engagement Quality'
+    },
+    {
+      key: 'engagements',
+      label: 'Engagements',
+      description: 'Actions users took (likes, shares, comments, saves)',
+      insight: 'Social proof indicator - engaged audiences are more likely to convert',
+      actionable: 'Promote campaigns with high engagement as they generate organic reach and trust',
+      aggregation: 'Total Count',
+      analysis: 'Social Engagement'
+    },
+    {
+      key: 'engagementRate',
+      label: 'Engagement Rate',
+      description: 'Percentage of viewers who engaged with your content',
+      insight: 'Measures content quality - high engagement rates signal strong audience connection',
+      actionable: 'Use creative elements from high-engagement campaigns in underperforming ones',
+      aggregation: 'Percentage',
+      analysis: 'Content Resonance'
+    },
+    {
+      key: 'ctr',
+      label: 'CTR',
+      description: 'Click-through rate - percentage who clicked after seeing your ad',
+      insight: 'Core performance metric showing if your ad message matches audience intent',
+      actionable: 'CTR below 1% needs immediate attention - test new headlines, images, or targeting',
+      aggregation: 'Percentage',
+      analysis: 'Ad Relevance'
+    },
+    {
+      key: 'conversions',
+      label: 'Conversions',
+      description: 'Number of completed desired actions (purchases, sign-ups, etc.)',
+      insight: 'Your ultimate success metric - directly tied to business goals and revenue',
+      actionable: 'Track which campaigns drive the most conversions and scale them strategically',
+      aggregation: 'Total Count',
+      analysis: 'Goal Achievement'
+    },
+    {
+      key: 'revenue',
+      label: 'Revenue',
+      description: 'Total sales revenue generated from this campaign',
+      insight: 'Direct monetary return showing commercial impact of your advertising investment',
+      actionable: 'Compare revenue to cost - campaigns with negative ROI need optimization or pause',
+      aggregation: 'Total Value',
+      analysis: 'Sales Performance'
+    },
+    {
+      key: 'avgCpc',
+      label: 'Avg CPC',
+      description: 'Average cost per click - what you pay each time someone clicks',
+      insight: 'Indicates competitive intensity and ad quality - higher CPCs mean tougher competition',
+      actionable: 'Reduce CPC by improving quality score, refining targeting, or testing less competitive keywords',
+      aggregation: 'Average Cost',
+      analysis: 'Click Economics'
+    },
+    {
+      key: 'roas',
+      label: 'ROAS',
+      description: 'Return on Ad Spend - revenue earned per dollar spent',
+      insight: 'The ultimate profitability metric - ROAS above 4x typically indicates strong performance',
+      actionable: 'Campaigns below 1x ROAS are losing money - optimize or reallocate budget immediately',
+      aggregation: 'Revenue Ratio',
+      analysis: 'Profitability'
+    },
+    {
+      key: 'globalAverage',
+      label: 'Global Average',
+      description: 'Your account-wide performance baseline for comparison',
+      insight: 'Context for evaluating if this campaign performs above or below your overall average',
+      actionable: 'Campaigns significantly above average are scalable opportunities',
+      aggregation: 'Baseline',
+      analysis: 'Relative Performance'
+    },
+    {
+      key: 'globalAvgCost',
+      label: 'High Cost Flag',
+      description: 'Indicates if cost is above your account average',
+      insight: 'Flags campaigns that are more expensive than typical - may need cost optimization',
+      actionable: 'Review high-cost campaigns for bid adjustments, audience refinement, or quality improvements',
+      aggregation: 'Yes/No',
+      analysis: 'Cost Alert'
+    },
+    {
+      key: 'globalAvgEngagement',
+      label: 'High Engagement Flag',
+      description: 'Shows if engagement is above your account average',
+      insight: 'Identifies campaigns with exceptional audience resonance worth studying and scaling',
+      actionable: 'Analyze what makes these campaigns engaging and replicate those elements elsewhere',
+      aggregation: 'Yes/No',
+      analysis: 'Performance Highlight'
+    },
+    {
+      key: 'minExpenseIndex',
+      label: 'Min Spend Level',
+      description: 'Lowest spending period for this campaign',
+      insight: 'Shows spending floor - useful for understanding budget flexibility and pacing patterns',
+      actionable: 'Compare with performance during low-spend periods to identify optimal budget levels',
+      aggregation: 'Minimum',
+      analysis: 'Spend Patterns'
+    },
+    {
+      key: 'maxExpenseIndex',
+      label: 'Max Spend Level',
+      description: 'Highest spending period for this campaign',
+      insight: 'Reveals peak investment points - indicates scaling attempts or seasonal pushes',
+      actionable: 'Evaluate if high-spend periods delivered proportional returns to inform future scaling',
+      aggregation: 'Maximum',
+      analysis: 'Spend Capacity'
+    },
   ];
 
   if (loading) {
@@ -288,19 +450,10 @@ function CampaignView({ selectedFilter, onClearFilter }) {
       </div>
 
       <div className="view-controls">
-        <div className="search-box">
-          <Search size={18} />
-          <input
-            type="text"
-            placeholder="Search campaigns..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
-        </div>
         <div className="control-buttons">
           <button className="btn-secondary" onClick={handleClustering}>
             <Network size={18} />
-            Clustering
+            Insights
           </button>
           <button className="btn-secondary" onClick={() => setShowFilters(!showFilters)}>
             <Filter size={18} />
@@ -312,6 +465,15 @@ function CampaignView({ selectedFilter, onClearFilter }) {
               Clear
             </button>
           )}
+        </div>
+        <div className="search-box">
+          <Search size={18} />
+          <input
+            type="text"
+            placeholder="Search campaigns..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
         </div>
       </div>
 
@@ -331,7 +493,7 @@ function CampaignView({ selectedFilter, onClearFilter }) {
       {showClustering && (
         <div className="clustering-panel">
           <div className="clustering-header">
-            <h3>Campaign Clusters</h3>
+            <h3>Campaign Insights</h3>
             <button className="close-button" onClick={() => setShowClustering(false)}>
               <X size={20} />
             </button>
@@ -346,36 +508,60 @@ function CampaignView({ selectedFilter, onClearFilter }) {
             <div className="clusters-grid">
               {clusters.map((cluster, index) => {
                 const clusterClass = cluster.name.toLowerCase().replace(/ /g, '-');
+                const isExpanded = expandedCluster === index;
                 return (
                   <div key={index} className={`cluster-card ${clusterClass}`}>
                     <div className="cluster-header">
                       <div className="cluster-title-group">
                         <h4>{cluster.name}</h4>
-                        <div className="info-icon-wrapper" onMouseEnter={handleTooltipPosition} onMouseLeave={handleTooltipHide}>
-                          <Info size={14} className="info-icon" />
-                          <div className="metric-tooltip">
-                            <strong>Cluster Name:</strong> Campaigns grouped by similar performance patterns based on spend, returns, and engagement metrics
-                          </div>
-                        </div>
+                        <button
+                          className={`info-toggle-button ${isExpanded ? 'expanded' : ''}`}
+                          onClick={() => setExpandedCluster(isExpanded ? null : index)}
+                          aria-label="Toggle cluster information"
+                        >
+                          <Info size={16} />
+                        </button>
                       </div>
                     </div>
-                    <p className="cluster-description">{cluster.description}</p>
 
-                    <div className="cluster-characteristics">
-                      <div className="cluster-section-header">
-                        <strong>Key Metrics:</strong>
-                        <div className="info-icon-wrapper" onMouseEnter={handleTooltipPosition} onMouseLeave={handleTooltipHide}>
-                          <Info size={12} className="info-icon" />
-                          <div className="metric-tooltip">
-                            <strong>ROAS (Return on Ad Spend):</strong> Shows how much revenue you earn for every euro spent. For example, a ROAS of 2.5 means you get €2.50 back for every €1.00 spent on advertising
+                    <div className="cluster-body">
+                      <div className={`cluster-details ${isExpanded ? 'expanded' : ''}`}>
+                        <div className="cluster-details-content">
+                          <div className="detail-section">
+                            <div className="detail-header">What this cluster means</div>
+                            <div className="detail-content">{cluster.description}</div>
                           </div>
+                          <div className="detail-section">
+                            <div className="detail-header">Key characteristics</div>
+                            <div className="detail-content">
+                              <ul>
+                                {cluster.characteristics.map((char, i) => (
+                                  <li key={i}>{char}</li>
+                                ))}
+                              </ul>
+                            </div>
+                          </div>
+                          {cluster.recommendation && (
+                            <div className="detail-section">
+                              <div className="detail-header">Recommended action</div>
+                              <div className="detail-content">{cluster.recommendation}</div>
+                            </div>
+                          )}
                         </div>
                       </div>
-                      <ul>
-                        {cluster.characteristics.map((char, i) => (
-                          <li key={i}>{char}</li>
-                        ))}
-                      </ul>
+
+                      <p className="cluster-description">{cluster.description}</p>
+
+                      <div className="cluster-characteristics">
+                        <div className="cluster-section-header">
+                          <strong>Key Metrics:</strong>
+                        </div>
+                        <ul>
+                          {cluster.characteristics.map((char, i) => (
+                            <li key={i}>{char}</li>
+                          ))}
+                        </ul>
+                      </div>
                     </div>
                   </div>
                 );
@@ -404,14 +590,22 @@ function CampaignView({ selectedFilter, onClearFilter }) {
                       <div className="info-icon-wrapper" onMouseEnter={handleTooltipPosition} onMouseLeave={handleTooltipHide}>
                         <Info size={14} className="info-icon" />
                         <div className="metric-tooltip">
-                          <div className="tooltip-row">
-                            <strong>Description:</strong> {col.description}
+                          <div className="tooltip-section">
+                            <div className="tooltip-header">What it means</div>
+                            <div className="tooltip-content">{col.description}</div>
                           </div>
-                          <div className="tooltip-row">
-                            <strong>Aggregation:</strong> {col.aggregation}
+                          <div className="tooltip-section">
+                            <div className="tooltip-header">Why it matters</div>
+                            <div className="tooltip-content">{col.insight}</div>
                           </div>
-                          <div className="tooltip-row">
-                            <strong>Analysis Type:</strong> {col.analysis}
+                          <div className="tooltip-section">
+                            <div className="tooltip-header">What to do</div>
+                            <div className="tooltip-content">{col.actionable}</div>
+                          </div>
+                          <div className="tooltip-meta">
+                            <span>{col.aggregation}</span>
+                            <span className="tooltip-divider">•</span>
+                            <span>{col.analysis}</span>
                           </div>
                         </div>
                       </div>
