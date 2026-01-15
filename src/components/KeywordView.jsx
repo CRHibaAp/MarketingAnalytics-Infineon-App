@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Search, Filter, Download, Hash, X, Info, Network } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { formatValue, formatBoolean } from '../utils/formatters';
+import { loadCSV } from '../utils/csvLoader';
 import './TableView.css';
 
 function KeywordView({ selectedFilter, onClearFilter }) {
@@ -16,6 +17,8 @@ function KeywordView({ selectedFilter, onClearFilter }) {
     const [clusteringLoading, setClusteringLoading] = useState(false);
     const [expandedCluster, setExpandedCluster] = useState(null);
     const [insightsLoaded, setInsightsLoaded] = useState(false);
+    const [representativeSamples, setRepresentativeSamples] = useState([]);
+    const [samplesLoading, setSamplesLoading] = useState(false);
 
     const formatSheetTypeName = (type) => {
         return type
@@ -309,6 +312,17 @@ function KeywordView({ selectedFilter, onClearFilter }) {
         }
     }, [filteredKeywords]);
 
+    useEffect(() => {
+        loadRepresentativeSamples();
+    }, []);
+
+    const loadRepresentativeSamples = async () => {
+        setSamplesLoading(true);
+        const data = await loadCSV('/data/Kexamples/keyword_representative_samples_with_names.csv');
+        setRepresentativeSamples(data);
+        setSamplesLoading(false);
+    };
+
     const getColumnMetadata = () => [
         { key: 'keyword', label: 'Keyword', description: 'Search keyword used', aggregation: 'None', analysis: 'Identification' },
         { key: 'campaign', label: 'Campaign', description: 'Associated campaign name', aggregation: 'None', analysis: 'Identification' },
@@ -539,6 +553,47 @@ function KeywordView({ selectedFilter, onClearFilter }) {
                         </div>
                     )
                 )}
+            </div>
+
+            <div className="clustering-panel">
+                <div className="clustering-header">
+                    <h3>Representative Insights</h3>
+                    <p>Sample keywords showing diverse performance patterns and strategic approaches across different market segments and product categories</p>
+                </div>
+
+                {samplesLoading ? (
+                    <div className="clustering-loading">
+                        <div className="spinner"></div>
+                        <p>Loading representative samples...</p>
+                    </div>
+                ) : representativeSamples.length > 0 ? (
+                    <div className="representative-samples">
+                        <div className="samples-table-container">
+                            <table className="samples-table">
+                                <thead>
+                                    <tr>
+                                        <th>Keyword</th>
+                                        <th>ROAS</th>
+                                        <th>CPC</th>
+                                        <th>Insights</th>
+                                        <th>Insight Name</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {representativeSamples.map((sample, index) => (
+                                        <tr key={index}>
+                                            <td className="keyword-cell">{sample.Keyword_A}</td>
+                                            <td className="highlight-cell">{formatValue(sample.ROAS, 'number', 4)}</td>
+                                            <td>{formatValue(sample.CPC, 'currency', 4)}</td>
+                                            <td><span className="cluster-badge">{Number(sample.Cluster) + 1}</span></td>
+                                            <td className="cluster-name-cell">{sample.Cluster_Name}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                ) : null}
             </div>
         </div>
     );

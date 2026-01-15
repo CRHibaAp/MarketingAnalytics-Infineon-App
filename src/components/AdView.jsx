@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Search, Filter, Download, ExternalLink, X, Info, Network } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { formatValue, formatBoolean } from '../utils/formatters';
+import { loadCSV } from '../utils/csvLoader';
 import './TableView.css';
 
 function AdView({ selectedFilter, onClearFilter }) {
@@ -16,6 +17,8 @@ function AdView({ selectedFilter, onClearFilter }) {
     const [clusteringLoading, setClusteringLoading] = useState(false);
     const [expandedCluster, setExpandedCluster] = useState(null);
     const [insightsLoaded, setInsightsLoaded] = useState(false);
+    const [representativeSamples, setRepresentativeSamples] = useState([]);
+    const [samplesLoading, setSamplesLoading] = useState(false);
 
     const formatSheetTypeName = (type) => {
         return type
@@ -315,6 +318,17 @@ function AdView({ selectedFilter, onClearFilter }) {
         }
     }, [filteredAds]);
 
+    useEffect(() => {
+        loadRepresentativeSamples();
+    }, []);
+
+    const loadRepresentativeSamples = async () => {
+        setSamplesLoading(true);
+        const data = await loadCSV('/data/Kexamples/ad_epresentative_samples.csv');
+        setRepresentativeSamples(data);
+        setSamplesLoading(false);
+    };
+
     const getColumnMetadata = () => [
         { key: 'campaign', label: 'Campaign', description: 'The parent campaign name that this ad belongs to', aggregation: 'None', analysis: 'Identification' },
         { key: 'ad_name', label: 'Ad Name', description: 'Unique identifier for the specific ad creative', aggregation: 'None', analysis: 'Identification' },
@@ -571,6 +585,59 @@ function AdView({ selectedFilter, onClearFilter }) {
                         </div>
                     )
                 )}
+            </div>
+
+            <div className="clustering-panel">
+                <div className="clustering-header">
+                    <h3>Representative Insights</h3>
+                    <p>Sample ads showing diverse performance patterns and strategic approaches across different market segments and product categories</p>
+                </div>
+
+                {samplesLoading ? (
+                    <div className="clustering-loading">
+                        <div className="spinner"></div>
+                        <p>Loading representative samples...</p>
+                    </div>
+                ) : representativeSamples.length > 0 ? (
+                    <div className="representative-samples">
+                        <div className="samples-table-container">
+                            <table className="samples-table">
+                                <thead>
+                                    <tr>
+                                        <th>Campaign</th>
+                                        <th>Ad Group</th>
+                                        <th>Clicks</th>
+                                        <th>CTR</th>
+                                        <th>Cost</th>
+                                        <th>Conversions</th>
+                                        <th>ROAS</th>
+                                        <th>CPC</th>
+                                        <th>Conv Rate</th>
+                                        <th>Insights</th>
+                                        <th>Type</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {representativeSamples.map((sample, index) => (
+                                        <tr key={index}>
+                                            <td className="campaign-cell" title={sample.Campaign}>{sample.Campaign}</td>
+                                            <td title={sample.Ad_group_D}>{sample.Ad_group_D}</td>
+                                            <td>{formatValue(sample.Clicks_D, 'integer')}</td>
+                                            <td>{sample.CTR_D}</td>
+                                            <td>{formatValue(sample.Total_Cost, 'currency')}</td>
+                                            <td>{formatValue(sample.Total_Conversions, 'number')}</td>
+                                            <td className="highlight-cell">{formatValue(sample.ROAS, 'number', 4)}</td>
+                                            <td>{formatValue(sample.CPC, 'currency', 4)}</td>
+                                            <td>{formatValue(sample.Conversion_Rate, 'number', 4)}</td>
+                                            <td><span className="cluster-badge">{Number(sample.Cluster) + 1}</span></td>
+                                            <td><span className="cluster-type-badge">{sample.Cluster_Type}</span></td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                ) : null}
             </div>
         </div>
     );

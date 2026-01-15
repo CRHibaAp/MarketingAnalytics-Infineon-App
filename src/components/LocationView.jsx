@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Search, Filter, Download, MapPin, X, Info, Network } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { formatValue, formatBoolean } from '../utils/formatters';
+import { loadCSV } from '../utils/csvLoader';
 import './TableView.css';
 
 function LocationView({ selectedFilter, onClearFilter }) {
@@ -16,6 +17,8 @@ function LocationView({ selectedFilter, onClearFilter }) {
     const [clusteringLoading, setClusteringLoading] = useState(false);
     const [expandedCluster, setExpandedCluster] = useState(null);
     const [insightsLoaded, setInsightsLoaded] = useState(false);
+    const [representativeSamples, setRepresentativeSamples] = useState([]);
+    const [samplesLoading, setSamplesLoading] = useState(false);
 
     const formatSheetTypeName = (type) => {
         return type
@@ -312,6 +315,17 @@ function LocationView({ selectedFilter, onClearFilter }) {
             handleClustering();
         }
     }, [filteredLocations]);
+
+    useEffect(() => {
+        loadRepresentativeSamples();
+    }, []);
+
+    const loadRepresentativeSamples = async () => {
+        setSamplesLoading(true);
+        const data = await loadCSV('/data/Kexamples/location_representative_samples_with_names.csv');
+        setRepresentativeSamples(data);
+        setSamplesLoading(false);
+    };
 
     const getColumnMetadata = () => [
         {
@@ -646,6 +660,50 @@ function LocationView({ selectedFilter, onClearFilter }) {
                         </div>
                     )
                 )}
+            </div>
+
+            <div className="clustering-panel">
+                <div className="clustering-header">
+                    <h3>Representative Insights</h3>
+                    <p>Sample locations showing diverse performance patterns and strategic approaches across different market segments and product categories</p>
+                </div>
+
+                {samplesLoading ? (
+                    <div className="clustering-loading">
+                        <div className="spinner"></div>
+                        <p>Loading representative samples...</p>
+                    </div>
+                ) : representativeSamples.length > 0 ? (
+                    <div className="representative-samples">
+                        <div className="samples-table-container">
+                            <table className="samples-table">
+                                <thead>
+                                    <tr>
+                                        <th>Location</th>
+                                        <th>Total Cost</th>
+                                        <th>CPC</th>
+                                        <th>Insights</th>
+                                        <th>Insight Name</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {representativeSamples.map((sample, index) => (
+                                        <tr key={index}>
+                                            <td className="location-cell">
+                                                <MapPin size={14} />
+                                                {sample.Location_C}
+                                            </td>
+                                            <td>{formatValue(sample.Total_Cost, 'currency')}</td>
+                                            <td>{formatValue(sample.CPC, 'currency')}</td>
+                                            <td><span className="cluster-badge">{Number(sample.Cluster) + 1}</span></td>
+                                            <td className="cluster-name-cell">{sample.Cluster_Name}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                ) : null}
             </div>
         </div>
     );

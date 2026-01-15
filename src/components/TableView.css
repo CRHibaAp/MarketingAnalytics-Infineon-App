@@ -1603,3 +1603,105 @@
     border-color: var(--color-primary);
     box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
 }
+
+.representative-samples {
+    margin-top: calc(var(--spacing-unit) * 2);
+}
+
+.samples-table-container {
+    overflow-x: auto;
+    overflow-y: auto;
+    max-height: 500px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+}
+
+.samples-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+}
+
+.samples-table thead {
+    background: var(--color-bg);
+    border-bottom: 2px solid var(--color-border);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+.samples-table th {
+    padding: calc(var(--spacing-unit) * 2);
+    text-align: left;
+    font-weight: 700;
+    color: var(--color-text);
+    white-space: nowrap;
+}
+
+.samples-table tbody tr {
+    border-bottom: 1px solid var(--color-border);
+    transition: background-color 0.2s ease;
+}
+
+.samples-table tbody tr:hover {
+    background: rgba(16, 185, 129, 0.03);
+}
+
+.samples-table tbody tr:last-child {
+    border-bottom: none;
+}
+
+.samples-table td {
+    padding: calc(var(--spacing-unit) * 2);
+    color: var(--color-text-light);
+    white-space: nowrap;
+}
+
+.samples-table .campaign-cell,
+.samples-table .keyword-cell,
+.samples-table .location-cell {
+    max-width: 300px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--color-text);
+    font-weight: 500;
+}
+
+.samples-table .location-cell {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--spacing-unit) * 1);
+}
+
+.samples-table .cluster-badge {
+    display: inline-block;
+    padding: calc(var(--spacing-unit) * 0.75) calc(var(--spacing-unit) * 1.5);
+    background: rgba(16, 185, 129, 0.1);
+    color: #10b981;
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    border-radius: var(--radius-sm);
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.samples-table .cluster-type-badge {
+    display: inline-block;
+    padding: calc(var(--spacing-unit) * 0.75) calc(var(--spacing-unit) * 1.5);
+    background: rgba(59, 130, 246, 0.1);
+    color: #3b82f6;
+    border: 1px solid rgba(59, 130, 246, 0.3);
+    border-radius: var(--radius-sm);
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.samples-table .cluster-name-cell {
+    color: var(--color-text);
+    font-weight: 500;
+    max-width: 250px;
+    white-space: normal;
+}
