@@ -146,16 +146,20 @@ function Dashboard({ stats, onNavigate }) {
 
             const keywordMap = {};
             keywordsData?.forEach(kw => {
-                if (!kw.keyword || kw.keyword.trim() === '' || kw.keyword === '0') return;
-                if (!keywordMap[kw.keyword]) {
-                    keywordMap[kw.keyword] = {
-                        name: kw.keyword,
+                const keywordIdentifier = kw.keyword_id || 'unknown';
+                const keywordName = kw.keyword && kw.keyword.trim() !== '' && kw.keyword !== '0'
+                    ? kw.keyword
+                    : `Keyword ${keywordIdentifier}`;
+
+                if (!keywordMap[keywordIdentifier]) {
+                    keywordMap[keywordIdentifier] = {
+                        name: keywordName,
                         cost: 0,
                         clicks: 0
                     };
                 }
-                keywordMap[kw.keyword].cost += parseFloat(kw.cost) || 0;
-                keywordMap[kw.keyword].clicks += parseInt(kw.clicks) || 0;
+                keywordMap[keywordIdentifier].cost += parseFloat(kw.cost) || 0;
+                keywordMap[keywordIdentifier].clicks += parseInt(kw.clicks) || 0;
             });
 
             const keywordArray = Object.values(keywordMap)

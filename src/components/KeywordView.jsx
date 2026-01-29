@@ -383,28 +383,33 @@ function KeywordView({ selectedFilter, onClearFilter }) {
                             </tr>
                         </thead>
                         <tbody>
-                            {filteredKeywords.map((keyword, index) => (
-                                <tr key={index}>
-                                    <td className="campaign-cell">{keyword.keyword || 'N/A'}</td>
-                                    <td className="campaign-cell">{keyword.campaign || 'N/A'}</td>
-                                    <td className="highlight-cell">{formatValue(keyword.cost, 'currency')}</td>
-                                    <td>{formatValue(keyword.avgcost, 'currency')}</td>
-                                    <td>{formatValue(keyword.convvalue, 'currency')}</td>
-                                    <td>{formatValue(keyword.interactions, 'integer')}</td>
-                                    <td>{formatValue(keyword.interactionrate, 'percent')}</td>
-                                    <td>{formatValue(keyword.engagements, 'integer')}</td>
-                                    <td>{formatValue(keyword.engagementrate, 'percent')}</td>
-                                    <td>{formatValue(keyword.ctr, 'percent')}</td>
-                                    <td>{formatValue(keyword.conversions, 'number')}</td>
-                                    <td className="revenue-cell">{formatValue(keyword.revenue, 'currency')}</td>
-                                    <td>{formatValue(keyword.clicks, 'integer')}</td>
-                                    <td className="highlight-cell">{formatValue(keyword.roas, 'number', 2)}</td>
-                                    <td>{formatValue(keyword.global_average, 'number')}</td>
-                                    <td>{formatBoolean(keyword.global_avg_cost)}</td>
-                                    <td>{formatValue(keyword.min_expenseindex, 'number')}</td>
-                                    <td>{formatValue(keyword.max_expenseindex, 'number')}</td>
-                                </tr>
-                            ))}
+                            {filteredKeywords.map((keyword, index) => {
+                                const displayName = keyword.keyword && keyword.keyword.trim() !== '' && keyword.keyword !== '0'
+                                    ? keyword.keyword
+                                    : `Keyword ${keyword.keyword_id || 'N/A'}`;
+                                return (
+                                    <tr key={index}>
+                                        <td className="campaign-cell">{displayName}</td>
+                                        <td className="campaign-cell">{keyword.campaign || 'N/A'}</td>
+                                        <td className="highlight-cell">{formatValue(keyword.cost, 'currency')}</td>
+                                        <td>{formatValue(keyword.avgcost, 'currency')}</td>
+                                        <td>{formatValue(keyword.convvalue, 'currency')}</td>
+                                        <td>{formatValue(keyword.interactions, 'integer')}</td>
+                                        <td>{formatValue(keyword.interactionrate, 'percent')}</td>
+                                        <td>{formatValue(keyword.engagements, 'integer')}</td>
+                                        <td>{formatValue(keyword.engagementrate, 'percent')}</td>
+                                        <td>{formatValue(keyword.ctr, 'percent')}</td>
+                                        <td>{formatValue(keyword.conversions, 'number')}</td>
+                                        <td className="revenue-cell">{formatValue(keyword.revenue, 'currency')}</td>
+                                        <td>{formatValue(keyword.clicks, 'integer')}</td>
+                                        <td className="highlight-cell">{formatValue(keyword.roas, 'number', 2)}</td>
+                                        <td>{formatValue(keyword.global_average, 'number')}</td>
+                                        <td>{formatBoolean(keyword.global_avg_cost)}</td>
+                                        <td>{formatValue(keyword.min_expenseindex, 'number')}</td>
+                                        <td>{formatValue(keyword.max_expenseindex, 'number')}</td>
+                                    </tr>
+                                );
+                            })}
                         </tbody>
                     </table>
                 </div>
