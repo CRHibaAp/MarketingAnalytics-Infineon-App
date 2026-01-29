@@ -212,96 +212,22 @@ function AdView({ selectedFilter, onClearFilter }) {
         setClusteringLoading(true);
 
         try {
-            const clusterData = [
-                {
-                    id: 0,
-                    name: 'Minimal Investment Ads',
-                    description: 'Low spend ads with minimal returns but showing some engagement potential',
-                    size: 253,
-                    percentage: 16.6,
-                    totalSpend: 37544.26,
-                    avgCPC: 0.03,
-                    conversionRate: 0.17,
-                    avgCTR: 3.60,
-                    avgROAS: 0.08,
-                    avgCost: 148.40,
-                    avgConversions: 9
-                },
-                {
-                    id: 1,
-                    name: 'Inactive Ads',
-                    description: 'Ads with zero spend and no performance metrics - candidates for removal or reactivation',
-                    size: 294,
-                    percentage: 19.3,
-                    totalSpend: 0.00,
-                    avgCPC: 0.00,
-                    conversionRate: 0.00,
-                    avgCTR: 0.00,
-                    avgROAS: 0.00,
-                    avgCost: 0.00,
-                    avgConversions: 0
-                },
-                {
-                    id: 2,
-                    name: 'Non-Converting Low Spend',
-                    description: 'Ads with modest spend but failing to generate any conversions',
-                    size: 48,
-                    percentage: 3.2,
-                    totalSpend: 11093.75,
-                    avgCPC: 0.39,
-                    conversionRate: 0.00,
-                    avgCTR: 2.87,
-                    avgROAS: 0.00,
-                    avgCost: 231.12,
-                    avgConversions: 0
-                },
-                {
-                    id: 3,
-                    name: 'Premium Performers',
-                    description: 'Highest performing ads accounting for 99.6% of total spend with excellent ROAS and conversion rates',
-                    size: 899,
-                    percentage: 59.0,
-                    totalSpend: 21975583.57,
-                    avgCPC: 1.40,
-                    conversionRate: 42.71,
-                    avgCTR: 5.74,
-                    avgROAS: 1.49,
-                    avgCost: 24444.48,
-                    avgConversions: 11718
-                },
-                {
-                    id: 4,
-                    name: 'Low Engagement',
-                    description: 'Ads with minimal engagement and no conversions despite moderate spend',
-                    size: 29,
-                    percentage: 1.9,
-                    totalSpend: 31508.46,
-                    avgCPC: 0.65,
-                    conversionRate: 0.00,
-                    avgCTR: 0.69,
-                    avgROAS: 0.00,
-                    avgCost: 1086.50,
-                    avgConversions: 0
+            const apiUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ad-clustering`;
+
+            const response = await fetch(apiUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`
                 }
-            ];
+            });
 
-            const formattedClusters = clusterData.map(cluster => ({
-                name: cluster.name,
-                description: cluster.description,
-                campaigns: [],
-                characteristics: [
-                    `Total Ads: ${cluster.size.toLocaleString('en-US')} (${cluster.percentage}%)`,
-                    `Total Spend: $${cluster.totalSpend.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-                    `Average CPC: $${cluster.avgCPC.toFixed(2)}`,
-                    `Conversion Rate: ${cluster.conversionRate.toFixed(2)}%`,
-                    `Average CTR: ${cluster.avgCTR.toFixed(2)}%`,
-                    `Average ROAS: ${cluster.avgROAS.toFixed(2)}x`,
-                    `Average Cost per Ad: $${cluster.avgCost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-                    `Average Conversions: ${cluster.avgConversions.toLocaleString('en-US')}`
-                ]
-            }));
+            if (!response.ok) {
+                throw new Error('Failed to load clustering data');
+            }
 
-            setClusters(formattedClusters);
+            const data = await response.json();
+            setClusters(data.clusters || []);
             setInsightsLoaded(true);
         } catch (error) {
             console.error('Error loading clusters:', error);
@@ -426,11 +352,6 @@ function AdView({ selectedFilter, onClearFilter }) {
             )}
 
             <div className="data-table-card">
-                <div className="table-stats">
-                    <span className="table-total">
-                        Total Spend: €{filteredAds.reduce((sum, a) => sum + (parseFloat(a.cost) || 0), 0).toFixed(2)}
-                    </span>
-                </div>
                 <div className="table-container">
                     <table className="data-table">
                         <thead>

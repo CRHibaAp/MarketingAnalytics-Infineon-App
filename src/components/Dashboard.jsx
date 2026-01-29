@@ -252,7 +252,7 @@ function Dashboard({ stats, onNavigate }) {
             <div className="dashboard-header">
                 <div>
                     <h2>Campaign Performance Overview</h2>
-                    <p className="data-period-notice">Annual Performance Data (12-Month Period)</p>
+                    <p className="data-period-notice">Annual Performance Data (2024-2025)</p>
                     <p>Cross-dimensional performance analysis revealing spend efficiency patterns, engagement anomalies, and conversion opportunity clusters across your campaign ecosystem</p>
                 </div>
             </div>

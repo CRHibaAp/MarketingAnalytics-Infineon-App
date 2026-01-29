@@ -535,9 +535,6 @@ function CampaignView({ selectedFilter, onClearFilter }) {
       )}
 
       <div className="data-table-card">
-        <div className="table-stats">
-          <span className="table-total">Total Spend: €{filteredCampaigns.reduce((sum, c) => sum + (c.cost || 0), 0).toFixed(2)}</span>
-        </div>
         <div className="table-container">
           <table className="data-table">
             <thead>

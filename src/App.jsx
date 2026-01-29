@@ -139,15 +139,17 @@ function App() {
 
     const loadStats = async () => {
         try {
-            const [campaignsRes, locationsRes, adsRes] = await Promise.all([
+            const [campaignsRes, locationsRes, adsRes, keywordsRes] = await Promise.all([
                 supabase.from('campaigns').select('*'),
                 supabase.from('locations').select('*'),
-                supabase.from('ads').select('*')
+                supabase.from('ads').select('*'),
+                supabase.from('keywords').select('*')
             ]);
 
             const campaignsData = campaignsRes.data || [];
             const locationsData = locationsRes.data || [];
             const adsData = adsRes.data || [];
+            const keywordsData = keywordsRes.data || [];
 
             const campaignMap = {};
             campaignsData.forEach(camp => {
@@ -169,9 +171,24 @@ function App() {
             });
 
             const uniqueCampaigns = Object.values(campaignMap);
-            const totalCost = uniqueCampaigns.reduce((sum, c) => sum + c.cost, 0);
-            const totalClicks = uniqueCampaigns.reduce((sum, c) => sum + c.clicks, 0);
-            const totalConversions = uniqueCampaigns.reduce((sum, c) => sum + c.conversions, 0);
+
+            const campaignsCost = campaignsData.reduce((sum, c) => sum + (parseFloat(c.cost) || 0), 0);
+            const adsCost = adsData.reduce((sum, a) => sum + (parseFloat(a.cost) || 0), 0);
+            const keywordsCost = keywordsData.reduce((sum, k) => sum + (parseFloat(k.cost) || 0), 0);
+            const locationsCost = locationsData.reduce((sum, l) => sum + (parseFloat(l.cost) || 0), 0);
+            const totalCost = campaignsCost + adsCost + keywordsCost + locationsCost;
+
+            const campaignsClicks = campaignsData.reduce((sum, c) => sum + (parseInt(c.clicks) || 0), 0);
+            const adsClicks = adsData.reduce((sum, a) => sum + (parseInt(a.clicks) || 0), 0);
+            const keywordsClicks = keywordsData.reduce((sum, k) => sum + (parseInt(k.clicks) || 0), 0);
+            const locationsClicks = locationsData.reduce((sum, l) => sum + (parseInt(l.clicks) || 0), 0);
+            const totalClicks = campaignsClicks + adsClicks + keywordsClicks + locationsClicks;
+
+            const campaignsConversions = campaignsData.reduce((sum, c) => sum + (parseFloat(c.conversions) || 0), 0);
+            const adsConversions = adsData.reduce((sum, a) => sum + (parseFloat(a.conversions) || 0), 0);
+            const keywordsConversions = keywordsData.reduce((sum, k) => sum + (parseFloat(k.conversions) || 0), 0);
+            const locationsConversions = locationsData.reduce((sum, l) => sum + (parseFloat(l.conversions) || 0), 0);
+            const totalConversions = campaignsConversions + adsConversions + keywordsConversions + locationsConversions;
 
             const totalCTRSum = uniqueCampaigns.reduce((sum, c) => sum + c.ctr, 0);
             const avgCTR = uniqueCampaigns.length > 0 ? totalCTRSum / uniqueCampaigns.length : 0;

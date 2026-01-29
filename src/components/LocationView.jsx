@@ -212,94 +212,22 @@ function LocationView({ selectedFilter, onClearFilter }) {
         setClusteringLoading(true);
 
         try {
-            const clusterData = [
-                {
-                    id: 0,
-                    name: 'High-Engagement Standard High-Converting',
-                    description: 'Strong engagement and conversion rates with moderate costs, representing premium markets with excellent ROI potential',
-                    size: 1862,
-                    percentage: 6.9,
-                    avgCTR: 31.38,
-                    medianCTR: 27.27,
-                    interactionRate: 43.93,
-                    conversionRate: 44.84,
-                    avgCPC: 1.59,
-                    medianCPC: 0.95,
-                    costPerConversion: 26.97,
-                    avgCost: 1.37,
-                    totalCost: 38257.86,
-                    totalClicks: 149495,
-                    totalInteractions: 10156736,
-                    totalConversions: 1840,
-                    interactionEfficiency: 52.14,
-                    clickEfficiency: 6.43
-                },
-                {
-                    id: 1,
-                    name: 'Medium-Engagement Premium Moderate-Converting',
-                    description: 'Largest cluster with balanced performance metrics, representing stable markets with consistent returns',
-                    size: 20223,
-                    percentage: 74.6,
-                    avgCTR: 5.89,
-                    medianCTR: 5.00,
-                    interactionRate: 6.40,
-                    conversionRate: 30.44,
-                    avgCPC: 1.61,
-                    medianCPC: 1.21,
-                    costPerConversion: 14.39,
-                    avgCost: 1.59,
-                    totalCost: 904462.27,
-                    totalClicks: 2068322,
-                    totalInteractions: 2639523,
-                    totalConversions: 26158,
-                    interactionEfficiency: 5.19,
-                    clickEfficiency: 4.35
-                },
-                {
-                    id: 2,
-                    name: 'Low-Engagement Budget Low-Converting',
-                    description: 'Low engagement and conversion rates with minimal costs, representing budget markets requiring optimization or phase-out',
-                    size: 5031,
-                    percentage: 18.6,
-                    avgCTR: 4.36,
-                    medianCTR: 3.68,
-                    interactionRate: 5.32,
-                    conversionRate: 1.13,
-                    avgCPC: 0.02,
-                    medianCPC: 0.02,
-                    costPerConversion: 10.97,
-                    avgCost: 0.02,
-                    totalCost: 117384.41,
-                    totalClicks: 7131037,
-                    totalInteractions: 7643521,
-                    totalConversions: 6393,
-                    interactionEfficiency: 71.75,
-                    clickEfficiency: 62.99
+            const apiUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/location-clustering`;
+
+            const response = await fetch(apiUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`
                 }
-            ];
+            });
 
-            const formattedClusters = clusterData.map(cluster => ({
-                name: cluster.name,
-                description: cluster.description,
-                campaigns: [],
-                characteristics: [
-                    `Total Locations: ${cluster.size.toLocaleString('en-US')} (${cluster.percentage}%)`,
-                    `CTR: ${cluster.avgCTR.toFixed(2)}% (Median: ${cluster.medianCTR.toFixed(2)}%)`,
-                    `Interaction Rate: ${cluster.interactionRate.toFixed(2)}%`,
-                    `Conversion Rate: ${cluster.conversionRate.toFixed(2)}%`,
-                    `Average CPC: $${cluster.avgCPC.toFixed(2)} (Median: $${cluster.medianCPC.toFixed(2)})`,
-                    `Cost per Conversion: $${cluster.costPerConversion.toFixed(2)}`,
-                    `Average Cost: $${cluster.avgCost.toFixed(2)}`,
-                    `Total Spend: $${cluster.totalCost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-                    `Total Clicks: ${cluster.totalClicks.toLocaleString('en-US')}`,
-                    `Total Interactions: ${cluster.totalInteractions.toLocaleString('en-US')}`,
-                    `Total Conversions: ${cluster.totalConversions.toLocaleString('en-US')}`,
-                    `Interaction Efficiency: ${cluster.interactionEfficiency.toFixed(2)} interactions/$`,
-                    `Click Efficiency: ${cluster.clickEfficiency.toFixed(2)} clicks/$`
-                ]
-            }));
+            if (!response.ok) {
+                throw new Error('Failed to load clustering data');
+            }
 
-            setClusters(formattedClusters);
+            const data = await response.json();
+            setClusters(data.clusters || []);
             setInsightsLoaded(true);
         } catch (error) {
             console.error('Error loading clusters:', error);
@@ -520,9 +448,6 @@ function LocationView({ selectedFilter, onClearFilter }) {
             )}
 
             <div className="data-table-card">
-                <div className="table-stats">
-                    <span className="table-total">Total Spend: €{filteredLocations.reduce((sum, l) => sum + (parseFloat(l.cost) || 0), 0).toFixed(2)}</span>
-                </div>
                 <div className="table-container">
                     <table className="data-table">
                         <thead>

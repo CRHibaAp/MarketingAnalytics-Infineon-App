@@ -220,82 +220,22 @@ function KeywordView({ selectedFilter, onClearFilter }) {
         setClusteringLoading(true);
 
         try {
-            const clusterData = [
-                {
-                    id: 0,
-                    name: 'Moderate-Performance High-Spend',
-                    description: 'Keywords with moderate ROAS and high engagement, representing solid performers with room for optimization',
-                    size: 442,
-                    percentage: 9.4,
-                    avgROAS: 5.11,
-                    medianROAS: 0.80,
-                    avgCTR: 8.38,
-                    conversionRate: 215.14,
-                    avgCPC: 2.21,
-                    costPerConversion: 1.57,
-                    totalCost: 5848774.38,
-                    totalRevenue: 0.00,
-                    totalClicks: 43845740,
-                    totalConversions: 3311356,
-                    interactionRate: 8.38
-                },
-                {
-                    id: 1,
-                    name: 'Low-Performance High-Spend',
-                    description: 'Largest cluster with minimal ROAS and engagement, requiring immediate optimization or budget reallocation',
-                    size: 4090,
-                    percentage: 86.8,
-                    avgROAS: 0.03,
-                    medianROAS: 0.00,
-                    avgCTR: 4.57,
-                    conversionRate: 4.91,
-                    avgCPC: 0.65,
-                    costPerConversion: 36.42,
-                    totalCost: 468040.85,
-                    totalRevenue: 0.00,
-                    totalClicks: 591985,
-                    totalConversions: 75367,
-                    interactionRate: 4.57
-                },
-                {
-                    id: 2,
-                    name: 'Low-Performance High-Spend',
-                    description: 'Small cluster with high engagement but poor conversion efficiency, indicating targeting or landing page issues',
-                    size: 181,
-                    percentage: 3.8,
-                    avgROAS: 0.11,
-                    medianROAS: 0.00,
-                    avgCTR: 27.94,
-                    conversionRate: 13.33,
-                    avgCPC: 1.52,
-                    costPerConversion: 89.58,
-                    totalCost: 248770.01,
-                    totalRevenue: 0.00,
-                    totalClicks: 871033,
-                    totalConversions: 111419,
-                    interactionRate: 28.18
+            const apiUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/keyword-clustering`;
+
+            const response = await fetch(apiUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`
                 }
-            ];
+            });
 
-            const formattedClusters = clusterData.map(cluster => ({
-                name: cluster.name,
-                description: cluster.description,
-                campaigns: [],
-                characteristics: [
-                    `Total Keywords: ${cluster.size.toLocaleString('en-US')} (${cluster.percentage}%)`,
-                    `ROAS: ${cluster.avgROAS.toFixed(2)}x (Median: ${cluster.medianROAS.toFixed(2)}x)`,
-                    `CTR: ${cluster.avgCTR.toFixed(2)}%`,
-                    `Conversion Rate: ${cluster.conversionRate.toFixed(2)}%`,
-                    `Average CPC: $${cluster.avgCPC.toFixed(2)}`,
-                    `Cost per Conversion: $${cluster.costPerConversion.toFixed(2)}`,
-                    `Total Spend: $${cluster.totalCost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-                    `Total Clicks: ${cluster.totalClicks.toLocaleString('en-US')}`,
-                    `Total Conversions: ${cluster.totalConversions.toLocaleString('en-US')}`,
-                    `Interaction Rate: ${cluster.interactionRate.toFixed(2)}%`
-                ]
-            }));
+            if (!response.ok) {
+                throw new Error('Failed to load clustering data');
+            }
 
-            setClusters(formattedClusters);
+            const data = await response.json();
+            setClusters(data.clusters || []);
             setInsightsLoaded(true);
         } catch (error) {
             console.error('Error loading clusters:', error);
@@ -415,9 +355,6 @@ function KeywordView({ selectedFilter, onClearFilter }) {
             )}
 
             <div className="data-table-card">
-                <div className="table-stats">
-                    <span className="table-total">Total Spend: €{filteredKeywords.reduce((sum, k) => sum + (parseFloat(k.cost) || 0), 0).toFixed(2)}</span>
-                </div>
                 <div className="table-container">
                     <table className="data-table">
                         <thead>
