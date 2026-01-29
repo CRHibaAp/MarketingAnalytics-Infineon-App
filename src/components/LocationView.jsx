@@ -21,13 +21,14 @@ function LocationView({ selectedFilter, onClearFilter }) {
     const [samplesLoading, setSamplesLoading] = useState(false);
 
     const formatSheetTypeName = (type) => {
-        return type
-            .replace(/_/g, ' ')
-            .replace(/AvgCost Highest GlobalAvg False/g, 'Highest Average Cost (Below Global Average)')
-            .replace(/AvgCost Highest GlobalAvg True/g, 'Highest Average Cost (Above Global Average)')
-            .replace(/Higher Expense Trend Than500/g, 'Higher Expense Trend (Above €500)')
-            .replace(/Lower Expense Trend Than500/g, 'Lower Expense Trend (Below €500)')
-            .replace(/ROAS/g, 'ROAS');
+        const nameMap = {
+            'High Cost': 'Highest Average Cost (Above Global Average)',
+            'Low Cost': 'Highest Average Cost (Below Global Average)',
+            'Higher Expense Trend': 'Highest Expense Trend (Above €500)',
+            'Lower Expense Trend': 'Lowest Expense Trend (Below €500)',
+            'ROAS': 'ROAS'
+        };
+        return nameMap[type] || type;
     };
 
     const toggleSheetType = (type) => {

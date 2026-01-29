@@ -21,16 +21,17 @@ function CampaignView({ selectedFilter, onClearFilter }) {
   const [samplesLoading, setSamplesLoading] = useState(false);
 
   const formatSheetTypeName = (type) => {
-    return type
-      .replace(/_/g, ' ')
-      .replace(/AvgCost Highest GlobalAvg False/g, 'Highest Average Cost (Below Global Average)')
-      .replace(/AvgCost Highest GlobalAvg True/g, 'Highest Average Cost (Above Global Average)')
-      .replace(/AvgEngagement Lower GlobalAvg False/g, 'Lower Average Engagement (Below Global Average)')
-      .replace(/AvgEngagement Lower GlobalAvg True/g, 'Lower Average Engagement (Above Global Average)')
-      .replace(/Higher Expense Trend Than500/g, 'Higher Expense Trend (Above €500)')
-      .replace(/Lower Expense Trend Than500/g, 'Lower Expense Trend (Below €500)')
-      .replace(/Page Engagement Trend/g, 'Page Engagement Trend')
-      .replace(/ROAS/g, 'ROAS');
+    const nameMap = {
+      'High Cost': 'Highest Average Cost (Above Global Average)',
+      'Low Cost': 'Highest Average Cost (Below Global Average)',
+      'High Engagement': 'Highest Average Engagement (Above Global Average)',
+      'Low Engagement': 'Highest Average Engagement (Below Global Average)',
+      'Higher Expense Trend': 'Highest Expense Trend (Above €500)',
+      'Lower Expense Trend': 'Lowest Expense Trend (Below €500)',
+      'Page Engagement Trend': 'Page Engagement Trend',
+      'ROAS': 'ROAS'
+    };
+    return nameMap[type] || type;
   };
 
   const toggleSheetType = (type) => {

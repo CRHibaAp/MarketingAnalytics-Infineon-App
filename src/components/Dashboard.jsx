@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react';
 import { TrendingUp, TrendingDown, DollarSign, MousePointerClick, Target, MapPin, Hash, Users, Trophy, Award, Crown } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell } from 'recharts';
 import { supabase } from '../lib/supabase';
-import AnalysisCategories from './AnalysisCategories';
 import ActionableInsights from './ActionableInsights';
 import './Dashboard.css';
 
@@ -212,7 +211,7 @@ function Dashboard({ stats, onNavigate }) {
 
     const statCards = [
         {
-            title: 'Total Spend (Annual)',
+            title: 'Total Spend',
             value: `€${parseFloat(stats.totalCost).toLocaleString()}`,
             icon: DollarSign,
             color: '#10b981',
@@ -220,7 +219,7 @@ function Dashboard({ stats, onNavigate }) {
             trendKey: 'costTrend'
         },
         {
-            title: 'Total Clicks (Annual)',
+            title: 'Total Clicks',
             value: parseInt(stats.totalClicks).toLocaleString(),
             icon: MousePointerClick,
             color: '#34d399',
@@ -228,7 +227,7 @@ function Dashboard({ stats, onNavigate }) {
             trendKey: 'clicksTrend'
         },
         {
-            title: 'Conversions (Annual)',
+            title: 'Conversions',
             value: parseFloat(stats.totalConversions).toLocaleString(),
             icon: Target,
             color: '#6ee7b7',
@@ -236,7 +235,7 @@ function Dashboard({ stats, onNavigate }) {
             trendKey: 'conversionsTrend'
         },
         {
-            title: 'Avg CTR (Annual)',
+            title: 'Avg CTR',
             value: `${stats.avgCTR}%`,
             icon: TrendingUp,
             color: '#f59e0b',
@@ -252,7 +251,6 @@ function Dashboard({ stats, onNavigate }) {
             <div className="dashboard-header">
                 <div>
                     <h2>Campaign Performance Overview</h2>
-                    <p className="data-period-notice">Annual Performance Data (2024-2025)</p>
                     <p>Cross-dimensional performance analysis revealing spend efficiency patterns, engagement anomalies, and conversion opportunity clusters across your campaign ecosystem</p>
                 </div>
             </div>
@@ -261,7 +259,7 @@ function Dashboard({ stats, onNavigate }) {
                 <div className="stat-card">
                     <div className="stat-header">
                         <div className="stat-title-row">
-                            <h3>Total Spend (Annual)</h3>
+                            <h3>Total Spend</h3>
                             {trends.costTrend !== 0 && (
                                 <span className={`trend-indicator ${trends.costTrend >= 0 ? 'trend-up' : 'trend-down'}`}>
                                     {trends.costTrend >= 0 ? <TrendingUp size={16} /> : <TrendingDown size={16} />}
@@ -276,7 +274,7 @@ function Dashboard({ stats, onNavigate }) {
                 <div className="stat-card">
                     <div className="stat-header">
                         <div className="stat-title-row">
-                            <h3>Total Clicks (Annual)</h3>
+                            <h3>Total Clicks</h3>
                             {trends.clicksTrend !== 0 && (
                                 <span className={`trend-indicator ${trends.clicksTrend >= 0 ? 'trend-up' : 'trend-down'}`}>
                                     {trends.clicksTrend >= 0 ? <TrendingUp size={16} /> : <TrendingDown size={16} />}
@@ -291,7 +289,7 @@ function Dashboard({ stats, onNavigate }) {
                 <div className="stat-card">
                     <div className="stat-header">
                         <div className="stat-title-row">
-                            <h3>Conversions (Annual)</h3>
+                            <h3>Conversions</h3>
                             {trends.conversionsTrend !== 0 && (
                                 <span className={`trend-indicator ${trends.conversionsTrend >= 0 ? 'trend-up' : 'trend-down'}`}>
                                     {trends.conversionsTrend >= 0 ? <TrendingUp size={16} /> : <TrendingDown size={16} />}
@@ -306,7 +304,7 @@ function Dashboard({ stats, onNavigate }) {
                 <div className="stat-card">
                     <div className="stat-header">
                         <div className="stat-title-row">
-                            <h3>Avg CTR (Annual)</h3>
+                            <h3>Avg CTR</h3>
                             {trends.ctrTrend !== 0 && (
                                 <span className={`trend-indicator ${trends.ctrTrend >= 0 ? 'trend-up' : 'trend-down'}`}>
                                     {trends.ctrTrend >= 0 ? <TrendingUp size={16} /> : <TrendingDown size={16} />}
@@ -320,8 +318,6 @@ function Dashboard({ stats, onNavigate }) {
             </div>
 
             <ActionableInsights />
-
-            <AnalysisCategories onCategoryClick={(categoryId) => console.log('Category clicked:', categoryId)} onNavigate={onNavigate} />
 
             <div className="competitors-section">
                 <div className="competitors-header">
