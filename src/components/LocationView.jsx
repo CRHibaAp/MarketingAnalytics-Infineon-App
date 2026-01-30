@@ -226,16 +226,19 @@ function LocationView({ selectedFilter, onClearFilter }) {
                     recommendation: "Review performance"
                 };
 
-                // Update characteristics with actual data
+                // Update characteristics with actual data and explanations
                 const updatedCharacteristics = clusterInfo.characteristics.map(char => {
                     if (char.includes("ROAS")) {
-                        return char.replace(/ROAS[^,]*/, `Average ROAS: ${avgRoas}`);
+                        const explanation = avgRoas !== 'N/A' ? ` (every €1 spent returns €${avgRoas} in revenue)` : ' (no valid ROAS data available)';
+                        return `Average ROAS: ${avgRoas}${explanation}`;
                     }
                     if (char.includes("budget")) {
-                        return char.replace(/budget[^,]*/, `Average cost: €${avgCost}`);
+                        const explanation = avgCost !== 'N/A' ? ` (average cost per location in this cluster)` : ' (no valid cost data available)';
+                        return `Average cost: €${avgCost}${explanation}`;
                     }
                     if (char.includes("revenue")) {
-                        return char.replace(/revenue[^,]*/, `Average impressions: ${avgImpr}`);
+                        const explanation = avgImpr !== 'N/A' ? ` (average impressions per location in this cluster)` : ' (no valid impression data available)';
+                        return `Average impressions: ${avgImpr}${explanation}`;
                     }
                     return char;
                 });

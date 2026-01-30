@@ -232,16 +232,19 @@ function KeywordView({ selectedFilter, onClearFilter }) {
                     recommendation: "Review performance"
                 };
 
-                // Update characteristics with actual data
+                // Update characteristics with actual data and explanations
                 const updatedCharacteristics = clusterInfo.characteristics.map(char => {
                     if (char.includes("ROAS")) {
-                        return char.replace(/ROAS[^,]*/, `Average ROAS: ${avgRoas}`);
+                        const explanation = avgRoas !== 'N/A' ? ` (every €1 spent returns €${avgRoas} in revenue)` : ' (no valid ROAS data available)';
+                        return `Average ROAS: ${avgRoas}${explanation}`;
                     }
                     if (char.includes("budget")) {
-                        return char.replace(/budget[^,]*/, `Average cost: €${avgCost}`);
+                        const explanation = avgCost !== 'N/A' ? ` (average cost per keyword in this cluster)` : ' (no valid cost data available)';
+                        return `Average cost: €${avgCost}${explanation}`;
                     }
                     if (char.includes("engagement")) {
-                        return char.replace(/engagement[^,]*/, `Average CTR: ${avgCtr}%`);
+                        const explanation = avgCtr !== 'N/A' ? ` (percentage of impressions that resulted in clicks)` : ' (no valid CTR data available)';
+                        return `Average CTR: ${avgCtr}${explanation}`;
                     }
                     return char;
                 });

@@ -231,16 +231,19 @@ function AdView({ selectedFilter, onClearFilter }) {
                     recommendation: "Review performance"
                 };
 
-                // Update characteristics with actual data
+                // Update characteristics with actual data and explanations
                 const updatedCharacteristics = clusterInfo.characteristics.map(char => {
                     if (char.includes("ROAS")) {
-                        return char.replace(/ROAS[^,]*/, `Average ROAS: ${avgRoas}`);
+                        const explanation = avgRoas !== 'N/A' ? ` (every €1 spent returns €${avgRoas} in revenue)` : ' (no valid ROAS data available)';
+                        return `Average ROAS: ${avgRoas}${explanation}`;
                     }
                     if (char.includes("cost")) {
-                        return char.replace(/cost[^,]*/, `Average cost: €${avgCost}`);
+                        const explanation = avgCost !== 'N/A' ? ` (average cost per ad in this cluster)` : ' (no valid cost data available)';
+                        return `Average cost: €${avgCost}${explanation}`;
                     }
                     if (char.includes("CTR")) {
-                        return char.replace(/CTR[^,]*/, `Average CTR: ${avgCtr}%`);
+                        const explanation = avgCtr !== 'N/A' ? ` (percentage of impressions that resulted in clicks)` : ' (no valid CTR data available)';
+                        return `Average CTR: ${avgCtr}${explanation}`;
                     }
                     return char;
                 });

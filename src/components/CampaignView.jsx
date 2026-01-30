@@ -281,16 +281,19 @@ function CampaignView({ selectedFilter, onClearFilter }) {
           recommendation: "Review performance"
         };
 
-        // Update characteristics with actual data
+// Update characteristics with actual data and explanations
         const updatedCharacteristics = clusterInfo.characteristics.map(char => {
-          if (char.includes("ROAS")) {
-            return char.replace(/ROAS[^,]*/, `Average ROAS: ${avgRoas}`);
-          }
-          if (char.includes("cost")) {
-            return char.replace(/cost[^,]*/, `Average cost: €${avgCost}`);
-          }
-          if (char.includes("CTR")) {
-            return char.replace(/CTR[^,]*/, `Average CTR: ${avgCtr}%`);
+            if (char.includes("ROAS")) {
+                const explanation = avgRoas !== 'N/A' ? ` (every €1 spent returns €${avgRoas} in revenue)` : ' (no valid ROAS data available)';
+                return `Average ROAS: ${avgRoas}${explanation}`;
+            }
+            if (char.includes("cost")) {
+                const explanation = avgCost !== 'N/A' ? ` (average cost per campaign in this cluster)` : ' (no valid cost data available)';
+                return `Average cost: €${avgCost}${explanation}`;
+            }
+            if (char.includes("CTR")) {
+                const explanation = avgCtr !== 'N/A' ? ` (percentage of impressions that resulted in clicks)` : ' (no valid CTR data available)';
+                return `Average CTR: ${avgCtr}${explanation}`;
           }
           return char;
         });
@@ -326,9 +329,11 @@ function CampaignView({ selectedFilter, onClearFilter }) {
   }, [filteredCampaigns]);
 
   useEffect(() => {
-    loadRepresentativeSamples();
+    // Load clustering independently
+    if (!insightsLoaded) {
+      handleClustering();
+    }
   }, []);
-
   const loadRepresentativeSamples = async () => {
     setSamplesLoading(true);
     const data = await loadCSV('/data/Kexamples/campaign_representative_samples.csv');
