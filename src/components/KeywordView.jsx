@@ -236,24 +236,19 @@ function KeywordView({ selectedFilter, onClearFilter }) {
                     explanations.push("No valid CTR data available for this cluster");
                 }
 
+                // Add top keyword names to metrics
+                const topKeywordNames = keywords.slice(0, 5).map(k => k.keyword || k.criteria || 'Unknown').filter(name => name !== 'Unknown');
+                if (topKeywordNames.length > 0) {
+                    metrics.push(`Top keywords: ${topKeywordNames.join(', ')}`);
+                    explanations.push(`Key keywords in this cluster that contribute to the overall performance metrics`);
+                }
+
                 clusters.push({
                     name: clusterInfo.name,
                     description: clusterInfo.description,
                     metrics: metrics,
                     explanations: explanations,
                     recommendation: clusterInfo.recommendation,
-                    keywordCount: keywords.length,
-                    specificKeywords: keywords.slice(0, 15).map((k) => ({
-                        name: k.keyword || k.criteria || 'Unknown Keyword',
-                        cost: parseFloat(k.cost) || 0,
-                        roas: parseFloat(k['conv_value___cost']) || null,
-                        ctr: parseFloat(k.ctr) || null,
-                        clicks: parseFloat(k.clicks) || 0,
-                        conversions: parseFloat(k.conversions) || 0,
-                        status: clusterInfo.name === 'High-Value Keywords' ? 'Excellent' :
-                               clusterInfo.name === 'Rising Stars' ? 'Growing' :
-                               clusterInfo.name === 'Volume Drivers' ? 'High Volume' : 'Monitor'
-                    })),
                 });
             });
 
@@ -470,36 +465,6 @@ function KeywordView({ selectedFilter, onClearFilter }) {
                                                 ))}
                                             </ul>
                                         </div>
-
-                                        {cluster.specificKeywords && cluster.specificKeywords.length > 0 && (
-                                            <div className="cluster-keywords">
-                                                <div className="cluster-section-header">
-                                                    <strong>Specific Keywords in this Cluster ({cluster.keywordCount} total):</strong>
-                                                </div>
-                                                <div className="keywords-list">
-                                                    {cluster.specificKeywords.map((keyword, idx) => (
-                                                        <div key={idx} className={`keyword-item ${keyword.status.toLowerCase().replace(' ', '-')}`}>
-                                                            <div className="keyword-name">
-                                                                <strong>{keyword.name}</strong>
-                                                                <span className={`status-badge ${keyword.status.toLowerCase().replace(' ', '-')}`}>
-                                                                    {keyword.status}
-                                                                </span>
-                                                            </div>
-                                                            <div className="keyword-metrics">
-                                                                <span>Cost: €{keyword.cost.toFixed(2)}</span>
-                                                                {keyword.roas && <span>ROAS: {keyword.roas.toFixed(2)}</span>}
-                                                                {keyword.ctr && <span>CTR: {(keyword.ctr * 100).toFixed(2)}%</span>}
-                                                                <span>Clicks: {keyword.clicks}</span>
-                                                                <span>Convs: {keyword.conversions}</span>
-                                                            </div>
-                                                        </div>
-                                                    ))}
-                                                </div>
-                                                {cluster.keywordCount > 15 && (
-                                                    <p className="more-keywords-note">... and {cluster.keywordCount - 15} more keywords</p>
-                                                )}
-                                            </div>
-                                        )}
                                     </div>
                                 </div>
                             );

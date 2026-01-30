@@ -231,24 +231,19 @@ function LocationView({ selectedFilter, onClearFilter }) {
                     explanations.push("No valid impression data available for this cluster");
                 }
 
+                // Add top location names to metrics
+                const topLocationNames = locations.slice(0, 5).map(l => l.location || l.city || 'Unknown').filter(name => name !== 'Unknown');
+                if (topLocationNames.length > 0) {
+                    metrics.push(`Top locations: ${topLocationNames.join(', ')}`);
+                    explanations.push(`Key locations in this cluster that contribute to the overall performance metrics`);
+                }
+
                 clusters.push({
                     name: clusterInfo.name,
                     description: clusterInfo.description,
                     metrics: metrics,
                     explanations: explanations,
                     recommendation: clusterInfo.recommendation,
-                    locationCount: locations.length,
-                    specificLocations: locations.slice(0, 15).map((l) => ({
-                        name: l.location || l.city || 'Unknown Location',
-                        cost: parseFloat(l.cost) || 0,
-                        roas: parseFloat(l['conv_value___cost']) || null,
-                        ctr: parseFloat(l.ctr) || null,
-                        clicks: parseFloat(l.clicks) || 0,
-                        conversions: parseFloat(l.conversions) || 0,
-                        status: clusterInfo.name === 'High-Performing Locations' ? 'Excellent' :
-                               clusterInfo.name === 'Efficient Markets' ? 'Efficient' :
-                               clusterInfo.name === 'Needs Optimization' ? 'Needs Attention' : 'Monitor'
-                    })),
                 });
             });
 
@@ -532,36 +527,6 @@ function LocationView({ selectedFilter, onClearFilter }) {
                                                 ))}
                                             </ul>
                                         </div>
-
-                                        {cluster.specificLocations && cluster.specificLocations.length > 0 && (
-                                            <div className="cluster-locations">
-                                                <div className="cluster-section-header">
-                                                    <strong>Specific Locations in this Cluster ({cluster.locationCount} total):</strong>
-                                                </div>
-                                                <div className="locations-list">
-                                                    {cluster.specificLocations.map((location, idx) => (
-                                                        <div key={idx} className={`location-item ${location.status.toLowerCase().replace(' ', '-')}`}>
-                                                            <div className="location-name">
-                                                                <strong>{location.name}</strong>
-                                                                <span className={`status-badge ${location.status.toLowerCase().replace(' ', '-')}`}>
-                                                                    {location.status}
-                                                                </span>
-                                                            </div>
-                                                            <div className="location-metrics">
-                                                                <span>Cost: €{location.cost.toFixed(2)}</span>
-                                                                {location.roas && <span>ROAS: {location.roas.toFixed(2)}</span>}
-                                                                {location.ctr && <span>CTR: {(location.ctr * 100).toFixed(2)}%</span>}
-                                                                <span>Clicks: {location.clicks}</span>
-                                                                <span>Convs: {location.conversions}</span>
-                                                            </div>
-                                                        </div>
-                                                    ))}
-                                                </div>
-                                                {cluster.locationCount > 15 && (
-                                                    <p className="more-locations-note">... and {cluster.locationCount - 15} more locations</p>
-                                                )}
-                                            </div>
-                                        )}
                                     </div>
                                 </div>
                             );

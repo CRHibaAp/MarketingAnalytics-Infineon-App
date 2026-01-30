@@ -289,31 +289,19 @@ function CampaignView({ selectedFilter, onClearFilter }) {
             explanations.push(`CTR data not available for analysis`);
         }
 
+        // Add top campaign names to metrics
+        const topCampaignNames = campaigns.slice(0, 5).map(c => c.campaign || 'Unknown').filter(name => name !== 'Unknown');
+        if (topCampaignNames.length > 0) {
+            metrics.push(`Top campaigns: ${topCampaignNames.join(', ')}`);
+            explanations.push(`Key campaigns in this cluster that contribute to the overall performance metrics`);
+        }
+
         clusters.push({
           name: clusterInfo.name,
           description: clusterInfo.description,
           metrics: metrics,
           explanations: explanations,
           recommendation: clusterInfo.recommendation,
-          campaignCount: campaigns.length,
-          specificCampaigns: campaigns.slice(0, 15).map((c) => ({
-            name: c.campaign || 'Unknown Campaign',
-            cost: parseFloat(c.cost) || 0,
-            roas: parseFloat(c['conv_value___cost']) || null,
-            ctr: parseFloat(c.ctr) || null,
-            clicks: parseFloat(c.clicks) || 0,
-            conversions: parseFloat(c.conversions) || 0,
-            status: clusterInfo.name === 'Needs Improvement' ? 'Needs Attention' :
-                   clusterInfo.name === 'Top Performing Campaigns' ? 'Excellent' :
-                   clusterInfo.name === 'Underperforming Campaigns' ? 'Critical' :
-                   clusterInfo.name === 'High Click-Through Campaigns' ? 'Good Engagement' :
-                   clusterInfo.name === 'Efficient Performers' ? 'Efficient' :
-                   clusterInfo.name === 'High Investment Campaigns' ? 'High Investment' :
-                   clusterInfo.name === 'Testing & Low Budget' ? 'Testing Phase' :
-                   clusterInfo.name === 'Insufficient Revenue Data' ? 'Tracking Issues' :
-                   clusterInfo.name === 'Moderate Performers' ? 'Stable' :
-                   clusterInfo.name === 'High Potential Campaigns' ? 'Growing' : 'Monitor'
-          })),
         });
       });
 
@@ -669,36 +657,6 @@ function CampaignView({ selectedFilter, onClearFilter }) {
                         ))}
                       </ul>
                     </div>
-
-                    {cluster.specificCampaigns && cluster.specificCampaigns.length > 0 && (
-                      <div className="cluster-campaigns">
-                        <div className="cluster-section-header">
-                          <strong>Specific Campaigns in this Cluster ({cluster.campaignCount} total):</strong>
-                        </div>
-                        <div className="campaigns-list">
-                          {cluster.specificCampaigns.map((campaign, idx) => (
-                            <div key={idx} className={`campaign-item ${campaign.status.toLowerCase().replace(' ', '-')}`}>
-                              <div className="campaign-name">
-                                <strong>{campaign.name}</strong>
-                                <span className={`status-badge ${campaign.status.toLowerCase().replace(' ', '-')}`}>
-                                  {campaign.status}
-                                </span>
-                              </div>
-                              <div className="campaign-metrics">
-                                <span>Cost: €{campaign.cost.toFixed(2)}</span>
-                                {campaign.roas && <span>ROAS: {campaign.roas.toFixed(2)}</span>}
-                                {campaign.ctr && <span>CTR: {(campaign.ctr * 100).toFixed(2)}%</span>}
-                                <span>Clicks: {campaign.clicks}</span>
-                                <span>Convs: {campaign.conversions}</span>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                        {cluster.campaignCount > 15 && (
-                          <p className="more-campaigns-note">... and {cluster.campaignCount - 15} more campaigns</p>
-                        )}
-                      </div>
-                    )}
                   </div>
                 </div>
               );
