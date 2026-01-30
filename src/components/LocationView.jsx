@@ -211,7 +211,7 @@ function LocationView({ selectedFilter, onClearFilter }) {
                 const locations = clusterData[clusterId];
                 
                 // Calculate aggregate metrics
-                const validRoas = locations.map(l => parseFloat(l.roas)).filter(r => !isNaN(r) && r > 0);
+                const validRoas = locations.map(l => parseFloat(l['conv_value___cost'])).filter(r => !isNaN(r));
                 const validCosts = locations.map(l => parseFloat(l.cost)).filter(c => !isNaN(c) && c > 0);
                 const validImpr = locations.map(l => parseFloat(l.impr)).filter(i => !isNaN(i) && i > 0);
                 
@@ -248,7 +248,7 @@ function LocationView({ selectedFilter, onClearFilter }) {
                     campaigns: locations.slice(0, 10).map((l) => ({
                         name: l.location || l.city || 'Unknown',
                         cost: parseFloat(l.cost) || 0,
-                        roas: parseFloat(l.roas) || null,
+                        roas: parseFloat(l['conv_value___cost']) || null,
                     })),
                 });
             });

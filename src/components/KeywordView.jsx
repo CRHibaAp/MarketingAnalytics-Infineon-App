@@ -217,7 +217,7 @@ function KeywordView({ selectedFilter, onClearFilter }) {
                 const keywords = clusterData[clusterId];
                 
                 // Calculate aggregate metrics
-                const validRoas = keywords.map(k => parseFloat(k.roas)).filter(r => !isNaN(r) && r > 0);
+                const validRoas = keywords.map(k => parseFloat(k['conv_value___cost'])).filter(r => !isNaN(r));
                 const validCosts = keywords.map(k => parseFloat(k.cost)).filter(c => !isNaN(c) && c > 0);
                 const validCtr = keywords.map(k => parseFloat(k.ctr)).filter(c => !isNaN(c) && c > 0);
                 
@@ -254,7 +254,7 @@ function KeywordView({ selectedFilter, onClearFilter }) {
                     campaigns: keywords.slice(0, 10).map((k) => ({
                         name: k.keyword || k.criteria,
                         cost: parseFloat(k.cost) || 0,
-                        roas: parseFloat(k.roas) || null,
+                        roas: parseFloat(k['conv_value___cost']) || null,
                     })),
                 });
             });

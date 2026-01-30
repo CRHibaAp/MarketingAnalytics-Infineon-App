@@ -216,7 +216,7 @@ function AdView({ selectedFilter, onClearFilter }) {
                 const ads = clusterData[clusterId];
                 
                 // Calculate aggregate metrics
-                const validRoas = ads.map(a => parseFloat(a.roas)).filter(r => !isNaN(r) && r > 0);
+                const validRoas = ads.map(a => parseFloat(a['conv_value___cost'])).filter(r => !isNaN(r));
                 const validCosts = ads.map(a => parseFloat(a.cost)).filter(c => !isNaN(c) && c > 0);
                 const validCtr = ads.map(a => parseFloat(a.ctr)).filter(c => !isNaN(c) && c > 0);
                 
@@ -253,7 +253,7 @@ function AdView({ selectedFilter, onClearFilter }) {
                     campaigns: ads.slice(0, 10).map((a) => ({
                         name: a.ad_name || a.ad_group,
                         cost: parseFloat(a.cost) || 0,
-                        roas: parseFloat(a.roas) || null,
+                        roas: parseFloat(a['conv_value___cost']) || null,
                     })),
                 });
             });
