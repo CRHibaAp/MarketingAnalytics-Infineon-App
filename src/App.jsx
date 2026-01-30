@@ -139,14 +139,25 @@ function App() {
 
     const loadStats = async () => {
         try {
-            const campaignsRes = await supabase.from('campaigns').select('*');
-            const campaignsData = campaignsRes.data || [];
+            // Fetch data from all tables
+            const [campaignsRes, locationsRes, adsRes, keywordsRes] = await Promise.all([
+                supabase.from('campaigns').select('*'),
+                supabase.from('locations').select('*'),
+                supabase.from('ads').select('*'),
+                supabase.from('keywords').select('*')
+            ]);
 
+            const campaignsData = campaignsRes.data || [];
+            const locationsData = locationsRes.data || [];
+            const adsData = adsRes.data || [];
+            const keywordsData = keywordsRes.data || [];
+
+            // Calculate unique campaigns
             const campaignMap = {};
             campaignsData.forEach(camp => {
-                if (!camp.campaign || camp.campaign.trim() === '') return;
-                if (!campaignMap[camp.campaign]) {
-                    campaignMap[camp.campaign] = {
+                if (!camp.campaign_name || camp.campaign_name.trim() === '') return;
+                if (!campaignMap[camp.campaign_name]) {
+                    campaignMap[camp.campaign_name] = {
                         cost: 0,
                         clicks: 0,
                         conversions: 0,
@@ -154,20 +165,32 @@ function App() {
                         count: 0
                     };
                 }
-                campaignMap[camp.campaign].cost += parseFloat(camp.cost) || 0;
-                campaignMap[camp.campaign].clicks += parseInt(camp.clicks) || 0;
-                campaignMap[camp.campaign].conversions += parseFloat(camp.conversions) || 0;
-                campaignMap[camp.campaign].ctr += parseFloat(camp.ctr) || 0;
-                campaignMap[camp.campaign].count += 1;
+                campaignMap[camp.campaign_name].cost += parseFloat(camp.cost) || 0;
+                campaignMap[camp.campaign_name].clicks += parseInt(camp.clicks) || 0;
+                campaignMap[camp.campaign_name].conversions += parseFloat(camp.conversions) || 0;
+                campaignMap[camp.campaign_name].ctr += parseFloat(camp.ctr) || 0;
+                campaignMap[camp.campaign_name].count += 1;
             });
 
             const uniqueCampaigns = Object.values(campaignMap);
 
-            const totalCost = campaignsData.reduce((sum, c) => sum + (parseFloat(c.cost) || 0), 0);
-            const totalClicks = campaignsData.reduce((sum, c) => sum + (parseInt(c.clicks) || 0), 0);
-            const totalConversions = campaignsData.reduce((sum, c) => sum + (parseFloat(c.conversions) || 0), 0);
-            const avgCTR = campaignsData.reduce((sum, c) => sum + (parseFloat(c.ctr) || 0), 0) / campaignsData.length;
-            const totalRevenue = campaignsData.reduce((sum, c) => sum + (parseFloat(c.revenue) || 0), 0);
+            // Sum from all tables
+            const allData = [...campaignsData, ...locationsData, ...adsData, ...keywordsData];
+            
+            const totalCost = allData.reduce((sum, item) => sum + (parseFloat(item.cost) || 0), 0);
+            const totalClicks = allData.reduce((sum, item) => sum + (parseInt(item.clicks) || 0), 0);
+            const totalConversions = allData.reduce((sum, item) => sum + (parseFloat(item.conversions) || 0), 0);
+            
+            // Average CTR from all records
+            const ctrValues = allData.map(item => parseFloat(item.ctr) || 0).filter(ctr => !isNaN(ctr));
+            const avgCTR = ctrValues.length > 0 ? ctrValues.reduce((sum, ctr) => sum + ctr, 0) / ctrValues.length : 0;
+            
+            // Sum revenue from campaigns and ads, conv_value from locations and keywords
+            const totalRevenue = 
+                campaignsData.reduce((sum, c) => sum + (parseFloat(c.revenue) || 0), 0) +
+                adsData.reduce((sum, a) => sum + (parseFloat(a.revenue) || 0), 0) +
+                locationsData.reduce((sum, l) => sum + (parseFloat(l.conv_value) || 0), 0) +
+                keywordsData.reduce((sum, k) => sum + (parseFloat(k.conv_value) || 0), 0);
 
             setStats({
                 totalCampaigns: uniqueCampaigns.length,
