@@ -10,10 +10,33 @@ export const loadCSV = async (filePath) => {
 };
 
 const parseCSV = (text) => {
-    const lines = text.trim().split('\n');
+    const lines = [];
+    let currentLine = '';
+    let insideQuotes = false;
+
+    // Split text into lines, handling multiline quoted fields
+    for (let i = 0; i < text.length; i++) {
+        const char = text[i];
+        const nextChar = text[i + 1];
+
+        if (char === '"') {
+            insideQuotes = !insideQuotes;
+            currentLine += char;
+        } else if (char === '\n' && !insideQuotes) {
+            lines.push(currentLine);
+            currentLine = '';
+        } else {
+            currentLine += char;
+        }
+    }
+
+    if (currentLine) {
+        lines.push(currentLine);
+    }
+
     if (lines.length < 2) return [];
 
-    const headers = lines[0].split(',').map(h => h.trim());
+    const headers = parseCSVLine(lines[0]);
     const data = [];
 
     for (let i = 1; i < lines.length; i++) {

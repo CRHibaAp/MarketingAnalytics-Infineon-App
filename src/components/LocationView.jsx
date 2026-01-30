@@ -209,6 +209,16 @@ function LocationView({ selectedFilter, onClearFilter }) {
 
             Object.keys(clusterData).forEach(clusterId => {
                 const locations = clusterData[clusterId];
+                
+                // Calculate aggregate metrics
+                const validRoas = locations.map(l => parseFloat(l.roas)).filter(r => !isNaN(r) && r > 0);
+                const validCosts = locations.map(l => parseFloat(l.cost)).filter(c => !isNaN(c) && c > 0);
+                const validImpr = locations.map(l => parseFloat(l.impr)).filter(i => !isNaN(i) && i > 0);
+                
+                const avgRoas = validRoas.length > 0 ? (validRoas.reduce((a, b) => a + b, 0) / validRoas.length).toFixed(2) : 'N/A';
+                const avgCost = validCosts.length > 0 ? (validCosts.reduce((a, b) => a + b, 0) / validCosts.length).toFixed(2) : 'N/A';
+                const avgImpr = validImpr.length > 0 ? Math.round(validImpr.reduce((a, b) => a + b, 0) / validImpr.length) : 'N/A';
+                
                 const clusterInfo = clusterNames[clusterId] || {
                     name: `Cluster ${clusterId}`,
                     description: `${locations.length} locations in this cluster`,
@@ -216,10 +226,24 @@ function LocationView({ selectedFilter, onClearFilter }) {
                     recommendation: "Review performance"
                 };
 
+                // Update characteristics with actual data
+                const updatedCharacteristics = clusterInfo.characteristics.map(char => {
+                    if (char.includes("ROAS")) {
+                        return char.replace(/ROAS[^,]*/, `Average ROAS: ${avgRoas}`);
+                    }
+                    if (char.includes("budget")) {
+                        return char.replace(/budget[^,]*/, `Average cost: €${avgCost}`);
+                    }
+                    if (char.includes("revenue")) {
+                        return char.replace(/revenue[^,]*/, `Average impressions: ${avgImpr}`);
+                    }
+                    return char;
+                });
+
                 clusters.push({
                     name: clusterInfo.name,
                     description: clusterInfo.description,
-                    characteristics: clusterInfo.characteristics,
+                    characteristics: updatedCharacteristics,
                     recommendation: clusterInfo.recommendation,
                     campaigns: locations.slice(0, 10).map((l) => ({
                         name: l.location || l.city || 'Unknown',

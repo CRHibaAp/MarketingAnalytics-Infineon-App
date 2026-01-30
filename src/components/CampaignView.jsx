@@ -265,6 +265,16 @@ function CampaignView({ selectedFilter, onClearFilter }) {
 
       Object.keys(clusterData).forEach(clusterId => {
         const campaigns = clusterData[clusterId];
+        
+        // Calculate aggregate metrics
+        const validRoas = campaigns.map(c => parseFloat(c.roas)).filter(r => !isNaN(r) && r > 0);
+        const validCosts = campaigns.map(c => parseFloat(c.cost)).filter(c => !isNaN(c) && c > 0);
+        const validCtr = campaigns.map(c => parseFloat(c.ctr)).filter(c => !isNaN(c) && c > 0);
+        
+        const avgRoas = validRoas.length > 0 ? (validRoas.reduce((a, b) => a + b, 0) / validRoas.length).toFixed(2) : 'N/A';
+        const avgCost = validCosts.length > 0 ? (validCosts.reduce((a, b) => a + b, 0) / validCosts.length).toFixed(2) : 'N/A';
+        const avgCtr = validCtr.length > 0 ? (validCtr.reduce((a, b) => a + b, 0) / validCtr.length * 100).toFixed(2) : 'N/A';
+        
         const clusterInfo = clusterNames[clusterId] || {
           name: `Cluster ${clusterId}`,
           description: `${campaigns.length} campaigns in this cluster`,
@@ -272,10 +282,24 @@ function CampaignView({ selectedFilter, onClearFilter }) {
           recommendation: "Review performance"
         };
 
+        // Update characteristics with actual data
+        const updatedCharacteristics = clusterInfo.characteristics.map(char => {
+          if (char.includes("ROAS")) {
+            return char.replace(/ROAS[^,]*/, `Average ROAS: ${avgRoas}`);
+          }
+          if (char.includes("cost")) {
+            return char.replace(/cost[^,]*/, `Average cost: €${avgCost}`);
+          }
+          if (char.includes("CTR")) {
+            return char.replace(/CTR[^,]*/, `Average CTR: ${avgCtr}%`);
+          }
+          return char;
+        });
+
         clusters.push({
           name: clusterInfo.name,
           description: clusterInfo.description,
-          characteristics: clusterInfo.characteristics,
+          characteristics: updatedCharacteristics,
           recommendation: clusterInfo.recommendation,
           campaigns: campaigns.slice(0, 10).map((c) => ({
             name: c.campaign,
