@@ -195,12 +195,11 @@ function CampaignView({ selectedFilter, onClearFilter }) {
                 // Extract cluster number from values like "Pending: 0", "Average: 1", etc.
                 const clusterMatch = clusterValue.match(/(\d+)$/);
                 const cluster = clusterMatch ? clusterMatch[1] : clusterValue;
-          clusterData[cluster] = [];
-        }
-        clusterData[cluster].push(record);
-      });
-
-      const clusters = [];
+                if (!clusterData[cluster]) {
+                    clusterData[cluster] = [];
+                }
+                clusterData[cluster].push(record);
+            });
 
       const clusterNames = {
         "0": {
@@ -352,6 +351,10 @@ function CampaignView({ selectedFilter, onClearFilter }) {
   useEffect(() => {
     // Load clustering independently
     handleClustering();
+  }, []);
+
+  useEffect(() => {
+    loadRepresentativeSamples();
   }, []);
   const loadRepresentativeSamples = async () => {
     setSamplesLoading(true);
