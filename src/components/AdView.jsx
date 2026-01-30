@@ -10,35 +10,12 @@ function AdView({ selectedFilter, onClearFilter }) {
     const [filteredAds, setFilteredAds] = useState([]);
     const [searchTerm, setSearchTerm] = useState('');
     const [loading, setLoading] = useState(true);
-    const [selectedSheetTypes, setSelectedSheetTypes] = useState([]);
-    const [showFilters, setShowFilters] = useState(false);
-    const [sheetTypes, setSheetTypes] = useState([]);
     const [clusters, setClusters] = useState([]);
     const [clusteringLoading, setClusteringLoading] = useState(false);
     const [expandedCluster, setExpandedCluster] = useState(null);
     const [insightsLoaded, setInsightsLoaded] = useState(false);
     const [representativeSamples, setRepresentativeSamples] = useState([]);
     const [samplesLoading, setSamplesLoading] = useState(false);
-
-    const formatSheetTypeName = (type) => {
-        return type
-            .replace(/_/g, ' ')
-            .replace(/AvgCost Highest GlobalAvg False/g, 'Highest Average Cost (Below Global Average)')
-            .replace(/AvgCost Highest GlobalAvg True/g, 'Highest Average Cost (Above Global Average)')
-            .replace(/AvgEngagement Lower GlobalAvg False/g, 'Lower Average Engagement (Below Global Average)')
-            .replace(/AvgEngagement Lower GlobalAvg True/g, 'Lower Average Engagement (Above Global Average)')
-            .replace(/Higher Expense Trend Than500/g, 'Higher Expense Trend (Above €500)')
-            .replace(/Lower Expense Trend Than500/g, 'Lower Expense Trend (Below €500)')
-            .replace(/ROAS/g, 'ROAS');
-    };
-
-    const toggleSheetType = (type) => {
-        setSelectedSheetTypes(prev =>
-            prev.includes(type)
-                ? prev.filter(t => t !== type)
-                : [...prev, type]
-        );
-    };
 
     const handleTooltipPosition = (e) => {
         const tooltip = e.currentTarget.querySelector('.metric-tooltip');
@@ -98,7 +75,7 @@ function AdView({ selectedFilter, onClearFilter }) {
 
     useEffect(() => {
         filterAds();
-    }, [searchTerm, ads, selectedSheetTypes]);
+    }, [searchTerm, ads]);
 
     const loadAds = async () => {
         try {
@@ -157,7 +134,6 @@ function AdView({ selectedFilter, onClearFilter }) {
     };
 
     const clearFilters = () => {
-        setSelectedSheetTypes([]);
         setSearchTerm('');
         if (onClearFilter) {
             onClearFilter();
@@ -346,18 +322,6 @@ function AdView({ selectedFilter, onClearFilter }) {
             </div>
 
             <div className="view-controls">
-                <div className="control-buttons">
-                    <button className="btn-secondary" onClick={() => setShowFilters(!showFilters)}>
-                        <Filter size={18} />
-                        Filters
-                    </button>
-                    {(selectedSheetTypes.length > 0 || searchTerm) && (
-                        <button className="btn-secondary" onClick={clearFilters}>
-                            <X size={18} />
-                            Clear
-                        </button>
-                    )}
-                </div>
                 <div className="search-box">
                     <Search size={18} />
                     <input
@@ -367,27 +331,18 @@ function AdView({ selectedFilter, onClearFilter }) {
                         onChange={(e) => setSearchTerm(e.target.value)}
                     />
                 </div>
+                {searchTerm && (
+                    <button className="btn-secondary" onClick={clearFilters}>
+                        <X size={18} />
+                        Clear
+                    </button>
+                )}
             </div>
 
             {showFilters && (
                 <div className="filter-panel">
                     <div className="filter-group">
-                        <label>Metric Type:</label>
-                        <div className="checkbox-group">
-                            {sheetTypes.map(type => (
-                                <label key={type} className="checkbox-label">
-                                    <input
-                                        type="checkbox"
-                                        checked={selectedSheetTypes.includes(type)}
-                                        onChange={() => toggleSheetType(type)}
-                                    />
-                                    <span>{formatSheetTypeName(type)}</span>
-                                </label>
-                            ))}
-                        </div>
-                    </div>
-                </div>
-            )}
+            </div>
 
             <div className="data-table-card">
                 <div className="table-container">

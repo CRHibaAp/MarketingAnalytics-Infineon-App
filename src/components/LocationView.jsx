@@ -10,34 +10,12 @@ function LocationView({ selectedFilter, onClearFilter }) {
     const [filteredLocations, setFilteredLocations] = useState([]);
     const [searchTerm, setSearchTerm] = useState('');
     const [loading, setLoading] = useState(true);
-    const [selectedSheetTypes, setSelectedSheetTypes] = useState([]);
-    const [showFilters, setShowFilters] = useState(false);
-    const [sheetTypes, setSheetTypes] = useState([]);
     const [clusters, setClusters] = useState([]);
     const [clusteringLoading, setClusteringLoading] = useState(false);
     const [expandedCluster, setExpandedCluster] = useState(null);
     const [insightsLoaded, setInsightsLoaded] = useState(false);
     const [representativeSamples, setRepresentativeSamples] = useState([]);
     const [samplesLoading, setSamplesLoading] = useState(false);
-
-    const formatSheetTypeName = (type) => {
-        const nameMap = {
-            'High Cost': 'Highest Average Cost (Above Global Average)',
-            'Low Cost': 'Highest Average Cost (Below Global Average)',
-            'Higher Expense Trend': 'Highest Expense Trend (Above €500)',
-            'Lower Expense Trend': 'Lowest Expense Trend (Below €500)',
-            'ROAS': 'ROAS'
-        };
-        return nameMap[type] || type;
-    };
-
-    const toggleSheetType = (type) => {
-        setSelectedSheetTypes(prev =>
-            prev.includes(type)
-                ? prev.filter(t => t !== type)
-                : [...prev, type]
-        );
-    };
 
     const handleTooltipPosition = (e) => {
         const tooltip = e.currentTarget.querySelector('.metric-tooltip');
@@ -97,7 +75,7 @@ function LocationView({ selectedFilter, onClearFilter }) {
 
     useEffect(() => {
         filterLocations();
-    }, [searchTerm, locations, selectedSheetTypes]);
+    }, [searchTerm, locations]);
 
     const loadLocations = async () => {
         try {
@@ -152,7 +130,6 @@ function LocationView({ selectedFilter, onClearFilter }) {
     };
 
     const clearFilters = () => {
-        setSelectedSheetTypes([]);
         setSearchTerm('');
         if (onClearFilter) {
             onClearFilter();
@@ -410,18 +387,6 @@ function LocationView({ selectedFilter, onClearFilter }) {
             </div>
 
             <div className="view-controls">
-                <div className="control-buttons">
-                    <button className="btn-secondary" onClick={() => setShowFilters(!showFilters)}>
-                        <Filter size={18} />
-                        Filters
-                    </button>
-                    {(selectedSheetTypes.length > 0 || searchTerm) && (
-                        <button className="btn-secondary" onClick={clearFilters}>
-                            <X size={18} />
-                            Clear
-                        </button>
-                    )}
-                </div>
                 <div className="search-box">
                     <Search size={18} />
                     <input
@@ -431,27 +396,13 @@ function LocationView({ selectedFilter, onClearFilter }) {
                         onChange={(e) => setSearchTerm(e.target.value)}
                     />
                 </div>
+                {searchTerm && (
+                    <button className="btn-secondary" onClick={clearFilters}>
+                        <X size={18} />
+                        Clear
+                    </button>
+                )}
             </div>
-
-            {showFilters && (
-                <div className="filter-panel">
-                    <div className="filter-group">
-                        <label>Metric Type:</label>
-                        <div className="checkbox-group">
-                            {sheetTypes.map(type => (
-                                <label key={type} className="checkbox-label">
-                                    <input
-                                        type="checkbox"
-                                        checked={selectedSheetTypes.includes(type)}
-                                        onChange={() => toggleSheetType(type)}
-                                    />
-                                    <span>{formatSheetTypeName(type)}</span>
-                                </label>
-                            ))}
-                        </div>
-                    </div>
-                </div>
-            )}
 
             <div className="data-table-card">
                 <div className="table-container">
