@@ -117,53 +117,35 @@ function CampaignView({ selectedFilter, onClearFilter }) {
         .from('campaigns')
         .select('*')
         .order('cost', { ascending: false })
-        .limit(1000);
+        .limit(25);
 
       if (selectedFilter && selectedFilter.type === 'campaign') {
-        if (selectedFilter.roas) {
-          query = query.eq('campaign', selectedFilter.value);
-        } else {
-          query = query.ilike('campaign', `%${selectedFilter.value}%`);
-        }
+        query = query.ilike('campaigns', `%${selectedFilter.value}%`);
       }
 
       const { data } = await query;
 
-      const sheetTypeSet = new Set();
-
-      data?.forEach(campaign => {
-        if (campaign.sheet_types && Array.isArray(campaign.sheet_types)) {
-          campaign.sheet_types.forEach(type => sheetTypeSet.add(type));
-        }
-      });
-
       const campaignArray = data?.map(c => ({
-        campaign_id: c.campaign_id || null,
-        name: c.campaign,
-        clicks: c.clicks ? parseInt(c.clicks) : null,
-        cost: c.cost ? parseFloat(c.cost) : null,
-        avgCost: c.avgcost ? parseFloat(c.avgcost) : null,
-        convValue: c.convvalue ? parseFloat(c.convvalue) : null,
-        interactions: c.interactions ? parseInt(c.interactions) : null,
-        interactionRate: c.interactionrate ? parseFloat(c.interactionrate) : null,
-        engagements: c.engagements ? parseInt(c.engagements) : null,
-        engagementRate: c.engagementrate ? parseFloat(c.engagementrate) : null,
-        ctr: c.ctr ? parseFloat(c.ctr) : null,
-        conversions: c.conversions ? parseFloat(c.conversions) : null,
-        revenue: c.revenue ? parseFloat(c.revenue) : null,
-        avgCpc: c.avgcpc ? parseFloat(c.avgcpc) : null,
-        roas: c.roas ? parseFloat(c.roas) : null,
-        globalAverage: c.global_average ? parseFloat(c.global_average) : null,
-        globalAvgCost: c.global_avg_cost !== null && c.global_avg_cost !== undefined ? c.global_avg_cost : null,
-        globalAvgEngagement: c.global_avg_engagement !== null && c.global_avg_engagement !== undefined ? c.global_avg_engagement : null,
-        sheet_types: c.sheet_types || [],
-        maxExpenseIndex: c.max_expenseindex ? parseFloat(c.max_expenseindex) : null,
-        minExpenseIndex: c.min_expenseindex ? parseFloat(c.min_expenseindex) : null
+        name: c.campaigns || '',
+        clicks: c.clicks ? parseFloat(c.clicks) : 0,
+        cost: c.cost ? parseFloat(c.cost) : 0,
+        avgCost: c.avg_cost ? parseFloat(c.avg_cost) : 0,
+        conversions: c.conversions ? parseFloat(c.conversions) : 0,
+        conversionValue: c.conversion_value ? parseFloat(c.conversion_value) : 0,
+        interactions: c.interactions ? parseFloat(c.interactions) : 0,
+        interactionsRate: c.interactions_rate ? parseFloat(c.interactions_rate) : 0,
+        engagements: c.engagements ? parseFloat(c.engagements) : 0,
+        engagementsRate: c.engagements_rate ? parseFloat(c.engagements_rate) : 0,
+        ctr: c.ctr ? parseFloat(c.ctr) : 0,
+        revenue: c.revenue ? parseFloat(c.revenue) : 0,
+        avgCpc: c.avg_cpc ? parseFloat(c.avg_cpc) : 0,
+        roas: c.roas ? parseFloat(c.roas) : 0,
+        roi: c.roi ? parseFloat(c.roi) : 0
       })) || [];
 
       setCampaigns(campaignArray);
       setFilteredCampaigns(campaignArray);
-      setSheetTypes(Array.from(sheetTypeSet).sort());
+      setSheetTypes([]);
     } catch (error) {
       console.error('Error loading campaigns:', error);
     } finally {
@@ -172,25 +154,7 @@ function CampaignView({ selectedFilter, onClearFilter }) {
   };
 
   const filterCampaigns = () => {
-    let expandedCampaigns = [];
-
-    campaigns.forEach(campaign => {
-      if (campaign.sheet_types && campaign.sheet_types.length > 0) {
-        campaign.sheet_types.forEach(sheetType => {
-          expandedCampaigns.push({
-            ...campaign,
-            sheet_type: sheetType
-          });
-        });
-      } else {
-        expandedCampaigns.push({
-          ...campaign,
-          sheet_type: 'Standard'
-        });
-      }
-    });
-
-    let filtered = expandedCampaigns;
+    let filtered = campaigns;
 
     if (searchTerm) {
       filtered = filtered.filter(campaign =>
@@ -198,42 +162,7 @@ function CampaignView({ selectedFilter, onClearFilter }) {
       );
     }
 
-    if (selectedSheetTypes.length > 0) {
-      filtered = filtered.filter(campaign =>
-        selectedSheetTypes.includes(campaign.sheet_type)
-      );
-    }
-
-    const significantCampaigns = filtered.filter(c => {
-      const cost = c.cost || 0;
-      const revenue = c.revenue || 0;
-      return cost >= 100 || revenue >= 100;
-    });
-
-    const campaignsToSort = significantCampaigns.length >= 20 ? significantCampaigns : filtered;
-
-    campaignsToSort.sort((a, b) => {
-      const roasA = a.roas || 0;
-      const roasB = b.roas || 0;
-      const costA = a.cost || 0;
-      const costB = b.cost || 0;
-      const revenueA = a.revenue || 0;
-      const revenueB = b.revenue || 0;
-
-      if (roasB !== roasA) {
-        return roasB - roasA;
-      }
-
-      if (revenueB !== revenueA) {
-        return revenueB - revenueA;
-      }
-
-      return costB - costA;
-    });
-
-    const top20 = campaignsToSort.slice(0, 20);
-
-    setFilteredCampaigns(top20);
+    setFilteredCampaigns(filtered.slice(0, 25));
   };
 
   const clearFilters = () => {
@@ -293,7 +222,7 @@ function CampaignView({ selectedFilter, onClearFilter }) {
 
   const getColumnMetadata = () => [
     {
-      key: 'campaign',
+      key: 'name',
       label: 'Campaign',
       description: 'Your campaign name - the strategic initiative you\'re tracking',
       insight: 'Group related ads together under one campaign to measure collective performance and allocate budgets effectively',
@@ -329,8 +258,17 @@ function CampaignView({ selectedFilter, onClearFilter }) {
       analysis: 'Cost Efficiency'
     },
     {
-      key: 'convValue',
-      label: 'Conv Value',
+      key: 'conversions',
+      label: 'Conversions',
+      description: 'Number of completed desired actions (purchases, sign-ups, etc.)',
+      insight: 'Your ultimate success metric - directly tied to business goals and revenue',
+      actionable: 'Track which campaigns drive the most conversions and scale them strategically',
+      aggregation: 'Total Count',
+      analysis: 'Goal Achievement'
+    },
+    {
+      key: 'conversionValue',
+      label: 'Conversion Value',
       description: 'Estimated value of all conversions',
       insight: 'Measures the monetary value customers bring after clicking your ad',
       actionable: 'Focus spending on campaigns with higher conversion value to maximize revenue impact',
@@ -347,8 +285,8 @@ function CampaignView({ selectedFilter, onClearFilter }) {
       analysis: 'User Engagement'
     },
     {
-      key: 'interactionRate',
-      label: 'Interaction Rate',
+      key: 'interactionsRate',
+      label: 'Interactions Rate',
       description: 'Percentage of people who interacted after seeing your ad',
       insight: 'Higher rates indicate your message resonates with the audience you\'re reaching',
       actionable: 'Rates below 2% may indicate targeting or creative misalignment with audience needs',
@@ -365,8 +303,8 @@ function CampaignView({ selectedFilter, onClearFilter }) {
       analysis: 'Social Engagement'
     },
     {
-      key: 'engagementRate',
-      label: 'Engagement Rate',
+      key: 'engagementsRate',
+      label: 'Engagements Rate',
       description: 'Percentage of viewers who engaged with your content',
       insight: 'Measures content quality - high engagement rates signal strong audience connection',
       actionable: 'Use creative elements from high-engagement campaigns in underperforming ones',
@@ -381,15 +319,6 @@ function CampaignView({ selectedFilter, onClearFilter }) {
       actionable: 'CTR below 1% needs immediate attention - test new headlines, images, or targeting',
       aggregation: 'Percentage',
       analysis: 'Ad Relevance'
-    },
-    {
-      key: 'conversions',
-      label: 'Conversions',
-      description: 'Number of completed desired actions (purchases, sign-ups, etc.)',
-      insight: 'Your ultimate success metric - directly tied to business goals and revenue',
-      actionable: 'Track which campaigns drive the most conversions and scale them strategically',
-      aggregation: 'Total Count',
-      analysis: 'Goal Achievement'
     },
     {
       key: 'revenue',
@@ -419,50 +348,14 @@ function CampaignView({ selectedFilter, onClearFilter }) {
       analysis: 'Profitability'
     },
     {
-      key: 'globalAverage',
-      label: 'Global Average',
-      description: 'Your account-wide performance baseline for comparison',
-      insight: 'Context for evaluating if this campaign performs above or below your overall average',
-      actionable: 'Campaigns significantly above average are scalable opportunities',
-      aggregation: 'Baseline',
-      analysis: 'Relative Performance'
-    },
-    {
-      key: 'globalAvgCost',
-      label: 'High Cost Flag',
-      description: 'Indicates if cost is above your account average',
-      insight: 'Flags campaigns that are more expensive than typical - may need cost optimization',
-      actionable: 'Review high-cost campaigns for bid adjustments, audience refinement, or quality improvements',
-      aggregation: 'Yes/No',
-      analysis: 'Cost Alert'
-    },
-    {
-      key: 'globalAvgEngagement',
-      label: 'High Engagement Flag',
-      description: 'Shows if engagement is above your account average',
-      insight: 'Identifies campaigns with exceptional audience resonance worth studying and scaling',
-      actionable: 'Analyze what makes these campaigns engaging and replicate those elements elsewhere',
-      aggregation: 'Yes/No',
-      analysis: 'Performance Highlight'
-    },
-    {
-      key: 'minExpenseIndex',
-      label: 'Min Spend Level',
-      description: 'Lowest spending period for this campaign',
-      insight: 'Shows spending floor - useful for understanding budget flexibility and pacing patterns',
-      actionable: 'Compare with performance during low-spend periods to identify optimal budget levels',
-      aggregation: 'Minimum',
-      analysis: 'Spend Patterns'
-    },
-    {
-      key: 'maxExpenseIndex',
-      label: 'Max Spend Level',
-      description: 'Highest spending period for this campaign',
-      insight: 'Reveals peak investment points - indicates scaling attempts or seasonal pushes',
-      actionable: 'Evaluate if high-spend periods delivered proportional returns to inform future scaling',
-      aggregation: 'Maximum',
-      analysis: 'Spend Capacity'
-    },
+      key: 'roi',
+      label: 'ROI',
+      description: 'Return on Investment - percentage return on your ad spend',
+      insight: 'Shows overall campaign profitability as a percentage',
+      actionable: 'Negative ROI indicates campaign is losing money and needs immediate attention',
+      aggregation: 'Percentage',
+      analysis: 'Profitability'
+    }
   ];
 
   if (loading) {
@@ -578,21 +471,17 @@ function CampaignView({ selectedFilter, onClearFilter }) {
                   <td>{formatValue(campaign.clicks, 'integer')}</td>
                   <td className="highlight-cell">{formatValue(campaign.cost, 'currency')}</td>
                   <td>{formatValue(campaign.avgCost, 'currency')}</td>
-                  <td>{formatValue(campaign.convValue, 'currency')}</td>
+                  <td>{formatValue(campaign.conversions, 'number', 2)}</td>
+                  <td>{formatValue(campaign.conversionValue, 'currency')}</td>
                   <td>{formatValue(campaign.interactions, 'integer')}</td>
-                  <td>{formatValue(campaign.interactionRate, 'percent')}</td>
+                  <td>{formatValue(campaign.interactionsRate, 'percent')}</td>
                   <td>{formatValue(campaign.engagements, 'integer')}</td>
-                  <td>{formatValue(campaign.engagementRate, 'percent')}</td>
+                  <td>{formatValue(campaign.engagementsRate, 'percent')}</td>
                   <td>{formatValue(campaign.ctr, 'percent')}</td>
-                  <td>{formatValue(campaign.conversions, 'number', 1)}</td>
                   <td className="revenue-cell">{formatValue(campaign.revenue, 'currency')}</td>
                   <td>{formatValue(campaign.avgCpc, 'currency')}</td>
                   <td className="highlight-cell">{formatValue(campaign.roas, 'number', 2)}</td>
-                  <td>{formatValue(campaign.globalAverage, 'number')}</td>
-                  <td>{formatBoolean(campaign.globalAvgCost)}</td>
-                  <td>{formatBoolean(campaign.globalAvgEngagement)}</td>
-                  <td>{formatValue(campaign.minExpenseIndex, 'number')}</td>
-                  <td>{formatValue(campaign.maxExpenseIndex, 'number')}</td>
+                  <td>{formatValue(campaign.roi, 'number', 2)}</td>
                 </tr>
               ))}
             </tbody>

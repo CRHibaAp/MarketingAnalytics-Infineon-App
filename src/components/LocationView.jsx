@@ -105,29 +105,32 @@ function LocationView({ selectedFilter, onClearFilter }) {
                 .from('locations')
                 .select('*')
                 .order('cost', { ascending: false })
-                .limit(1000);
+                .limit(25);
 
             if (selectedFilter && selectedFilter.type === 'location') {
-                if (selectedFilter.roas) {
-                    query = query.eq('location', selectedFilter.value);
-                } else {
-                    query = query.ilike('location', `%${selectedFilter.value}%`);
-                }
+                query = query.ilike('locations', `%${selectedFilter.value}%`);
             }
 
             const { data } = await query;
 
-            const sheetTypeSet = new Set();
+            const locationArray = data?.map(l => ({
+                location: l.locations || '',
+                campaign: l.campaigns || '',
+                cost: l.cost ? parseFloat(l.cost) : 0,
+                avgCost: l.avg_cost ? parseFloat(l.avg_cost) : 0,
+                conversions: l.conversions ? parseFloat(l.conversions) : 0,
+                conversionValue: l.conversion_value ? parseFloat(l.conversion_value) : 0,
+                interactions: l.interactions ? parseFloat(l.interactions) : 0,
+                interactionsRate: l.interactions_rate ? parseFloat(l.interactions_rate) : 0,
+                ctr: l.ctr ? parseFloat(l.ctr) : 0,
+                clicks: l.clicks ? parseFloat(l.clicks) : 0,
+                avgCpc: l.avg_cpc ? parseFloat(l.avg_cpc) : 0,
+                roas: l.roas ? parseFloat(l.roas) : 0
+            })) || [];
 
-            data?.forEach(loc => {
-                if (loc.sheet_types && Array.isArray(loc.sheet_types)) {
-                    loc.sheet_types.forEach(type => sheetTypeSet.add(type));
-                }
-            });
-
-            setLocations(data || []);
-            setFilteredLocations(data || []);
-            setSheetTypes(Array.from(sheetTypeSet).sort());
+            setLocations(locationArray);
+            setFilteredLocations(locationArray);
+            setSheetTypes([]);
         } catch (error) {
             console.error('Error loading locations:', error);
         } finally {
@@ -136,25 +139,7 @@ function LocationView({ selectedFilter, onClearFilter }) {
     };
 
     const filterLocations = () => {
-        let expandedLocations = [];
-
-        locations.forEach(location => {
-            if (location.sheet_types && location.sheet_types.length > 0) {
-                location.sheet_types.forEach(sheetType => {
-                    expandedLocations.push({
-                        ...location,
-                        sheet_type: sheetType
-                    });
-                });
-            } else {
-                expandedLocations.push({
-                    ...location,
-                    sheet_type: 'Standard'
-                });
-            }
-        });
-
-        let filtered = expandedLocations;
+        let filtered = locations;
 
         if (searchTerm) {
             filtered = filtered.filter(location =>
@@ -163,42 +148,7 @@ function LocationView({ selectedFilter, onClearFilter }) {
             );
         }
 
-        if (selectedSheetTypes.length > 0) {
-            filtered = filtered.filter(location =>
-                selectedSheetTypes.includes(location.sheet_type)
-            );
-        }
-
-        const significantLocations = filtered.filter(loc => {
-            const cost = parseFloat(loc.cost) || 0;
-            const convValue = parseFloat(loc.convvalue) || 0;
-            return cost >= 50 || convValue >= 50;
-        });
-
-        const locationsToSort = significantLocations.length >= 20 ? significantLocations : filtered;
-
-        locationsToSort.sort((a, b) => {
-            const roasA = parseFloat(a.roas) || 0;
-            const roasB = parseFloat(b.roas) || 0;
-            const costA = parseFloat(a.cost) || 0;
-            const costB = parseFloat(b.cost) || 0;
-            const convValueA = parseFloat(a.convvalue) || 0;
-            const convValueB = parseFloat(b.convvalue) || 0;
-
-            if (roasB !== roasA) {
-                return roasB - roasA;
-            }
-
-            if (convValueB !== convValueA) {
-                return convValueB - convValueA;
-            }
-
-            return costB - costA;
-        });
-
-        const top20 = locationsToSort.slice(0, 20);
-
-        setFilteredLocations(top20);
+        setFilteredLocations(filtered.slice(0, 25));
     };
 
     const clearFilters = () => {
@@ -272,13 +222,6 @@ function LocationView({ selectedFilter, onClearFilter }) {
             analysis: 'Campaign Attribution'
         },
         {
-            key: 'adgroup',
-            label: 'Adgroup',
-            description: 'Specific ad group within the campaign targeting this location',
-            aggregation: 'Grouped by ad group name',
-            analysis: 'Ad Group Segmentation'
-        },
-        {
             key: 'cost',
             label: 'Cost',
             description: 'Total advertising spend for this specific location across all campaigns and ad groups',
@@ -286,15 +229,22 @@ function LocationView({ selectedFilter, onClearFilter }) {
             analysis: 'Geographic Cost Distribution'
         },
         {
-            key: 'avgcost',
+            key: 'avgCost',
             label: 'Avg Cost',
             description: 'Average cost per conversion or action for this location, calculated by dividing total cost by conversions',
             aggregation: 'Average across all transactions',
             analysis: 'Location Cost Efficiency'
         },
         {
-            key: 'convvalue',
-            label: 'Conv Value',
+            key: 'conversions',
+            label: 'Conversions',
+            description: 'Total number of completed conversion actions (purchases, sign-ups, downloads) from users in this location',
+            aggregation: 'Sum of all conversion events',
+            analysis: 'Geographic Conversion Volume'
+        },
+        {
+            key: 'conversionValue',
+            label: 'Conversion Value',
             description: 'Total monetary value generated from conversions in this location (revenue or assigned conversion values)',
             aggregation: 'Sum of all conversion values',
             analysis: 'Geographic Revenue Performance'
@@ -307,8 +257,8 @@ function LocationView({ selectedFilter, onClearFilter }) {
             analysis: 'Geographic Engagement Volume'
         },
         {
-            key: 'interactionrate',
-            label: 'Interaction Rate',
+            key: 'interactionsRate',
+            label: 'Interactions Rate',
             description: 'Percentage of ad impressions that resulted in user interactions for this location (interactions / impressions)',
             aggregation: 'Weighted average based on impressions',
             analysis: 'Geographic Engagement Quality'
@@ -321,13 +271,6 @@ function LocationView({ selectedFilter, onClearFilter }) {
             analysis: 'Geographic Ad Relevance'
         },
         {
-            key: 'conversions',
-            label: 'Conversions',
-            description: 'Total number of completed conversion actions (purchases, sign-ups, downloads) from users in this location',
-            aggregation: 'Sum of all conversion events',
-            analysis: 'Geographic Conversion Volume'
-        },
-        {
             key: 'clicks',
             label: 'Clicks',
             description: 'Total number of clicks on ads from users in this geographic location',
@@ -335,7 +278,7 @@ function LocationView({ selectedFilter, onClearFilter }) {
             analysis: 'Geographic Traffic Volume'
         },
         {
-            key: 'avgcpc',
+            key: 'avgCpc',
             label: 'Avg CPC',
             description: 'Average cost per click for this location, showing how much you pay per user click (total cost / total clicks)',
             aggregation: 'Weighted average based on clicks',
@@ -347,35 +290,7 @@ function LocationView({ selectedFilter, onClearFilter }) {
             description: 'Return on Ad Spend: ratio of conversion value to cost for this location (conv value / cost), showing profitability',
             aggregation: 'Calculated ratio from totals',
             analysis: 'Geographic ROI Performance'
-        },
-        {
-            key: 'global_average',
-            label: 'Global Average',
-            description: 'Account-wide average metric value used as a benchmark for comparing this location\'s performance',
-            aggregation: 'Calculated from all locations',
-            analysis: 'Performance Benchmarking'
-        },
-        {
-            key: 'global_avg_cost',
-            label: 'Global Avg Cost',
-            description: 'Boolean indicator showing if this location\'s average cost exceeds the global average (Yes = above average cost)',
-            aggregation: 'Comparison flag (Yes/No)',
-            analysis: 'Cost Benchmark Alert'
-        },
-        {
-            key: 'min_expenseindex',
-            label: 'Min ExpenseIndex',
-            description: 'Lowest expense trend index value for this location over time, indicating the minimum spending intensity period',
-            aggregation: 'Minimum value from time series',
-            analysis: 'Cost Trend Floor'
-        },
-        {
-            key: 'max_expenseindex',
-            label: 'Max ExpenseIndex',
-            description: 'Highest expense trend index value for this location over time, indicating the maximum spending intensity period',
-            aggregation: 'Maximum value from time series',
-            analysis: 'Cost Trend Ceiling'
-        },
+        }
     ];
 
     if (loading) {
@@ -484,21 +399,16 @@ function LocationView({ selectedFilter, onClearFilter }) {
                                         {location.location}
                                     </td>
                                     <td className="campaign-cell">{location.campaign}</td>
-                                    <td>{location.adgroup || 'N/A'}</td>
                                     <td className="highlight-cell">{formatValue(location.cost, 'currency')}</td>
-                                    <td>{formatValue(location.avgcost, 'currency')}</td>
-                                    <td>{formatValue(location.convvalue, 'currency')}</td>
+                                    <td>{formatValue(location.avgCost, 'currency')}</td>
+                                    <td>{formatValue(location.conversions, 'number', 2)}</td>
+                                    <td>{formatValue(location.conversionValue, 'currency')}</td>
                                     <td>{formatValue(location.interactions, 'integer')}</td>
-                                    <td>{formatValue(location.interactionrate, 'percent')}</td>
+                                    <td>{formatValue(location.interactionsRate, 'percent')}</td>
                                     <td>{formatValue(location.ctr, 'percent')}</td>
-                                    <td>{formatValue(location.conversions, 'number')}</td>
                                     <td>{formatValue(location.clicks, 'integer')}</td>
-                                    <td>{formatValue(location.avgcpc, 'currency')}</td>
+                                    <td>{formatValue(location.avgCpc, 'currency')}</td>
                                     <td className="highlight-cell">{formatValue(location.roas, 'number', 2)}</td>
-                                    <td>{formatValue(location.global_average, 'number')}</td>
-                                    <td>{formatBoolean(location.global_avg_cost)}</td>
-                                    <td>{formatValue(location.min_expenseindex, 'number')}</td>
-                                    <td>{formatValue(location.max_expenseindex, 'number')}</td>
                                 </tr>
                             ))}
                         </tbody>

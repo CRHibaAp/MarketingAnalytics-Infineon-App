@@ -102,37 +102,40 @@ function KeywordView({ selectedFilter, onClearFilter }) {
 
     const loadKeywords = async () => {
         try {
-            // Hardcode all known sheet types for Keywords
-            const allSheetTypes = [
-                'AvgCost_Highest_GlobalAvg_False',
-                'AvgCost_Highest_GlobalAvg_True',
-                'AvgEngagement_Highest_GlobalAvg_False',
-                'AvgEngagement_Highest_GlobalAvg_True',
-                'Highest_Expense_Trend_Than500',
-                'Lowest_Expense_Trend_Than500',
-                'ROAS'
-            ];
-
-            // Get the filtered data for display
             let query = supabase
                 .from('keywords')
                 .select('*')
                 .order('cost', { ascending: false })
-                .limit(1000);
+                .limit(25);
 
             if (selectedFilter && selectedFilter.type === 'keyword') {
-                if (selectedFilter.roas) {
-                    query = query.eq('keyword', selectedFilter.value);
-                } else {
-                    query = query.ilike('keyword', `%${selectedFilter.value}%`);
-                }
+                query = query.ilike('keywords', `%${selectedFilter.value}%`);
             }
 
             const { data } = await query;
 
-            setKeywords(data || []);
-            setFilteredKeywords(data || []);
-            setSheetTypes(allSheetTypes);
+            const keywordArray = data?.map(k => ({
+                keyword: k.keywords || '',
+                keywordId: k.keywords_id || '',
+                campaign: k.campaigns || '',
+                cost: k.cost ? parseFloat(k.cost) : 0,
+                avgCost: k.avg_cost ? parseFloat(k.avg_cost) : 0,
+                conversions: k.conversions ? parseFloat(k.conversions) : 0,
+                conversionValue: k.conversion_value ? parseFloat(k.conversion_value) : 0,
+                interactions: k.interactions ? parseFloat(k.interactions) : 0,
+                interactionsRate: k.interactions_rate ? parseFloat(k.interactions_rate) : 0,
+                engagements: k.engagements ? parseFloat(k.engagements) : 0,
+                engagementsRate: k.engagements_rate ? parseFloat(k.engagements_rate) : 0,
+                ctr: k.ctr ? parseFloat(k.ctr) : 0,
+                revenue: k.revenue ? parseFloat(k.revenue) : 0,
+                clicks: k.clicks ? parseFloat(k.clicks) : 0,
+                roas: k.roas ? parseFloat(k.roas) : 0,
+                roi: k.roi ? parseFloat(k.roi) : 0
+            })) || [];
+
+            setKeywords(keywordArray);
+            setFilteredKeywords(keywordArray);
+            setSheetTypes([]);
         } catch (error) {
             console.error('Error loading keywords:', error);
         } finally {
@@ -141,71 +144,17 @@ function KeywordView({ selectedFilter, onClearFilter }) {
     };
 
     const filterKeywords = () => {
-        let expandedKeywords = [];
-
-        keywords.forEach(keyword => {
-            if (keyword.sheet_types && keyword.sheet_types.length > 0) {
-                keyword.sheet_types.forEach(sheetType => {
-                    expandedKeywords.push({
-                        ...keyword,
-                        sheet_type: sheetType
-                    });
-                });
-            } else {
-                expandedKeywords.push({
-                    ...keyword,
-                    sheet_type: 'Standard'
-                });
-            }
-        });
-
-        let filtered = expandedKeywords;
+        let filtered = keywords;
 
         if (searchTerm) {
             filtered = filtered.filter(keyword =>
-                (keyword.keyword_id && keyword.keyword_id.toLowerCase().includes(searchTerm.toLowerCase())) ||
+                (keyword.keywordId && keyword.keywordId.toLowerCase().includes(searchTerm.toLowerCase())) ||
                 (keyword.keyword && keyword.keyword.toLowerCase().includes(searchTerm.toLowerCase())) ||
-                (keyword.campaign_id && keyword.campaign_id.toLowerCase().includes(searchTerm.toLowerCase())) ||
                 (keyword.campaign && keyword.campaign.toLowerCase().includes(searchTerm.toLowerCase()))
             );
         }
 
-        if (selectedSheetTypes.length > 0) {
-            filtered = filtered.filter(keyword =>
-                selectedSheetTypes.includes(keyword.sheet_type)
-            );
-        }
-
-        const significantKeywords = filtered.filter(kw => {
-            const cost = parseFloat(kw.cost) || 0;
-            const convValue = parseFloat(kw.convvalue) || 0;
-            return cost >= 50 || convValue >= 50;
-        });
-
-        const keywordsToSort = significantKeywords.length >= 20 ? significantKeywords : filtered;
-
-        keywordsToSort.sort((a, b) => {
-            const roasA = parseFloat(a.roas) || 0;
-            const roasB = parseFloat(b.roas) || 0;
-            const costA = parseFloat(a.cost) || 0;
-            const costB = parseFloat(b.cost) || 0;
-            const convValueA = parseFloat(a.convvalue) || 0;
-            const convValueB = parseFloat(b.convvalue) || 0;
-
-            if (roasB !== roasA) {
-                return roasB - roasA;
-            }
-
-            if (convValueB !== convValueA) {
-                return convValueB - convValueA;
-            }
-
-            return costB - costA;
-        });
-
-        const top20 = keywordsToSort.slice(0, 20);
-
-        setFilteredKeywords(top20);
+        setFilteredKeywords(filtered.slice(0, 25));
     };
 
     const clearFilters = () => {
@@ -265,23 +214,21 @@ function KeywordView({ selectedFilter, onClearFilter }) {
 
     const getColumnMetadata = () => [
         { key: 'keyword', label: 'Keyword', description: 'Search keyword used', aggregation: 'None', analysis: 'Identification' },
+        { key: 'keywordId', label: 'Keyword ID', description: 'Unique keyword identifier', aggregation: 'None', analysis: 'Identification' },
         { key: 'campaign', label: 'Campaign', description: 'Associated campaign name', aggregation: 'None', analysis: 'Identification' },
         { key: 'cost', label: 'Cost', description: 'Total keyword advertising spend', aggregation: 'SUM', analysis: 'Cost Analysis' },
-        { key: 'avgcost', label: 'Avg Cost', description: 'Average cost per action', aggregation: 'AVG', analysis: 'Cost Efficiency' },
-        { key: 'convvalue', label: 'Conv Value', description: 'Total conversion value', aggregation: 'SUM', analysis: 'Revenue Analysis' },
-        { key: 'interactions', label: 'Interactions', description: 'Total user interactions', aggregation: 'SUM', analysis: 'Engagement Analysis' },
-        { key: 'interactionrate', label: 'Interaction Rate', description: 'Percentage of interactions', aggregation: 'AVG', analysis: 'Engagement Analysis' },
-        { key: 'engagements', label: 'Engagements', description: 'User engagement count', aggregation: 'SUM', analysis: 'Engagement Analysis' },
-        { key: 'engagementrate', label: 'Engagement Rate', description: 'User engagement percentage', aggregation: 'AVG', analysis: 'Engagement Analysis' },
-        { key: 'ctr', label: 'CTR', description: 'Click-through rate', aggregation: 'AVG', analysis: 'Performance Metrics' },
+        { key: 'avgCost', label: 'Avg Cost', description: 'Average cost per action', aggregation: 'AVG', analysis: 'Cost Efficiency' },
         { key: 'conversions', label: 'Conversions', description: 'Total conversions achieved', aggregation: 'SUM', analysis: 'Performance Metrics' },
+        { key: 'conversionValue', label: 'Conversion Value', description: 'Total conversion value', aggregation: 'SUM', analysis: 'Revenue Analysis' },
+        { key: 'interactions', label: 'Interactions', description: 'Total user interactions', aggregation: 'SUM', analysis: 'Engagement Analysis' },
+        { key: 'interactionsRate', label: 'Interactions Rate', description: 'Percentage of interactions', aggregation: 'AVG', analysis: 'Engagement Analysis' },
+        { key: 'engagements', label: 'Engagements', description: 'User engagement count', aggregation: 'SUM', analysis: 'Engagement Analysis' },
+        { key: 'engagementsRate', label: 'Engagements Rate', description: 'User engagement percentage', aggregation: 'AVG', analysis: 'Engagement Analysis' },
+        { key: 'ctr', label: 'CTR', description: 'Click-through rate', aggregation: 'AVG', analysis: 'Performance Metrics' },
         { key: 'revenue', label: 'Revenue', description: 'Total revenue generated', aggregation: 'SUM', analysis: 'Revenue Analysis' },
         { key: 'clicks', label: 'Clicks', description: 'Total clicks on keyword', aggregation: 'SUM', analysis: 'Traffic Metrics' },
         { key: 'roas', label: 'ROAS', description: 'Return on Ad Spend ratio', aggregation: 'AVG', analysis: 'ROI Analysis' },
-        { key: 'global_average', label: 'Global Average', description: 'Global benchmark average', aggregation: 'AVG', analysis: 'Benchmark Comparison' },
-        { key: 'global_avg_cost', label: 'Global Avg Cost', description: 'Above global average cost', aggregation: 'Boolean', analysis: 'Benchmark Comparison' },
-        { key: 'min_expenseindex', label: 'Min ExpenseIndex', description: 'Minimum expense trend index', aggregation: 'MIN', analysis: 'Trend Analysis' },
-        { key: 'max_expenseindex', label: 'Max ExpenseIndex', description: 'Maximum expense trend index', aggregation: 'MAX', analysis: 'Trend Analysis' },
+        { key: 'roi', label: 'ROI', description: 'Return on Investment percentage', aggregation: 'AVG', analysis: 'ROI Analysis' }
     ];
 
     if (loading) {
@@ -383,33 +330,26 @@ function KeywordView({ selectedFilter, onClearFilter }) {
                             </tr>
                         </thead>
                         <tbody>
-                            {filteredKeywords.map((keyword, index) => {
-                                const displayName = keyword.keyword && keyword.keyword.trim() !== '' && keyword.keyword !== '0'
-                                    ? keyword.keyword
-                                    : `Keyword ${keyword.keyword_id || 'N/A'}`;
-                                return (
-                                    <tr key={index}>
-                                        <td className="campaign-cell">{displayName}</td>
-                                        <td className="campaign-cell">{keyword.campaign || 'N/A'}</td>
-                                        <td className="highlight-cell">{formatValue(keyword.cost, 'currency')}</td>
-                                        <td>{formatValue(keyword.avgcost, 'currency')}</td>
-                                        <td>{formatValue(keyword.convvalue, 'currency')}</td>
-                                        <td>{formatValue(keyword.interactions, 'integer')}</td>
-                                        <td>{formatValue(keyword.interactionrate, 'percent')}</td>
-                                        <td>{formatValue(keyword.engagements, 'integer')}</td>
-                                        <td>{formatValue(keyword.engagementrate, 'percent')}</td>
-                                        <td>{formatValue(keyword.ctr, 'percent')}</td>
-                                        <td>{formatValue(keyword.conversions, 'number')}</td>
-                                        <td className="revenue-cell">{formatValue(keyword.revenue, 'currency')}</td>
-                                        <td>{formatValue(keyword.clicks, 'integer')}</td>
-                                        <td className="highlight-cell">{formatValue(keyword.roas, 'number', 2)}</td>
-                                        <td>{formatValue(keyword.global_average, 'number')}</td>
-                                        <td>{formatBoolean(keyword.global_avg_cost)}</td>
-                                        <td>{formatValue(keyword.min_expenseindex, 'number')}</td>
-                                        <td>{formatValue(keyword.max_expenseindex, 'number')}</td>
-                                    </tr>
-                                );
-                            })}
+                            {filteredKeywords.map((keyword, index) => (
+                                <tr key={index}>
+                                    <td className="campaign-cell">{keyword.keyword || 'N/A'}</td>
+                                    <td>{keyword.keywordId || 'N/A'}</td>
+                                    <td className="campaign-cell">{keyword.campaign || 'N/A'}</td>
+                                    <td className="highlight-cell">{formatValue(keyword.cost, 'currency')}</td>
+                                    <td>{formatValue(keyword.avgCost, 'currency')}</td>
+                                    <td>{formatValue(keyword.conversions, 'number', 2)}</td>
+                                    <td>{formatValue(keyword.conversionValue, 'currency')}</td>
+                                    <td>{formatValue(keyword.interactions, 'integer')}</td>
+                                    <td>{formatValue(keyword.interactionsRate, 'percent')}</td>
+                                    <td>{formatValue(keyword.engagements, 'integer')}</td>
+                                    <td>{formatValue(keyword.engagementsRate, 'percent')}</td>
+                                    <td>{formatValue(keyword.ctr, 'percent')}</td>
+                                    <td className="revenue-cell">{formatValue(keyword.revenue, 'currency')}</td>
+                                    <td>{formatValue(keyword.clicks, 'integer')}</td>
+                                    <td className="highlight-cell">{formatValue(keyword.roas, 'number', 2)}</td>
+                                    <td>{formatValue(keyword.roi, 'number', 2)}</td>
+                                </tr>
+                            ))}
                         </tbody>
                     </table>
                 </div>

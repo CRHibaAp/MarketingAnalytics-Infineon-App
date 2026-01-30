@@ -106,28 +106,35 @@ function AdView({ selectedFilter, onClearFilter }) {
                 .from('ads')
                 .select('*')
                 .order('cost', { ascending: false })
-                .limit(1000);
+                .limit(25);
 
             if (selectedFilter && selectedFilter.type === 'ad') {
-                if (selectedFilter.roas) {
-                    query = query.or(`ad_name.eq.${selectedFilter.value},ad_group.eq.${selectedFilter.value}`);
-                } else {
-                    query = query.ilike('ad_group', `%${selectedFilter.value}%`);
-                }
+                query = query.or(`ad_name.ilike.%${selectedFilter.value}%,ad_group.ilike.%${selectedFilter.value}%`);
             }
 
             const { data } = await query;
 
-            const sheetTypeSet = new Set();
-            data?.forEach(ad => {
-                if (ad.sheet_types && Array.isArray(ad.sheet_types)) {
-                    ad.sheet_types.forEach(type => sheetTypeSet.add(type));
-                }
-            });
+            const adArray = data?.map(a => ({
+                adName: a.ad_name || '',
+                adGroup: a.ad_group || '',
+                campaign: a.campaign || '',
+                cost: a.cost ? parseFloat(a.cost) : 0,
+                avgCost: a.avg_cost ? parseFloat(a.avg_cost) : 0,
+                conversion: a.conversion ? parseFloat(a.conversion) : 0,
+                conversionValue: a.conversion_value ? parseFloat(a.conversion_value) : 0,
+                interactions: a.interactions ? parseFloat(a.interactions) : 0,
+                interactionsRate: a.interactions_rate ? parseFloat(a.interactions_rate) : 0,
+                engagements: a.engagements ? parseFloat(a.engagements) : 0,
+                engagementsRate: a.engagements_rate ? parseFloat(a.engagements_rate) : 0,
+                ctr: a.ctr ? parseFloat(a.ctr) : 0,
+                revenue: a.revenue ? parseFloat(a.revenue) : 0,
+                roas: a.roas ? parseFloat(a.roas) : 0,
+                roi: a.roi ? parseFloat(a.roi) : 0
+            })) || [];
 
-            setAds(data || []);
-            setFilteredAds(data || []);
-            setSheetTypes(Array.from(sheetTypeSet).sort());
+            setAds(adArray);
+            setFilteredAds(adArray);
+            setSheetTypes([]);
         } catch (error) {
             console.error('Error loading ads:', error);
         } finally {
@@ -136,68 +143,17 @@ function AdView({ selectedFilter, onClearFilter }) {
     };
 
     const filterAds = () => {
-        let expandedAds = [];
-
-        ads.forEach(ad => {
-            if (ad.sheet_types && ad.sheet_types.length > 0) {
-                ad.sheet_types.forEach(sheetType => {
-                    expandedAds.push({
-                        ...ad,
-                        sheet_type: sheetType
-                    });
-                });
-            } else {
-                expandedAds.push({
-                    ...ad,
-                    sheet_type: 'Standard'
-                });
-            }
-        });
-
-        let filtered = expandedAds;
+        let filtered = ads;
 
         if (searchTerm) {
             filtered = filtered.filter(ad =>
                 (ad.campaign && ad.campaign.toLowerCase().includes(searchTerm.toLowerCase())) ||
-                (ad.ad_name && ad.ad_name.toLowerCase().includes(searchTerm.toLowerCase())) ||
-                (ad.ad_group && ad.ad_group.toLowerCase().includes(searchTerm.toLowerCase()))
+                (ad.adName && ad.adName.toLowerCase().includes(searchTerm.toLowerCase())) ||
+                (ad.adGroup && ad.adGroup.toLowerCase().includes(searchTerm.toLowerCase()))
             );
         }
 
-        if (selectedSheetTypes.length > 0) {
-            filtered = filtered.filter(ad => selectedSheetTypes.includes(ad.sheet_type));
-        }
-
-        const significantAds = filtered.filter(ad => {
-            const cost = parseFloat(ad.cost) || 0;
-            const revenue = parseFloat(ad.revenue) || 0;
-            return cost >= 50 || revenue >= 50;
-        });
-
-        const adsToSort = significantAds.length >= 20 ? significantAds : filtered;
-
-        adsToSort.sort((a, b) => {
-            const roasA = parseFloat(a.roas) || 0;
-            const roasB = parseFloat(b.roas) || 0;
-            const costA = parseFloat(a.cost) || 0;
-            const costB = parseFloat(b.cost) || 0;
-            const convValueA = parseFloat(a.conv_value) || 0;
-            const convValueB = parseFloat(b.conv_value) || 0;
-
-            if (roasB !== roasA) {
-                return roasB - roasA;
-            }
-
-            if (convValueB !== convValueA) {
-                return convValueB - convValueA;
-            }
-
-            return costB - costA;
-        });
-
-        const top20 = adsToSort.slice(0, 20);
-
-        setFilteredAds(top20);
+        setFilteredAds(filtered.slice(0, 25));
     };
 
     const clearFilters = () => {
@@ -256,29 +212,21 @@ function AdView({ selectedFilter, onClearFilter }) {
     };
 
     const getColumnMetadata = () => [
+        { key: 'adName', label: 'Ad Name', description: 'Unique identifier for the specific ad creative', aggregation: 'None', analysis: 'Identification' },
+        { key: 'adGroup', label: 'Ad Group', description: 'The ad group organizing related ads together', aggregation: 'None', analysis: 'Identification' },
         { key: 'campaign', label: 'Campaign', description: 'The parent campaign name that this ad belongs to', aggregation: 'None', analysis: 'Identification' },
-        { key: 'ad_name', label: 'Ad Name', description: 'Unique identifier for the specific ad creative', aggregation: 'None', analysis: 'Identification' },
-        { key: 'ad_group', label: 'Ad Group', description: 'The ad group organizing related ads together', aggregation: 'None', analysis: 'Identification' },
         { key: 'cost', label: 'Cost', description: 'Total advertising expenditure for this ad', aggregation: 'SUM', analysis: 'Cost Analysis' },
-        { key: 'avg_cost', label: 'Avg Cost', description: 'Average cost per user action or conversion', aggregation: 'AVG', analysis: 'Cost Efficiency' },
-        { key: 'conv_value', label: 'Conv Value', description: 'Total monetary value generated from conversions', aggregation: 'SUM', analysis: 'Revenue Analysis' },
+        { key: 'avgCost', label: 'Avg Cost', description: 'Average cost per user action or conversion', aggregation: 'AVG', analysis: 'Cost Efficiency' },
+        { key: 'conversion', label: 'Conversion', description: 'Total number of completed conversion actions', aggregation: 'SUM', analysis: 'Performance Metrics' },
+        { key: 'conversionValue', label: 'Conversion Value', description: 'Total monetary value generated from conversions', aggregation: 'SUM', analysis: 'Revenue Analysis' },
         { key: 'interactions', label: 'Interactions', description: 'Total number of user interactions with the ad', aggregation: 'SUM', analysis: 'Engagement Analysis' },
-        { key: 'interaction_rate', label: 'Interaction Rate', description: 'Percentage of impressions that resulted in interactions', aggregation: 'AVG', analysis: 'Engagement Analysis' },
+        { key: 'interactionsRate', label: 'Interactions Rate', description: 'Percentage of impressions that resulted in interactions', aggregation: 'AVG', analysis: 'Engagement Analysis' },
         { key: 'engagements', label: 'Engagements', description: 'Number of meaningful user engagements with ad content', aggregation: 'SUM', analysis: 'Engagement Analysis' },
-        { key: 'engagement_rate', label: 'Engagement Rate', description: 'Percentage of impressions that resulted in engagements', aggregation: 'AVG', analysis: 'Engagement Analysis' },
+        { key: 'engagementsRate', label: 'Engagements Rate', description: 'Percentage of impressions that resulted in engagements', aggregation: 'AVG', analysis: 'Engagement Analysis' },
         { key: 'ctr', label: 'CTR', description: 'Click-through rate: percentage of impressions that resulted in clicks', aggregation: 'AVG', analysis: 'Performance Metrics' },
-        { key: 'conversions', label: 'Conversions', description: 'Total number of completed conversion actions', aggregation: 'SUM', analysis: 'Performance Metrics' },
         { key: 'revenue', label: 'Revenue', description: 'Total revenue attributed to this ad', aggregation: 'SUM', analysis: 'Revenue Analysis' },
         { key: 'roas', label: 'ROAS', description: 'Return on Ad Spend: revenue generated per dollar spent', aggregation: 'AVG', analysis: 'ROI Analysis' },
-        { key: 'impressions', label: 'Impr', description: 'Total number of times the ad was displayed', aggregation: 'SUM', analysis: 'Visibility Metrics' },
-        { key: 'clicks', label: 'Clicks', description: 'Total number of clicks received on the ad', aggregation: 'SUM', analysis: 'Traffic Metrics' },
-        { key: 'conversions_by_conv_time', label: 'Conversions by Conv Time', description: 'Conversions counted by when the conversion occurred', aggregation: 'SUM', analysis: 'Performance Metrics' },
-        { key: 'final_url', label: 'Final URL', description: 'The destination landing page URL for this ad', aggregation: 'None', analysis: 'Configuration' },
-        { key: 'global_average', label: 'Global Average', description: 'Industry benchmark average for comparison', aggregation: 'AVG', analysis: 'Benchmark Comparison' },
-        { key: 'global_avg_engagements', label: 'Global Avg Engagements', description: 'Global average engagement rate used as a benchmark', aggregation: 'AVG', analysis: 'Benchmark Comparison' },
-        { key: 'min_expenseindex', label: 'Min ExpenseIndex', description: 'Lowest expense trend index value in the dataset', aggregation: 'MIN', analysis: 'Trend Analysis' },
-        { key: 'global_avg_cost', label: 'Global Avg Cost', description: 'Indicates if cost is above the global average benchmark', aggregation: 'Boolean', analysis: 'Benchmark Comparison' },
-        { key: 'max_expenseindex', label: 'Max ExpenseIndex', description: 'Highest expense trend index value in the dataset', aggregation: 'MAX', analysis: 'Trend Analysis' },
+        { key: 'roi', label: 'ROI', description: 'Return on Investment: percentage return on your ad spend', aggregation: 'AVG', analysis: 'ROI Analysis' }
     ];
 
     if (loading) {
@@ -382,43 +330,21 @@ function AdView({ selectedFilter, onClearFilter }) {
                         <tbody>
                             {filteredAds.map((ad, index) => (
                                 <tr key={index}>
+                                    <td>{ad.adName || 'N/A'}</td>
+                                    <td>{ad.adGroup || 'N/A'}</td>
                                     <td className="campaign-cell">{ad.campaign}</td>
-                                    <td>{ad.ad_name || 'N/A'}</td>
-                                    <td>{ad.ad_group || 'N/A'}</td>
                                     <td className="highlight-cell">{formatValue(ad.cost, 'currency')}</td>
-                                    <td>{formatValue(ad.avg_cost, 'currency')}</td>
-                                    <td>{formatValue(ad.conv_value, 'currency')}</td>
+                                    <td>{formatValue(ad.avgCost, 'currency')}</td>
+                                    <td>{formatValue(ad.conversion, 'number', 2)}</td>
+                                    <td>{formatValue(ad.conversionValue, 'currency')}</td>
                                     <td>{formatValue(ad.interactions, 'integer')}</td>
-                                    <td>{formatValue(ad.interaction_rate, 'percent')}</td>
+                                    <td>{formatValue(ad.interactionsRate, 'percent')}</td>
                                     <td>{formatValue(ad.engagements, 'integer')}</td>
-                                    <td>{formatValue(ad.engagement_rate, 'percent')}</td>
+                                    <td>{formatValue(ad.engagementsRate, 'percent')}</td>
                                     <td>{formatValue(ad.ctr, 'percent')}</td>
-                                    <td>{formatValue(ad.conversions, 'number')}</td>
                                     <td className="revenue-cell">{formatValue(ad.revenue, 'currency')}</td>
                                     <td className="highlight-cell">{formatValue(ad.roas, 'number', 2)}</td>
-                                    <td>{formatValue(ad.impressions, 'integer')}</td>
-                                    <td>{formatValue(ad.clicks, 'integer')}</td>
-                                    <td>{formatValue(ad.conversions_by_conv_time, 'number')}</td>
-                                    <td>
-                                        {ad.final_url && ad.final_url !== 'N/A' ? (
-                                            <a
-                                                href={ad.final_url}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="url-link"
-                                                title={ad.final_url}
-                                            >
-                                                <ExternalLink size={16} />
-                                            </a>
-                                        ) : (
-                                            'N/A'
-                                        )}
-                                    </td>
-                                    <td>{formatValue(ad.global_average, 'number')}</td>
-                                    <td>{formatValue(ad.global_avg_engagements, 'number')}</td>
-                                    <td>{formatValue(ad.min_expenseindex, 'number')}</td>
-                                    <td>{formatBoolean(ad.global_avg_cost)}</td>
-                                    <td>{formatValue(ad.max_expenseindex, 'number')}</td>
+                                    <td>{formatValue(ad.roi, 'number', 2)}</td>
                                 </tr>
                             ))}
                         </tbody>

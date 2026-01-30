@@ -139,61 +139,58 @@ function App() {
 
     const loadStats = async () => {
         try {
-            // Fetch data from all tables
-            const [campaignsRes, locationsRes, adsRes, keywordsRes] = await Promise.all([
-                supabase.from('campaigns').select('*'),
-                supabase.from('locations').select('*'),
-                supabase.from('ads').select('*'),
-                supabase.from('keywords').select('*')
-            ]);
+            // Fetch campaigns data as the source of truth for totals
+            const { data: campaignsData, error } = await supabase
+                .from('campaigns')
+                .select('*');
 
-            const campaignsData = campaignsRes.data || [];
-            const locationsData = locationsRes.data || [];
-            const adsData = adsRes.data || [];
-            const keywordsData = keywordsRes.data || [];
+            if (error) throw error;
 
-            // Calculate unique campaigns
-            const campaignMap = {};
-            campaignsData.forEach(camp => {
-                if (!camp.campaign_name || camp.campaign_name.trim() === '') return;
-                if (!campaignMap[camp.campaign_name]) {
-                    campaignMap[camp.campaign_name] = {
-                        cost: 0,
-                        clicks: 0,
-                        conversions: 0,
-                        ctr: 0,
-                        count: 0
-                    };
+            const campaigns = campaignsData || [];
+
+            console.log('Campaigns data loaded:', campaigns.length);
+
+            // Calculate totals from campaigns table only (single source of truth)
+            const totalCost = campaigns.reduce((sum, item) => sum + (parseFloat(item.cost) || 0), 0);
+            const totalClicks = campaigns.reduce((sum, item) => sum + (parseInt(item.clicks) || 0), 0);
+            const totalConversions = campaigns.reduce((sum, item) => sum + (parseFloat(item.conversions) || 0), 0);
+
+            // Calculate weighted average CTR from campaigns
+            // CTR = Total Clicks / Total Impressions
+            // Impressions = Clicks / CTR for each campaign
+            const totalImpressions = campaigns.reduce((sum, item) => {
+                const ctr = parseFloat(item.ctr);
+                const clicks = parseInt(item.clicks);
+                if (ctr > 0 && clicks > 0) {
+                    return sum + (clicks / ctr);
                 }
-                campaignMap[camp.campaign_name].cost += parseFloat(camp.cost) || 0;
-                campaignMap[camp.campaign_name].clicks += parseInt(camp.clicks) || 0;
-                campaignMap[camp.campaign_name].conversions += parseFloat(camp.conversions) || 0;
-                campaignMap[camp.campaign_name].ctr += parseFloat(camp.ctr) || 0;
-                campaignMap[camp.campaign_name].count += 1;
+                return sum;
+            }, 0);
+            const avgCTR = totalImpressions > 0
+                ? (totalClicks / totalImpressions) * 100
+                : 0;
+
+            // Calculate total revenue from campaigns
+            const totalRevenue = campaigns.reduce((sum, item) => sum + (parseFloat(item.revenue) || 0), 0);
+
+            // Count unique campaigns
+            const uniqueCampaignNames = new Set(
+                campaigns
+                    .map(c => c.campaigns)
+                    .filter(name => name && name.trim() !== '')
+            );
+
+            console.log('Stats calculated:', {
+                totalCampaigns: uniqueCampaignNames.size,
+                totalCost: totalCost.toFixed(2),
+                totalClicks,
+                totalConversions: totalConversions.toFixed(2),
+                avgCTR: avgCTR.toFixed(2),
+                totalRevenue: totalRevenue.toFixed(2)
             });
 
-            const uniqueCampaigns = Object.values(campaignMap);
-
-            // Sum from all tables
-            const allData = [...campaignsData, ...locationsData, ...adsData, ...keywordsData];
-            
-            const totalCost = allData.reduce((sum, item) => sum + (parseFloat(item.cost) || 0), 0);
-            const totalClicks = allData.reduce((sum, item) => sum + (parseInt(item.clicks) || 0), 0);
-            const totalConversions = allData.reduce((sum, item) => sum + (parseFloat(item.conversions) || 0), 0);
-            
-            // Average CTR from all records
-            const ctrValues = allData.map(item => parseFloat(item.ctr) || 0).filter(ctr => !isNaN(ctr));
-            const avgCTR = ctrValues.length > 0 ? ctrValues.reduce((sum, ctr) => sum + ctr, 0) / ctrValues.length : 0;
-            
-            // Sum revenue from campaigns and ads, conv_value from locations and keywords
-            const totalRevenue = 
-                campaignsData.reduce((sum, c) => sum + (parseFloat(c.revenue) || 0), 0) +
-                adsData.reduce((sum, a) => sum + (parseFloat(a.revenue) || 0), 0) +
-                locationsData.reduce((sum, l) => sum + (parseFloat(l.conv_value) || 0), 0) +
-                keywordsData.reduce((sum, k) => sum + (parseFloat(k.conv_value) || 0), 0);
-
             setStats({
-                totalCampaigns: uniqueCampaigns.length,
+                totalCampaigns: uniqueCampaignNames.size,
                 totalCost: totalCost.toFixed(2),
                 totalClicks,
                 totalConversions: totalConversions.toFixed(2),

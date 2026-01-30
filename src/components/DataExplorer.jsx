@@ -118,17 +118,17 @@ function DataExplorer() {
         switch (dataType) {
             case 'campaigns':
                 return [
-                    { key: 'campaign', label: 'Campaign', type: 'name', description: 'Unique campaign name identifying the marketing initiative', aggregation: 'None', analysis: 'Identification' },
+                    { key: 'campaigns', label: 'Campaign', type: 'name', description: 'Unique campaign name identifying the marketing initiative', aggregation: 'None', analysis: 'Identification' },
                     { key: 'cost', label: 'Cost', type: 'currency', description: 'Total amount spent on this campaign across all channels', aggregation: 'SUM', analysis: 'Cost Analysis' },
                     { key: 'clicks', label: 'Clicks', type: 'number', description: 'Total number of user clicks received on campaign ads', aggregation: 'SUM', analysis: 'Traffic Metrics' },
                     { key: 'conversions', label: 'Conversions', type: 'number', description: 'Total completed conversion actions from campaign traffic', aggregation: 'SUM', analysis: 'Performance Metrics' },
-                    { key: 'engagementrate', label: 'Engagement Rate', type: 'percent', description: 'Percentage of users who actively engaged with campaign content', aggregation: 'AVG', analysis: 'Engagement Analysis' },
+                    { key: 'engagements_rate', label: 'Engagement Rate', type: 'percent', description: 'Percentage of users who actively engaged with campaign content', aggregation: 'AVG', analysis: 'Engagement Analysis' },
                     { key: 'roas', label: 'ROAS', type: 'number', description: 'Return on Ad Spend - revenue generated per dollar spent', aggregation: 'AVG', analysis: 'ROI Analysis' },
                     { key: 'revenue', label: 'Revenue', type: 'currency', description: 'Total revenue directly attributed to this campaign', aggregation: 'SUM', analysis: 'Revenue Analysis' },
                 ];
             case 'keywords':
                 return [
-                    { key: 'keyword', label: 'Keyword', type: 'name', description: 'Search term or phrase targeted in paid search campaigns', aggregation: 'None', analysis: 'Identification' },
+                    { key: 'keywords', label: 'Keyword', type: 'name', description: 'Search term or phrase targeted in paid search campaigns', aggregation: 'None', analysis: 'Identification' },
                     { key: 'cost', label: 'Cost', type: 'currency', description: 'Total amount spent bidding on this keyword across all campaigns', aggregation: 'SUM', analysis: 'Cost Analysis' },
                     { key: 'clicks', label: 'Clicks', type: 'number', description: 'Total number of clicks generated from this keyword', aggregation: 'SUM', analysis: 'Traffic Metrics' },
                     { key: 'engagements', label: 'Engagement', type: 'number', description: 'Total user interactions triggered by this keyword', aggregation: 'SUM', analysis: 'Engagement Analysis' },
@@ -138,13 +138,13 @@ function DataExplorer() {
                 return [
                     { key: 'ad_name', label: 'Ad Name', type: 'name', description: 'Unique identifier for the ad creative or ad variation', aggregation: 'None', analysis: 'Identification' },
                     { key: 'cost', label: 'Cost', type: 'currency', description: 'Total amount spent on displaying this specific ad creative', aggregation: 'SUM', analysis: 'Cost Analysis' },
-                    { key: 'clicks', label: 'Clicks', type: 'number', description: 'Total number of clicks this ad creative has received', aggregation: 'SUM', analysis: 'Traffic Metrics' },
+                    { key: 'interactions', label: 'Interactions', type: 'number', description: 'Total number of interactions this ad creative has received', aggregation: 'SUM', analysis: 'Traffic Metrics' },
                     { key: 'engagements', label: 'Engagement', type: 'number', description: 'Total user interactions with this ad creative', aggregation: 'SUM', analysis: 'Engagement Analysis' },
                     { key: 'roas', label: 'ROAS', type: 'number', description: 'Return on Ad Spend - revenue per dollar spent on this ad', aggregation: 'AVG', analysis: 'ROI Analysis' },
                 ];
             case 'locations':
                 return [
-                    { key: 'location', label: 'Location', type: 'name', description: 'Geographic region or market where ads were displayed', aggregation: 'None', analysis: 'Identification' },
+                    { key: 'locations', label: 'Location', type: 'name', description: 'Geographic region or market where ads were displayed', aggregation: 'None', analysis: 'Identification' },
                     { key: 'cost', label: 'Cost', type: 'currency', description: 'Total amount spent targeting users in this location', aggregation: 'SUM', analysis: 'Cost Analysis' },
                     { key: 'clicks', label: 'Clicks', type: 'number', description: 'Total clicks from users in this geographic location', aggregation: 'SUM', analysis: 'Traffic Metrics' },
                     { key: 'roas', label: 'ROAS', type: 'number', description: 'Return on Ad Spend - revenue per dollar spent in this location', aggregation: 'AVG', analysis: 'ROI Analysis' },

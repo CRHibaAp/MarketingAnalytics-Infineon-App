@@ -95,19 +95,19 @@ function Dashboard({ stats, onNavigate }) {
 
             const campaignMap = {};
             campaignsData?.forEach(camp => {
-                if (!camp.campaign || camp.campaign.trim() === '' || camp.campaign === '0') return;
-                if (!campaignMap[camp.campaign]) {
-                    campaignMap[camp.campaign] = {
-                        name: camp.campaign,
+                if (!camp.campaigns || camp.campaigns.trim() === '' || camp.campaigns === '0') return;
+                if (!campaignMap[camp.campaigns]) {
+                    campaignMap[camp.campaigns] = {
+                        name: camp.campaigns,
                         cost: 0,
                         clicks: 0,
                         conversions: 0,
                         engagements: 0
                     };
                 }
-                campaignMap[camp.campaign].cost += parseFloat(camp.cost) || 0;
-                campaignMap[camp.campaign].clicks += parseInt(camp.clicks) || 0;
-                campaignMap[camp.campaign].engagements += parseInt(camp.engagements) || 0;
+                campaignMap[camp.campaigns].cost += parseFloat(camp.cost) || 0;
+                campaignMap[camp.campaigns].clicks += parseInt(camp.clicks) || 0;
+                campaignMap[camp.campaigns].engagements += parseInt(camp.engagements) || 0;
             });
 
             const campaignArray = Object.values(campaignMap)
@@ -122,16 +122,16 @@ function Dashboard({ stats, onNavigate }) {
 
             const locationMap = {};
             locationsData?.forEach(loc => {
-                if (!loc.location || loc.location.trim() === '' || loc.location === '0') return;
-                if (!locationMap[loc.location]) {
-                    locationMap[loc.location] = {
-                        name: loc.location,
+                if (!loc.locations || loc.locations.trim() === '' || loc.locations === '0') return;
+                if (!locationMap[loc.locations]) {
+                    locationMap[loc.locations] = {
+                        name: loc.locations,
                         cost: 0,
                         clicks: 0
                     };
                 }
-                locationMap[loc.location].cost += parseFloat(loc.cost) || 0;
-                locationMap[loc.location].clicks += parseInt(loc.clicks) || 0;
+                locationMap[loc.locations].cost += parseFloat(loc.cost) || 0;
+                locationMap[loc.locations].clicks += parseInt(loc.clicks) || 0;
             });
 
             const locationArray = Object.values(locationMap)
@@ -146,9 +146,9 @@ function Dashboard({ stats, onNavigate }) {
 
             const keywordMap = {};
             keywordsData?.forEach(kw => {
-                const keywordIdentifier = kw.keyword_id || 'unknown';
-                const keywordName = kw.keyword && kw.keyword.trim() !== '' && kw.keyword !== '0'
-                    ? kw.keyword
+                const keywordIdentifier = kw.keywords_id || 'unknown';
+                const keywordName = kw.keywords && kw.keywords.trim() !== '' && kw.keywords !== '0'
+                    ? kw.keywords
                     : `Keyword ${keywordIdentifier}`;
 
                 if (!keywordMap[keywordIdentifier]) {
@@ -185,7 +185,7 @@ function Dashboard({ stats, onNavigate }) {
                     };
                 }
                 adMap[adIdentifier].cost += parseFloat(ad.cost) || 0;
-                adMap[adIdentifier].clicks += parseInt(ad.clicks) || 0;
+                adMap[adIdentifier].clicks += parseInt(ad.interactions) || 0;
             });
 
             const adArray = Object.values(adMap)
