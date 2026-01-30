@@ -177,7 +177,7 @@ function CampaignView({ selectedFilter, onClearFilter }) {
     setClusteringLoading(true);
 
     try {
-      const csvUrl = '/data/Clustering/campaigns_original_with_clusters.csv';
+      const csvUrl = `${window.location.origin}/data/Clustering/campaigns_original_with_clusters.csv`;
       const records = await loadCSV(csvUrl);
 
       if (records.length === 0) {
@@ -281,27 +281,36 @@ function CampaignView({ selectedFilter, onClearFilter }) {
           recommendation: "Review performance"
         };
 
-// Update characteristics with actual data and explanations
-        const updatedCharacteristics = clusterInfo.characteristics.map(char => {
-            if (char.includes("ROAS")) {
-                const explanation = avgRoas !== 'N/A' ? ` (every €1 spent returns €${avgRoas} in revenue)` : ' (no valid ROAS data available)';
-                return `Average ROAS: ${avgRoas}${explanation}`;
-            }
-            if (char.includes("cost")) {
-                const explanation = avgCost !== 'N/A' ? ` (average cost per campaign in this cluster)` : ' (no valid cost data available)';
-                return `Average cost: €${avgCost}${explanation}`;
-            }
-            if (char.includes("CTR")) {
-                const explanation = avgCtr !== 'N/A' ? ` (percentage of impressions that resulted in clicks)` : ' (no valid CTR data available)';
-                return `Average CTR: ${avgCtr}${explanation}`;
-          }
-          return char;
-        });
+        // Create separate metrics and explanations
+        const metrics = [];
+        const explanations = [];
+
+        if (avgRoas !== 'N/A') {
+            metrics.push(`Average ROAS: ${avgRoas}`);
+            explanations.push(`Every €1 spent returns €${avgRoas} in revenue, indicating return on ad spend performance`);
+        } else {
+            explanations.push(`ROAS data not available for analysis`);
+        }
+
+        if (avgCost !== 'N/A') {
+            metrics.push(`Average cost: €${avgCost}`);
+            explanations.push(`Average cost per campaign in this cluster, showing budget efficiency`);
+        } else {
+            explanations.push(`Cost data not available for analysis`);
+        }
+
+        if (avgCtr !== 'N/A') {
+            metrics.push(`Average CTR: ${avgCtr}%`);
+            explanations.push(`Percentage of impressions that resulted in clicks, measuring ad engagement`);
+        } else {
+            explanations.push(`CTR data not available for analysis`);
+        }
 
         clusters.push({
           name: clusterInfo.name,
           description: clusterInfo.description,
-          characteristics: updatedCharacteristics,
+          metrics: metrics,
+          explanations: explanations,
           recommendation: clusterInfo.recommendation,
           campaigns: campaigns.slice(0, 10).map((c) => ({
             name: c.campaign,
@@ -310,6 +319,21 @@ function CampaignView({ selectedFilter, onClearFilter }) {
           })),
         });
       });
+
+      // If no clusters from data, add dummy for testing
+      if (clusters.length === 0) {
+        clusters.push({
+          name: "Test Cluster",
+          description: "This is a test cluster to verify UI works",
+          metrics: ["Average ROAS: 1.50", "Average cost: €100", "Average CTR: 2.5%"],
+          explanations: ["Every €1 spent returns €1.50 in revenue, indicating strong performance", "Average cost per campaign in this cluster", "Percentage of impressions that resulted in clicks"],
+          recommendation: "This is test data",
+          campaigns: [
+            { name: "Test Campaign 1", cost: 100, roas: 1.5 },
+            { name: "Test Campaign 2", cost: 200, roas: 1.2 }
+          ]
+        });
+      }
 
       setClusters(clusters);
       setInsightsLoaded(true);
@@ -649,7 +673,7 @@ function CampaignView({ selectedFilter, onClearFilter }) {
                           <div className="detail-header">Key characteristics</div>
                           <div className="detail-content">
                             <ul>
-                              {cluster.characteristics.map((char, i) => (
+                              {cluster.explanations.map((char, i) => (
                                 <li key={i}>{char}</li>
                               ))}
                             </ul>
@@ -671,7 +695,7 @@ function CampaignView({ selectedFilter, onClearFilter }) {
                         <strong>Key Metrics:</strong>
                       </div>
                       <ul>
-                        {cluster.characteristics.map((char, i) => (
+                        {cluster.metrics.map((char, i) => (
                           <li key={i}>{char}</li>
                         ))}
                       </ul>

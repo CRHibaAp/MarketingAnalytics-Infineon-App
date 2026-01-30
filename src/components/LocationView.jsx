@@ -163,7 +163,7 @@ function LocationView({ selectedFilter, onClearFilter }) {
         setClusteringLoading(true);
 
         try {
-            const csvUrl = '/data/Clustering/locations_original_with_clusters.csv';
+            const csvUrl = `${window.location.origin}/data/Clustering/locations_original_with_clusters.csv`;
             const records = await loadCSV(csvUrl);
 
             if (records.length === 0) {
@@ -226,27 +226,39 @@ function LocationView({ selectedFilter, onClearFilter }) {
                     recommendation: "Review performance"
                 };
 
-                // Update characteristics with actual data and explanations
-                const updatedCharacteristics = clusterInfo.characteristics.map(char => {
-                    if (char.includes("ROAS")) {
-                        const explanation = avgRoas !== 'N/A' ? ` (every €1 spent returns €${avgRoas} in revenue)` : ' (no valid ROAS data available)';
-                        return `Average ROAS: ${avgRoas}${explanation}`;
-                    }
-                    if (char.includes("budget")) {
-                        const explanation = avgCost !== 'N/A' ? ` (average cost per location in this cluster)` : ' (no valid cost data available)';
-                        return `Average cost: €${avgCost}${explanation}`;
-                    }
-                    if (char.includes("revenue")) {
-                        const explanation = avgImpr !== 'N/A' ? ` (average impressions per location in this cluster)` : ' (no valid impression data available)';
-                        return `Average impressions: ${avgImpr}${explanation}`;
-                    }
-                    return char;
-                });
+                // Create separate metrics and explanations
+                const metrics = [];
+                const explanations = [];
+
+                if (avgRoas !== 'N/A') {
+                    metrics.push(`Average ROAS: ${avgRoas}`);
+                    explanations.push(`Every €1 spent returns €${avgRoas} in revenue, indicating return on ad spend performance`);
+                } else {
+                    metrics.push("Average ROAS: N/A");
+                    explanations.push("No valid ROAS data available for this cluster");
+                }
+
+                if (avgCost !== 'N/A') {
+                    metrics.push(`Average cost: €${avgCost}`);
+                    explanations.push(`Average cost per location in this cluster`);
+                } else {
+                    metrics.push("Average cost: N/A");
+                    explanations.push("No valid cost data available for this cluster");
+                }
+
+                if (avgImpr !== 'N/A') {
+                    metrics.push(`Average impressions: ${avgImpr}`);
+                    explanations.push(`Average impressions per location in this cluster`);
+                } else {
+                    metrics.push("Average impressions: N/A");
+                    explanations.push("No valid impression data available for this cluster");
+                }
 
                 clusters.push({
                     name: clusterInfo.name,
                     description: clusterInfo.description,
-                    characteristics: updatedCharacteristics,
+                    metrics: metrics,
+                    explanations: explanations,
                     recommendation: clusterInfo.recommendation,
                     campaigns: locations.slice(0, 10).map((l) => ({
                         name: l.location || l.city || 'Unknown',
@@ -535,7 +547,7 @@ function LocationView({ selectedFilter, onClearFilter }) {
                                                     <div className="detail-header">Key characteristics</div>
                                                     <div className="detail-content">
                                                         <ul>
-                                                            {cluster.characteristics.map((char, i) => (
+                                                            {cluster.explanations.map((char, i) => (
                                                                 <li key={i}>{char}</li>
                                                             ))}
                                                         </ul>
@@ -557,7 +569,7 @@ function LocationView({ selectedFilter, onClearFilter }) {
                                                 <strong>Key Metrics:</strong>
                                             </div>
                                             <ul>
-                                                {cluster.characteristics.map((char, i) => (
+                                                {cluster.metrics.map((char, i) => (
                                                     <li key={i}>{char}</li>
                                                 ))}
                                             </ul>

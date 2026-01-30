@@ -169,7 +169,7 @@ function KeywordView({ selectedFilter, onClearFilter }) {
         setClusteringLoading(true);
 
         try {
-            const csvUrl = '/data/Clustering/keywords_original_with_clusters.csv';
+            const csvUrl = `${window.location.origin}/data/Clustering/keywords_original_with_clusters.csv`;
             const records = await loadCSV(csvUrl);
 
             if (records.length === 0) {
@@ -232,27 +232,39 @@ function KeywordView({ selectedFilter, onClearFilter }) {
                     recommendation: "Review performance"
                 };
 
-                // Update characteristics with actual data and explanations
-                const updatedCharacteristics = clusterInfo.characteristics.map(char => {
-                    if (char.includes("ROAS")) {
-                        const explanation = avgRoas !== 'N/A' ? ` (every €1 spent returns €${avgRoas} in revenue)` : ' (no valid ROAS data available)';
-                        return `Average ROAS: ${avgRoas}${explanation}`;
-                    }
-                    if (char.includes("budget")) {
-                        const explanation = avgCost !== 'N/A' ? ` (average cost per keyword in this cluster)` : ' (no valid cost data available)';
-                        return `Average cost: €${avgCost}${explanation}`;
-                    }
-                    if (char.includes("engagement")) {
-                        const explanation = avgCtr !== 'N/A' ? ` (percentage of impressions that resulted in clicks)` : ' (no valid CTR data available)';
-                        return `Average CTR: ${avgCtr}${explanation}`;
-                    }
-                    return char;
-                });
+                // Create separate metrics and explanations
+                const metrics = [];
+                const explanations = [];
+
+                if (avgRoas !== 'N/A') {
+                    metrics.push(`Average ROAS: ${avgRoas}`);
+                    explanations.push(`Every €1 spent returns €${avgRoas} in revenue, indicating return on ad spend performance`);
+                } else {
+                    metrics.push("Average ROAS: N/A");
+                    explanations.push("No valid ROAS data available for this cluster");
+                }
+
+                if (avgCost !== 'N/A') {
+                    metrics.push(`Average cost: €${avgCost}`);
+                    explanations.push(`Average cost per keyword in this cluster`);
+                } else {
+                    metrics.push("Average cost: N/A");
+                    explanations.push("No valid cost data available for this cluster");
+                }
+
+                if (avgCtr !== 'N/A') {
+                    metrics.push(`Average CTR: ${avgCtr}%`);
+                    explanations.push(`Percentage of impressions that resulted in clicks`);
+                } else {
+                    metrics.push("Average CTR: N/A");
+                    explanations.push("No valid CTR data available for this cluster");
+                }
 
                 clusters.push({
                     name: clusterInfo.name,
                     description: clusterInfo.description,
-                    characteristics: updatedCharacteristics,
+                    metrics: metrics,
+                    explanations: explanations,
                     recommendation: clusterInfo.recommendation,
                     campaigns: keywords.slice(0, 10).map((k) => ({
                         name: k.keyword || k.criteria,
@@ -474,7 +486,7 @@ function KeywordView({ selectedFilter, onClearFilter }) {
                                                     <div className="detail-header">Key characteristics</div>
                                                     <div className="detail-content">
                                                         <ul>
-                                                            {cluster.characteristics.map((char, i) => (
+                                                            {cluster.explanations.map((char, i) => (
                                                                 <li key={i}>{char}</li>
                                                             ))}
                                                         </ul>
@@ -496,7 +508,7 @@ function KeywordView({ selectedFilter, onClearFilter }) {
                                                 <strong>Key Metrics:</strong>
                                             </div>
                                             <ul>
-                                                {cluster.characteristics.map((char, i) => (
+                                                {cluster.metrics.map((char, i) => (
                                                     <li key={i}>{char}</li>
                                                 ))}
                                             </ul>
