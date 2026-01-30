@@ -163,22 +163,73 @@ function LocationView({ selectedFilter, onClearFilter }) {
         setClusteringLoading(true);
 
         try {
-            const apiUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/location-clustering`;
+            const csvUrl = '/data/Clustering/locations_original_with_clusters.csv';
+            const records = await loadCSV(csvUrl);
 
-            const response = await fetch(apiUrl, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`
-                }
-            });
-
-            if (!response.ok) {
-                throw new Error('Failed to load clustering data');
+            if (records.length === 0) {
+                throw new Error('No data loaded');
             }
 
-            const data = await response.json();
-            setClusters(data.clusters || []);
+            const headers = Object.keys(records[0]);
+            const clusterIndex = headers.length - 1;
+            const clusterKey = headers[clusterIndex];
+
+            const clusterData = {};
+
+            records.forEach(record => {
+                const cluster = record[clusterKey];
+                if (!clusterData[cluster]) {
+                    clusterData[cluster] = [];
+                }
+                clusterData[cluster].push(record);
+            });
+
+            const clusters = [];
+
+            const clusterNames = {
+                "0": {
+                    name: "High-Performing Locations",
+                    description: "Locations with strong ROAS and significant investment",
+                    characteristics: ["High ROAS", "Above-median budget allocation", "Proven revenue generators", "Scale-ready markets"],
+                    recommendation: "Increase budget allocation to these locations"
+                },
+                "1": {
+                    name: "Efficient Markets",
+                    description: "Cost-effective locations with solid returns",
+                    characteristics: ["Above-median ROAS", "Below-median spend levels", "Cost-efficient performance", "Growth opportunities"],
+                    recommendation: "Test increased budgets in these locations"
+                },
+                "2": {
+                    name: "Needs Optimization",
+                    description: "Locations with significant spend but underperforming returns",
+                    characteristics: ["Above-median budget allocation", "ROAS below threshold", "Potential efficiency issues", "Requires immediate attention"],
+                    recommendation: "Review targeting, ad creative, and bidding strategies"
+                }
+            };
+
+            Object.keys(clusterData).forEach(clusterId => {
+                const locations = clusterData[clusterId];
+                const clusterInfo = clusterNames[clusterId] || {
+                    name: `Cluster ${clusterId}`,
+                    description: `${locations.length} locations in this cluster`,
+                    characteristics: ["TBD"],
+                    recommendation: "Review performance"
+                };
+
+                clusters.push({
+                    name: clusterInfo.name,
+                    description: clusterInfo.description,
+                    characteristics: clusterInfo.characteristics,
+                    recommendation: clusterInfo.recommendation,
+                    campaigns: locations.slice(0, 10).map((l) => ({
+                        name: l.location || l.city || 'Unknown',
+                        cost: parseFloat(l.cost) || 0,
+                        roas: parseFloat(l.roas) || null,
+                    })),
+                });
+            });
+
+            setClusters(clusters);
             setInsightsLoaded(true);
         } catch (error) {
             console.error('Error loading clusters:', error);

@@ -168,22 +168,73 @@ function AdView({ selectedFilter, onClearFilter }) {
         setClusteringLoading(true);
 
         try {
-            const apiUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ad-clustering`;
+            const csvUrl = '/data/Clustering/ads_original_with_clusters.csv';
+            const records = await loadCSV(csvUrl);
 
-            const response = await fetch(apiUrl, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`
-                }
-            });
-
-            if (!response.ok) {
-                throw new Error('Failed to load clustering data');
+            if (records.length === 0) {
+                throw new Error('No data loaded');
             }
 
-            const data = await response.json();
-            setClusters(data.clusters || []);
+            const headers = Object.keys(records[0]);
+            const clusterIndex = headers.length - 1;
+            const clusterKey = headers[clusterIndex];
+
+            const clusterData = {};
+
+            records.forEach(record => {
+                const cluster = record[clusterKey];
+                if (!clusterData[cluster]) {
+                    clusterData[cluster] = [];
+                }
+                clusterData[cluster].push(record);
+            });
+
+            const clusters = [];
+
+            const clusterNames = {
+                "0": {
+                    name: "Top Performing Ads",
+                    description: "High-performing ads with exceptional ROAS",
+                    characteristics: ["ROAS above threshold", "High returns", "Proven performance"],
+                    recommendation: "Maintain and increase budget allocation"
+                },
+                "1": {
+                    name: "High Click-Through Winners",
+                    description: "Ads with strong engagement and high CTR",
+                    characteristics: ["CTR above 2%", "Strong audience interest", "Compelling ad creative"],
+                    recommendation: "Optimize landing pages and conversion funnels"
+                },
+                "2": {
+                    name: "Efficient Performers",
+                    description: "Cost-effective ads with solid returns",
+                    characteristics: ["Above-median ROAS", "Below-average cost", "Scalable performance"],
+                    recommendation: "Test budget increases"
+                }
+            };
+
+            Object.keys(clusterData).forEach(clusterId => {
+                const ads = clusterData[clusterId];
+                const clusterInfo = clusterNames[clusterId] || {
+                    name: `Cluster ${clusterId}`,
+                    description: `${ads.length} ads in this cluster`,
+                    characteristics: ["TBD"],
+                    recommendation: "Review performance"
+                };
+
+                clusters.push({
+                    name: clusterInfo.name,
+                    description: clusterInfo.description,
+                    characteristics: clusterInfo.characteristics,
+                    recommendation: clusterInfo.recommendation,
+                    campaigns: ads.slice(0, 10).map((a) => ({
+                        name: a.ad_name || a.ad_group,
+                        cost: parseFloat(a.cost) || 0,
+                        roas: parseFloat(a.roas) || null,
+                    })),
+                });
+            });
+
+            setClusters(clusters);
             setInsightsLoaded(true);
         } catch (error) {
             console.error('Error loading clusters:', error);

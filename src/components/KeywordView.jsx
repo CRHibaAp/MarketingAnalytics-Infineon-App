@@ -169,22 +169,73 @@ function KeywordView({ selectedFilter, onClearFilter }) {
         setClusteringLoading(true);
 
         try {
-            const apiUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/keyword-clustering`;
+            const csvUrl = '/data/Clustering/keywords_original_with_clusters.csv';
+            const records = await loadCSV(csvUrl);
 
-            const response = await fetch(apiUrl, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`
-                }
-            });
-
-            if (!response.ok) {
-                throw new Error('Failed to load clustering data');
+            if (records.length === 0) {
+                throw new Error('No data loaded');
             }
 
-            const data = await response.json();
-            setClusters(data.clusters || []);
+            const headers = Object.keys(records[0]);
+            const clusterIndex = headers.length - 1;
+            const clusterKey = headers[clusterIndex];
+
+            const clusterData = {};
+
+            records.forEach(record => {
+                const cluster = record[clusterKey];
+                if (!clusterData[cluster]) {
+                    clusterData[cluster] = [];
+                }
+                clusterData[cluster].push(record);
+            });
+
+            const clusters = [];
+
+            const clusterNames = {
+                "0": {
+                    name: "High-Value Keywords",
+                    description: "Top-performing keywords with proven revenue generation",
+                    characteristics: ["High ROAS", "Above-median budget allocation", "Proven revenue generators", "Scalable performance"],
+                    recommendation: "Maintain or increase bids on these keywords"
+                },
+                "1": {
+                    name: "Rising Stars",
+                    description: "Efficient keywords with growth potential and high engagement",
+                    characteristics: ["Above-median ROAS", "Below-median spend levels", "High engagement rates", "Expansion opportunities"],
+                    recommendation: "Gradually increase budgets for these keywords"
+                },
+                "2": {
+                    name: "Volume Drivers",
+                    description: "Keywords generating substantial conversion volume",
+                    characteristics: ["High conversion volume", "Substantial click traffic", "Reliable performance", "Core business terms"],
+                    recommendation: "Protect these keywords with competitive bids"
+                }
+            };
+
+            Object.keys(clusterData).forEach(clusterId => {
+                const keywords = clusterData[clusterId];
+                const clusterInfo = clusterNames[clusterId] || {
+                    name: `Cluster ${clusterId}`,
+                    description: `${keywords.length} keywords in this cluster`,
+                    characteristics: ["TBD"],
+                    recommendation: "Review performance"
+                };
+
+                clusters.push({
+                    name: clusterInfo.name,
+                    description: clusterInfo.description,
+                    characteristics: clusterInfo.characteristics,
+                    recommendation: clusterInfo.recommendation,
+                    campaigns: keywords.slice(0, 10).map((k) => ({
+                        name: k.keyword || k.criteria,
+                        cost: parseFloat(k.cost) || 0,
+                        roas: parseFloat(k.roas) || null,
+                    })),
+                });
+            });
+
+            setClusters(clusters);
             setInsightsLoaded(true);
         } catch (error) {
             console.error('Error loading clusters:', error);
