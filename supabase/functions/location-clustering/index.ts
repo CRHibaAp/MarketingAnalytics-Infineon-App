@@ -1,4 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { parse } from "https://deno.land/std@0.224.0/csv/mod.ts";
 
 const corsHeaders = {
     "Access-Control-Allow-Origin": "*",
@@ -19,26 +20,23 @@ Deno.serve(async (req: Request) => {
         const response = await fetch(csvUrl);
         const csvText = await response.text();
 
-        const lines = csvText.split('\n');
-        const headers = lines[0].split(',');
+        const records = parse(csvText, { skipFirstRow: false });
+        const headers = records[0];
         const clusterIndex = headers.length - 1;
 
         const clusterData: { [key: string]: any[] } = {};
 
-        for (let i = 1; i < lines.length; i++) {
-            const line = lines[i].trim();
-            if (!line) continue;
-
-            const values = line.split(',');
-            const cluster = values[clusterIndex];
+        for (let i = 1; i < records.length; i++) {
+            const record = records[i];
+            const cluster = record[clusterIndex];
 
             if (!clusterData[cluster]) {
                 clusterData[cluster] = [];
             }
 
             const row: any = {};
-            headers.forEach((header, index) => {
-                row[header] = values[index];
+            headers.forEach((header: string, index: number) => {
+                row[header] = record[index];
             });
             clusterData[cluster].push(row);
         }
@@ -63,12 +61,6 @@ Deno.serve(async (req: Request) => {
                 description: "Locations with significant spend but underperforming returns",
                 characteristics: ["Above-median budget allocation", "ROAS below threshold", "Potential efficiency issues", "Requires immediate attention"],
                 recommendation: "Review targeting, ad creative, and bidding strategies"
-            },
-            "3": {
-                name: "Testing Phase / Low Priority",
-                description: "Locations with limited engagement or minimal spend",
-                characteristics: ["Low spend levels", "Limited traffic data", "Early-stage testing", "Lower priority markets"],
-                recommendation: "Monitor performance before scaling"
             }
         };
 
