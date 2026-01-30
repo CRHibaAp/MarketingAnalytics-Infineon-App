@@ -445,7 +445,7 @@ function AdView({ selectedFilter, onClearFilter }) {
                                 <div key={index} className={`cluster-card ${clusterClass}`}>
                                     <div className="cluster-header">
                                         <div className="cluster-title-group">
-                                            <h4>{cluster.name}</h4>
+                                            <h4>{cluster.name.replace(/\s*\(avg CTR: [\d.]+%\)/, '')}</h4>
                                             <button
                                                 className={`info-toggle-button ${isExpanded ? 'expanded' : ''}`}
                                                 onClick={() => setExpandedCluster(isExpanded ? null : index)}
