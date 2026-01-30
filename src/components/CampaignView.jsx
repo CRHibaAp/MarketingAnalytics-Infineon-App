@@ -191,8 +191,10 @@ function CampaignView({ selectedFilter, onClearFilter }) {
       const clusterData = {};
 
       records.forEach(record => {
-        const cluster = record[clusterKey];
-        if (!clusterData[cluster]) {
+                const clusterValue = record[clusterKey];
+                // Extract cluster number from values like "Pending: 0", "Average: 1", etc.
+                const clusterMatch = clusterValue.match(/(\d+)$/);
+                const cluster = clusterMatch ? clusterMatch[1] : clusterValue;
           clusterData[cluster] = [];
         }
         clusterData[cluster].push(record);
@@ -267,7 +269,8 @@ function CampaignView({ selectedFilter, onClearFilter }) {
         const campaigns = clusterData[clusterId];
         
         // Calculate aggregate metrics
-                const validRoas = campaigns.map(c => parseFloat(c['conv_value___cost'])).filter(r => !isNaN(r));
+        const validRoas = campaigns.map(c => parseFloat(c['conv_value___cost'])).filter(r => !isNaN(r));
+        const validCosts = campaigns.map(c => parseFloat(c.cost)).filter(c => !isNaN(c) && c > 0);
         const validCtr = campaigns.map(c => parseFloat(c.ctr)).filter(c => !isNaN(c) && c > 0);
         
         const avgRoas = validRoas.length > 0 ? (validRoas.reduce((a, b) => a + b, 0) / validRoas.length).toFixed(2) : 'N/A';
@@ -345,12 +348,6 @@ function CampaignView({ selectedFilter, onClearFilter }) {
       setClusteringLoading(false);
     }
   };
-
-  useEffect(() => {
-    if (filteredCampaigns.length > 0 && !insightsLoaded) {
-      handleClustering();
-    }
-  }, [filteredCampaigns]);
 
   useEffect(() => {
     // Load clustering independently
