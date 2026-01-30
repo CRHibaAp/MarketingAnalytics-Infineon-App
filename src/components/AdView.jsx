@@ -240,10 +240,17 @@ function AdView({ selectedFilter, onClearFilter }) {
                     metrics: metrics,
                     explanations: explanations,
                     recommendation: clusterInfo.recommendation,
-                    campaigns: ads.slice(0, 10).map((a) => ({
-                        name: a.ad_name || a.ad_group,
+                    adCount: ads.length,
+                    specificAds: ads.slice(0, 15).map((a) => ({
+                        name: a.ad_name || a.ad_group || 'Unknown Ad',
                         cost: parseFloat(a.cost) || 0,
                         roas: parseFloat(a['conv_value___cost']) || null,
+                        ctr: parseFloat(a.ctr) || null,
+                        clicks: parseFloat(a.clicks) || 0,
+                        conversions: parseFloat(a.conversions) || 0,
+                        status: clusterInfo.name === 'Top Performing Ads' ? 'Excellent' :
+                               clusterInfo.name === 'High Click-Through Winners' ? 'Good Engagement' :
+                               clusterInfo.name === 'Efficient Performers' ? 'Efficient' : 'Monitor'
                     })),
                 });
             });
@@ -459,6 +466,36 @@ function AdView({ selectedFilter, onClearFilter }) {
                                                 ))}
                                             </ul>
                                         </div>
+
+                                        {cluster.specificAds && cluster.specificAds.length > 0 && (
+                                            <div className="cluster-ads">
+                                                <div className="cluster-section-header">
+                                                    <strong>Specific Ads in this Cluster ({cluster.adCount} total):</strong>
+                                                </div>
+                                                <div className="ads-list">
+                                                    {cluster.specificAds.map((ad, idx) => (
+                                                        <div key={idx} className={`ad-item ${ad.status.toLowerCase().replace(' ', '-')}`}>
+                                                            <div className="ad-name">
+                                                                <strong>{ad.name}</strong>
+                                                                <span className={`status-badge ${ad.status.toLowerCase().replace(' ', '-')}`}>
+                                                                    {ad.status}
+                                                                </span>
+                                                            </div>
+                                                            <div className="ad-metrics">
+                                                                <span>Cost: €{ad.cost.toFixed(2)}</span>
+                                                                {ad.roas && <span>ROAS: {ad.roas.toFixed(2)}</span>}
+                                                                {ad.ctr && <span>CTR: {(ad.ctr * 100).toFixed(2)}%</span>}
+                                                                <span>Clicks: {ad.clicks}</span>
+                                                                <span>Convs: {ad.conversions}</span>
+                                                            </div>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                                {cluster.adCount > 15 && (
+                                                    <p className="more-ads-note">... and {cluster.adCount - 15} more ads</p>
+                                                )}
+                                            </div>
+                                        )}
                                     </div>
                                 </div>
                             );
