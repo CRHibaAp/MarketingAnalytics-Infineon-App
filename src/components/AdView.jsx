@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Search, Filter, Download, ExternalLink, X, Info, Network } from 'lucide-react';
+import { Search, Download, ExternalLink, X, Info, Network } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { formatValue, formatBoolean } from '../utils/formatters';
 import { loadCSV } from '../utils/csvLoader';
@@ -111,7 +111,6 @@ function AdView({ selectedFilter, onClearFilter }) {
 
             setAds(adArray);
             setFilteredAds(adArray);
-            setSheetTypes([]);
         } catch (error) {
             console.error('Error loading ads:', error);
         } finally {
@@ -337,11 +336,6 @@ function AdView({ selectedFilter, onClearFilter }) {
                         Clear
                     </button>
                 )}
-            </div>
-
-            {showFilters && (
-                <div className="filter-panel">
-                    <div className="filter-group">
             </div>
 
             <div className="data-table-card">
