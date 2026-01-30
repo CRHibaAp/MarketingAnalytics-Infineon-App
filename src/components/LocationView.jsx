@@ -126,7 +126,7 @@ function LocationView({ selectedFilter, onClearFilter }) {
             );
         }
 
-        setFilteredLocations(filtered.slice(0, 25));
+        setFilteredLocations(filtered.slice(0, 50));
     };
 
     const clearFilters = () => {

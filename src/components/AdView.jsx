@@ -83,7 +83,7 @@ function AdView({ selectedFilter, onClearFilter }) {
                 .from('ads')
                 .select('*')
                 .order('cost', { ascending: false })
-                .limit(25);
+                .limit(50);
 
             if (selectedFilter && selectedFilter.type === 'ad') {
                 query = query.or(`ad_name.ilike.%${selectedFilter.value}%,ad_group.ilike.%${selectedFilter.value}%`);
@@ -129,7 +129,7 @@ function AdView({ selectedFilter, onClearFilter }) {
             );
         }
 
-        setFilteredAds(filtered.slice(0, 25));
+        setFilteredAds(filtered.slice(0, 50));
     };
 
     const clearFilters = () => {

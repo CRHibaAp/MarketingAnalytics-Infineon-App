@@ -131,7 +131,7 @@ function KeywordView({ selectedFilter, onClearFilter }) {
             );
         }
 
-        setFilteredKeywords(filtered.slice(0, 25));
+        setFilteredKeywords(filtered.slice(0, 50));
     };
 
     const clearFilters = () => {

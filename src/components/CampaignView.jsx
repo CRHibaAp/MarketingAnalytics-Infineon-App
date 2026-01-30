@@ -100,7 +100,7 @@ function CampaignView({ selectedFilter, onClearFilter }) {
         .from('campaigns')
         .select('*')
         .order('cost', { ascending: false })
-        .limit(25);
+        .limit(50);
 
       if (selectedFilter && selectedFilter.type === 'campaign') {
         query = query.ilike('campaigns', `%${selectedFilter.value}%`);
@@ -144,7 +144,7 @@ function CampaignView({ selectedFilter, onClearFilter }) {
       );
     }
 
-    setFilteredCampaigns(filtered.slice(0, 25));
+    setFilteredCampaigns(filtered.slice(0, 50));
   };
 
   const clearFilters = () => {
