@@ -256,7 +256,7 @@ function Dashboard({ stats, onNavigate }) {
                 <div>
                     <h2>Campaign Performance Overview</h2>
                     <p>Cross-dimensional performance analysis revealing spend efficiency patterns, engagement anomalies, and conversion opportunity clusters across your campaign ecosystem</p>
-                    <p className="data-date-range"><strong>Data Period:</strong> October 6, 2024 - October 1, 2025 (12 months)</p>
+                    <p className="data-date-range"><strong>Data Period:</strong> October 1, 2024 - October 6, 2025 (12 months)</p>
                 </div>
             </div>
 
