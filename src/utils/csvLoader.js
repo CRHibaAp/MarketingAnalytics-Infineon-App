@@ -10,6 +10,9 @@ export const loadCSV = async (filePath) => {
 };
 
 const parseCSV = (text) => {
+    // Remove BOM and carriage returns
+    text = text.replace(/^\uFEFF/, '').replace(/\r/g, '');
+    
     const lines = [];
     let currentLine = '';
     let insideQuotes = false;

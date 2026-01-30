@@ -330,9 +330,7 @@ function CampaignView({ selectedFilter, onClearFilter }) {
 
   useEffect(() => {
     // Load clustering independently
-    if (!insightsLoaded) {
-      handleClustering();
-    }
+    handleClustering();
   }, []);
   const loadRepresentativeSamples = async () => {
     setSamplesLoading(true);
