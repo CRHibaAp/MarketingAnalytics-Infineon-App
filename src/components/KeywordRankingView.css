@@ -726,6 +726,10 @@
     padding: calc(var(--spacing-unit) * 4);
     box-shadow: var(--shadow-md);
     transition: all 0.3s ease;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 180px;
 }
 
 .insight-card:hover {

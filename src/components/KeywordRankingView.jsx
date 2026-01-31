@@ -457,7 +457,9 @@ export default function KeywordRankingView({ selectedFilter, onClearFilter }) {
                     </h3>
                     <p>
                         Low-ranking keywords often struggle due to high competition, low search volume, or poor content relevance. 
-                        These positions indicate that competitors have stronger optimization for these terms. 
+                        These positions indicate that competitors have stronger optimization for these terms.
+                    </p>
+                    <p>
                         <strong>Solution:</strong> Research and implement better keyword synonyms with similar search intent but lower difficulty. 
                         Use keyword research tools to find related terms that your content can rank for more easily, potentially improving positions through targeted content optimization and semantic SEO strategies.
                     </p>
