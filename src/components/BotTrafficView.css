@@ -36,6 +36,7 @@
     width: 30px;
     height: 30px;
     stroke-width: 2;
+    fill: none;
 }
 
 .bot-traffic-title-content {
