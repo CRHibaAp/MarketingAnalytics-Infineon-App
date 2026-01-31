@@ -12,12 +12,23 @@
     display: flex;
     gap: calc(var(--spacing-unit) * 2);
     align-items: flex-start;
+    justify-content: center;
 }
 
-.bot-traffic-title-section svg {
+.bot-traffic-title-content {
+    text-align: center;
+}
+
+.bot-traffic-title-content h2 {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--spacing-unit) * 1.5);
+}
+
+.bot-traffic-title-content .title-icon {
     color: #ef4444;
     flex-shrink: 0;
-    margin-top: 4px;
 }
 
 .bot-traffic-title-content {
@@ -44,6 +55,15 @@
     grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
     gap: calc(var(--spacing-unit) * 2);
     margin-bottom: calc(var(--spacing-unit) * 3);
+}
+
+.bot-traffic-metrics-centered {
+    justify-items: center;
+}
+
+.bot-traffic-metrics-centered .bot-traffic-metric-card {
+    width: 100%;
+    max-width: 300px;
 }
 
 .bot-traffic-metric-card {
@@ -182,6 +202,7 @@
     padding: calc(var(--spacing-unit) * 1.5) calc(var(--spacing-unit) * 2);
     box-shadow: 0 2px 8px rgba(239, 68, 68, 0.2);
     transition: all 0.3s ease;
+    position: relative;
 }
 
 .bot-traffic-filters:hover {
@@ -193,18 +214,6 @@
 .bot-traffic-filters .filter-icon {
     color: white;
     flex-shrink: 0;
-    animation: pulse 2s ease-in-out infinite;
-}
-
-@keyframes pulse {
-    0%, 100% {
-        opacity: 1;
-        transform: scale(1);
-    }
-    50% {
-        opacity: 0.8;
-        transform: scale(1.1);
-    }
 }
 
 .bot-traffic-filters select {
@@ -215,11 +224,31 @@
     font-weight: 600;
     color: white;
     cursor: pointer;
+    appearance: none;
+    padding-right: calc(var(--spacing-unit) * 2);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='white' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right center;
+}
+
+.bot-traffic-filters select:focus {
+    outline: none;
 }
 
 .bot-traffic-filters select option {
     background: white;
-    color: var(--color-text);
+    color: #1e293b;
+    padding: calc(var(--spacing-unit) * 1);
+    font-weight: 500;
+}
+
+.bot-traffic-filters select option:hover {
+    background: #fee2e2;
+}
+
+.bot-traffic-filters select option:checked {
+    background: #ef4444;
+    color: white;
 }
 
 .bot-traffic-export {
@@ -254,9 +283,33 @@
     padding: calc(var(--spacing-unit) * 2) calc(var(--spacing-unit) * 3);
     background: var(--color-hover);
     border-bottom: 1px solid var(--color-border);
-    font-size: 0.9rem;
-    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.stats-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--spacing-unit) * 1);
+    padding: calc(var(--spacing-unit) * 1.5) calc(var(--spacing-unit) * 2.5);
+    background: linear-gradient(135deg, rgba(239, 68, 68, 0.1) 0%, rgba(220, 38, 38, 0.05) 100%);
+    border: 2px solid rgba(239, 68, 68, 0.3);
+    border-radius: var(--radius-lg);
+    font-size: 0.95rem;
     color: var(--color-text);
+    font-weight: 500;
+}
+
+.stats-badge svg {
+    color: #ef4444;
+    flex-shrink: 0;
+}
+
+.stats-badge strong {
+    font-weight: 700;
+    color: #ef4444;
+    font-size: 1.1rem;
 }
 
 .bot-traffic-table-container {

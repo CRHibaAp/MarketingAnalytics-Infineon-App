@@ -145,7 +145,16 @@ function BotTrafficView() {
         if (searchQuery) {
             const query = searchQuery.toLowerCase();
             filtered = filtered.filter(item => {
-                const name = (item.campaigns || item.keywords || item.locations || item.ad_name || '').toLowerCase();
+                let name = '';
+                if (activeTab === 'campaigns') {
+                    name = (item.campaigns || '').toLowerCase();
+                } else if (activeTab === 'keywords') {
+                    name = (item.keywords || '').toLowerCase();
+                } else if (activeTab === 'locations') {
+                    name = (item.locations || '').toLowerCase();
+                } else if (activeTab === 'ads') {
+                    name = (item.ad_name || '').toLowerCase();
+                }
                 return name.includes(query);
             });
         }
@@ -336,16 +345,15 @@ function BotTrafficView() {
         <div className={`bot-traffic-view ${isDarkMode ? 'dark' : ''}`}>
             <div className="bot-traffic-header">
                 <div className="bot-traffic-title-section">
-                    <ShieldAlert size={32} />
                     <div className="bot-traffic-title-content">
-                        <h2>Bot Traffic Detection</h2>
+                        <h2><ShieldAlert size={28} className="title-icon" /> Bot Traffic Detection</h2>
                         <p>Identify suspicious advertising data where conversion volume exceeds click volume - an anomaly indicating bot activity or tracking issues</p>
                     </div>
                 </div>
             </div>
 
             {/* Summary Metrics */}
-            <div className="bot-traffic-metrics-grid">
+            <div className="bot-traffic-metrics-grid bot-traffic-metrics-centered">
                 <div className="bot-traffic-metric-card">
                     <div className="bot-traffic-metric-header">
                         <AlertTriangle size={20} />
@@ -455,7 +463,10 @@ function BotTrafficView() {
             ) : (
                 <div className="bot-traffic-table-card">
                     <div className="bot-traffic-table-stats">
-                        <span>{formatNumber(currentData.length)} suspicious records found</span>
+                        <span className="stats-badge">
+                            <AlertTriangle size={16} />
+                            <strong>{formatNumber(currentData.length)}</strong> {activeTab === 'campaigns' ? 'campaigns flagged' : activeTab === 'keywords' ? 'keywords detected' : activeTab === 'locations' ? 'locations identified' : 'ads exhibiting'} anomalous behavior
+                        </span>
                     </div>
                     <div className="bot-traffic-table-container">
                         <table className="bot-traffic-table">
@@ -564,8 +575,8 @@ function BotTrafficView() {
                                             )}
                                             {activeTab === 'ads' && (
                                                 <>
-                                                    <td className="name-cell">{item.ad_name || 'N/A'}</td>
-                                                    <td className="name-cell">{item.campaign || item.campaigns || 'N/A'}</td>
+                                                    <td className="name-cell">{item.ad_name || item.ad_name || 'N/A'}</td>
+                                                    <td className="name-cell">{item.campaign || item.campaigns || item.campaign_name || 'N/A'}</td>
                                                     <td className="numeric">{formatNumber(clicks)}</td>
                                                     <td className="numeric">{formatNumber(conversions)}</td>
                                                     <td className="numeric highlight-cell">{formatNumber(difference)}</td>
@@ -586,53 +597,202 @@ function BotTrafficView() {
             {/* Informational Cards */}
             {currentData.length > 0 && (
                 <div className="bot-traffic-info-cards">
-                    <div className="bot-traffic-info-card">
-                        <div className="info-card-header">
-                            <AlertTriangle size={24} />
-                            <h3>Why This Happens</h3>
-                        </div>
-                        <div className="info-card-content">
-                            <p>When conversions exceed clicks, it typically indicates:</p>
-                            <ul>
-                                <li><strong>Bot Traffic:</strong> Automated scripts generating fake conversion events without actual clicks</li>
-                                <li><strong>Tracking Issues:</strong> Double-counting conversions or misconfigured tracking pixels</li>
-                                <li><strong>Attribution Errors:</strong> Conversions attributed to wrong sources or time windows</li>
-                                <li><strong>Data Import Errors:</strong> Incorrect data mapping during CSV imports or API syncs</li>
-                            </ul>
-                        </div>
-                    </div>
-
-                    <div className="bot-traffic-info-card">
-                        <div className="info-card-header">
-                            <ShieldAlert size={24} />
-                            <h3>Solutions</h3>
-                        </div>
-                        <div className="info-card-content">
-                            <ul>
-                                <li><strong>Implement Bot Filtering:</strong> Use Google Analytics bot filtering or third-party tools like Cloudflare Bot Management</li>
-                                <li><strong>Review Tracking Setup:</strong> Verify conversion tracking pixels and tags are correctly implemented</li>
-                                <li><strong>Audit Attribution Models:</strong> Check if attribution windows are causing double-counting</li>
-                                <li><strong>Validate Data Sources:</strong> Review CSV imports and API integrations for data mapping errors</li>
-                                <li><strong>Set Up Alerts:</strong> Create automated alerts when conversion/click ratios exceed normal thresholds</li>
-                            </ul>
-                        </div>
-                    </div>
-
-                    <div className="bot-traffic-info-card">
-                        <div className="info-card-header">
-                            <AlertOctagon size={24} />
-                            <h3>Recommendations</h3>
-                        </div>
-                        <div className="info-card-content">
-                            <ul>
-                                <li><strong>Immediate Action:</strong> Pause or exclude high-severity campaigns/keywords/locations showing bot traffic patterns</li>
-                                <li><strong>Investigation:</strong> Review the "Most Affected" items first - they represent the highest risk</li>
-                                <li><strong>Budget Protection:</strong> The "At-Risk Spend" metric shows potential budget waste - consider reallocating these funds</li>
-                                <li><strong>Regular Monitoring:</strong> Check this dashboard weekly to catch new bot traffic patterns early</li>
-                                <li><strong>Documentation:</strong> Export CSV reports for historical tracking and team communication</li>
-                            </ul>
-                        </div>
-                    </div>
+                    {activeTab === 'campaigns' && (
+                        <>
+                            <div className="bot-traffic-info-card">
+                                <div className="info-card-header">
+                                    <AlertTriangle size={24} />
+                                    <h3>Why Campaign Bot Traffic Happens</h3>
+                                </div>
+                                <div className="info-card-content">
+                                    <p>Campaign-level bot traffic typically occurs when:</p>
+                                    <ul>
+                                        <li><strong>Automated Click Farms:</strong> Bots targeting entire campaigns to generate fake engagement metrics</li>
+                                        <li><strong>Campaign-Level Tracking Issues:</strong> Conversion pixels firing multiple times per campaign impression</li>
+                                        <li><strong>Attribution Window Problems:</strong> Conversions from other sources incorrectly attributed to campaigns</li>
+                                        <li><strong>Data Aggregation Errors:</strong> Campaign-level data imports double-counting conversion events</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div className="bot-traffic-info-card">
+                                <div className="info-card-header">
+                                    <ShieldAlert size={24} />
+                                    <h3>Campaign Solutions</h3>
+                                </div>
+                                <div className="info-card-content">
+                                    <ul>
+                                        <li><strong>Pause Affected Campaigns:</strong> Immediately pause high-severity campaigns showing bot patterns</li>
+                                        <li><strong>Review Campaign Settings:</strong> Check targeting, bidding, and conversion tracking configurations</li>
+                                        <li><strong>Implement Campaign-Level Filters:</strong> Use platform-specific bot filtering at the campaign level</li>
+                                        <li><strong>Audit Campaign Attribution:</strong> Verify conversion attribution models aren't causing double-counting</li>
+                                        <li><strong>Monitor Campaign Performance:</strong> Set up alerts for campaigns with abnormal conversion/click ratios</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div className="bot-traffic-info-card">
+                                <div className="info-card-header">
+                                    <AlertOctagon size={24} />
+                                    <h3>Campaign Recommendations</h3>
+                                </div>
+                                <div className="info-card-content">
+                                    <ul>
+                                        <li><strong>Prioritize High-Impact Campaigns:</strong> Focus on campaigns with highest "At-Risk Spend" first</li>
+                                        <li><strong>Review Campaign Structure:</strong> Examine if campaign organization is contributing to tracking issues</li>
+                                        <li><strong>Reallocate Budget:</strong> Move budget from bot-affected campaigns to verified legitimate traffic sources</li>
+                                        <li><strong>Document Campaign Issues:</strong> Keep records of affected campaigns for platform dispute resolution</li>
+                                        <li><strong>Regular Campaign Audits:</strong> Weekly reviews of campaign-level bot traffic patterns</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </>
+                    )}
+                    {activeTab === 'keywords' && (
+                        <>
+                            <div className="bot-traffic-info-card">
+                                <div className="info-card-header">
+                                    <AlertTriangle size={24} />
+                                    <h3>Why Keyword Bot Traffic Happens</h3>
+                                </div>
+                                <div className="info-card-content">
+                                    <p>Keyword-level bot traffic typically occurs when:</p>
+                                    <ul>
+                                        <li><strong>Keyword Targeting Abuse:</strong> Bots specifically targeting high-value keywords to inflate metrics</li>
+                                        <li><strong>Keyword-Level Conversion Tracking:</strong> Multiple conversion events attributed to single keyword clicks</li>
+                                        <li><strong>Search Query Manipulation:</strong> Automated searches triggering keyword matches without real intent</li>
+                                        <li><strong>Keyword Data Sync Issues:</strong> Keyword performance data incorrectly aggregated from multiple sources</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div className="bot-traffic-info-card">
+                                <div className="info-card-header">
+                                    <ShieldAlert size={24} />
+                                    <h3>Keyword Solutions</h3>
+                                </div>
+                                <div className="info-card-content">
+                                    <ul>
+                                        <li><strong>Exclude Problematic Keywords:</strong> Add high-severity keywords to negative keyword lists</li>
+                                        <li><strong>Review Keyword Match Types:</strong> Tighten match types to reduce bot keyword matching</li>
+                                        <li><strong>Implement Keyword-Level Filters:</strong> Use search query reports to identify and block bot patterns</li>
+                                        <li><strong>Audit Keyword Bidding:</strong> Check if automated bidding is attracting bot traffic to specific keywords</li>
+                                        <li><strong>Monitor Keyword Performance:</strong> Track conversion/click ratios at the keyword level daily</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div className="bot-traffic-info-card">
+                                <div className="info-card-header">
+                                    <AlertOctagon size={24} />
+                                    <h3>Keyword Recommendations</h3>
+                                </div>
+                                <div className="info-card-content">
+                                    <ul>
+                                        <li><strong>Focus on High-Cost Keywords:</strong> Prioritize keywords with highest "At-Risk Spend" for immediate action</li>
+                                        <li><strong>Review Keyword Strategy:</strong> Evaluate if keyword selection is attracting bot traffic patterns</li>
+                                        <li><strong>Adjust Keyword Bids:</strong> Lower bids on bot-affected keywords or pause them entirely</li>
+                                        <li><strong>Build Negative Keyword Lists:</strong> Create lists of bot-affected keywords to prevent future targeting</li>
+                                        <li><strong>Keyword Performance Tracking:</strong> Weekly analysis of keyword-level bot traffic trends</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </>
+                    )}
+                    {activeTab === 'locations' && (
+                        <>
+                            <div className="bot-traffic-info-card">
+                                <div className="info-card-header">
+                                    <AlertTriangle size={24} />
+                                    <h3>Why Location Bot Traffic Happens</h3>
+                                </div>
+                                <div className="info-card-content">
+                                    <p>Location-level bot traffic typically occurs when:</p>
+                                    <ul>
+                                        <li><strong>Geographic Targeting Abuse:</strong> Bots using VPNs or proxies to appear from specific locations</li>
+                                        <li><strong>Location-Based Conversion Tracking:</strong> Conversions incorrectly attributed to location targeting</li>
+                                        <li><strong>Regional Data Aggregation Issues:</strong> Location data incorrectly merged from multiple reporting sources</li>
+                                        <li><strong>Location Targeting Misconfiguration:</strong> Overly broad location targeting attracting bot traffic</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div className="bot-traffic-info-card">
+                                <div className="info-card-header">
+                                    <ShieldAlert size={24} />
+                                    <h3>Location Solutions</h3>
+                                </div>
+                                <div className="info-card-content">
+                                    <ul>
+                                        <li><strong>Exclude Problematic Locations:</strong> Remove high-severity locations from targeting lists</li>
+                                        <li><strong>Review Location Targeting Settings:</strong> Tighten geographic targeting to known legitimate markets</li>
+                                        <li><strong>Implement Location-Based Filters:</strong> Use IP-based filtering to block known bot-heavy regions</li>
+                                        <li><strong>Audit Location Data Sources:</strong> Verify location attribution isn't causing conversion double-counting</li>
+                                        <li><strong>Monitor Location Performance:</strong> Track conversion/click ratios by location weekly</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div className="bot-traffic-info-card">
+                                <div className="info-card-header">
+                                    <AlertOctagon size={24} />
+                                    <h3>Location Recommendations</h3>
+                                </div>
+                                <div className="info-card-content">
+                                    <ul>
+                                        <li><strong>Prioritize High-Spend Locations:</strong> Focus on locations with highest "At-Risk Spend" first</li>
+                                        <li><strong>Review Geographic Strategy:</strong> Evaluate if location targeting strategy is attracting bots</li>
+                                        <li><strong>Refine Location Targeting:</strong> Narrow targeting to verified legitimate traffic regions</li>
+                                        <li><strong>Build Location Exclusion Lists:</strong> Maintain lists of bot-affected locations for future campaigns</li>
+                                        <li><strong>Location Performance Analysis:</strong> Monthly reviews of location-level bot traffic patterns</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </>
+                    )}
+                    {activeTab === 'ads' && (
+                        <>
+                            <div className="bot-traffic-info-card">
+                                <div className="info-card-header">
+                                    <AlertTriangle size={24} />
+                                    <h3>Why Ad Bot Traffic Happens</h3>
+                                </div>
+                                <div className="info-card-content">
+                                    <p>Ad-level bot traffic typically occurs when:</p>
+                                    <ul>
+                                        <li><strong>Ad Creative Targeting:</strong> Bots specifically targeting high-performing ad creatives</li>
+                                        <li><strong>Ad-Level Conversion Tracking:</strong> Conversion pixels firing multiple times per ad impression</li>
+                                        <li><strong>Ad Rotation Issues:</strong> Automated ad rotation attracting bot engagement patterns</li>
+                                        <li><strong>Ad Data Aggregation Errors:</strong> Ad performance data incorrectly merged from multiple ad groups</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div className="bot-traffic-info-card">
+                                <div className="info-card-header">
+                                    <ShieldAlert size={24} />
+                                    <h3>Ad Solutions</h3>
+                                </div>
+                                <div className="info-card-content">
+                                    <ul>
+                                        <li><strong>Pause Affected Ads:</strong> Immediately pause high-severity ads showing bot patterns</li>
+                                        <li><strong>Review Ad Creative Performance:</strong> Check if specific ad formats are attracting bot traffic</li>
+                                        <li><strong>Implement Ad-Level Filters:</strong> Use ad performance reports to identify bot engagement patterns</li>
+                                        <li><strong>Audit Ad Tracking Setup:</strong> Verify conversion tracking isn't double-counting at the ad level</li>
+                                        <li><strong>Monitor Ad Performance:</strong> Track conversion/click ratios for individual ads daily</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div className="bot-traffic-info-card">
+                                <div className="info-card-header">
+                                    <AlertOctagon size={24} />
+                                    <h3>Ad Recommendations</h3>
+                                </div>
+                                <div className="info-card-content">
+                                    <ul>
+                                        <li><strong>Focus on High-Cost Ads:</strong> Prioritize ads with highest "At-Risk Spend" for immediate review</li>
+                                        <li><strong>Review Ad Creative Strategy:</strong> Evaluate if ad messaging or formats are attracting bots</li>
+                                        <li><strong>Optimize Ad Rotation:</strong> Adjust ad rotation settings to reduce bot engagement</li>
+                                        <li><strong>Build Ad Exclusion Lists:</strong> Maintain lists of bot-affected ads to prevent future use</li>
+                                        <li><strong>Ad Performance Tracking:</strong> Weekly analysis of ad-level bot traffic trends</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </>
+                    )}
                 </div>
             )}
         </div>
