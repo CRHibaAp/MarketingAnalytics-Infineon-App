@@ -9,7 +9,6 @@ function BotTrafficView() {
     const [campaignsData, setCampaignsData] = useState([]);
     const [keywordsData, setKeywordsData] = useState([]);
     const [locationsData, setLocationsData] = useState([]);
-    const [adsData, setAdsData] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [searchQuery, setSearchQuery] = useState('');
@@ -37,17 +36,15 @@ function BotTrafficView() {
 
         try {
             // Fetch all data and filter in JavaScript since Supabase .gt() compares column to value, not two columns
-            const [campaignsResult, keywordsResult, locationsResult, adsResult] = await Promise.all([
+            const [campaignsResult, keywordsResult, locationsResult] = await Promise.all([
                 supabase.from('campaigns').select('*'),
                 supabase.from('keywords').select('*'),
-                supabase.from('locations').select('*'),
-                supabase.from('ads').select('*')
+                supabase.from('locations').select('*')
             ]);
 
             if (campaignsResult.error) throw campaignsResult.error;
             if (keywordsResult.error) throw keywordsResult.error;
             if (locationsResult.error) throw locationsResult.error;
-            if (adsResult.error) throw adsResult.error;
 
             // Filter for records where conversions > clicks
             const filteredCampaigns = (campaignsResult.data || []).filter(item => {
@@ -68,16 +65,9 @@ function BotTrafficView() {
                 return conversions > clicks;
             });
 
-            const filteredAds = (adsResult.data || []).filter(item => {
-                const conversions = parseFloat(item.conversions) || 0;
-                const clicks = parseFloat(item.clicks) || 0;
-                return conversions > clicks;
-            });
-
             setCampaignsData(filteredCampaigns);
             setKeywordsData(filteredKeywords);
             setLocationsData(filteredLocations);
-            setAdsData(filteredAds);
         } catch (err) {
             console.error('Error fetching bot traffic data:', err);
             setError(err.message);
@@ -152,8 +142,6 @@ function BotTrafficView() {
                     name = (item.keywords || '').toLowerCase();
                 } else if (activeTab === 'locations') {
                     name = (item.locations || '').toLowerCase();
-                } else if (activeTab === 'ads') {
-                    name = (item.ad_name || '').toLowerCase();
                 }
                 return name.includes(query);
             });
@@ -197,8 +185,6 @@ function BotTrafficView() {
                 case 'campaigns':
                 case 'keywords':
                 case 'locations':
-                case 'ads':
-                case 'ad_name':
                     aValue = (a[sortConfig.key] || '').toLowerCase();
                     bValue = (b[sortConfig.key] || '').toLowerCase();
                     break;
@@ -231,9 +217,7 @@ function BotTrafficView() {
             ? ['Campaign', 'Clicks', 'Conversions', 'Difference', 'Severity', 'Ratio', 'Cost', 'Revenue', 'At-Risk Spend €']
             : activeTab === 'keywords'
             ? ['Keyword', 'Campaign', 'Clicks', 'Conversions', 'Difference', 'Severity', 'Cost', 'Revenue']
-            : activeTab === 'locations'
-            ? ['Location', 'Campaign', 'Clicks', 'Conversions', 'Difference', 'Severity', 'Cost', 'Revenue']
-            : ['Ad Name', 'Campaign', 'Clicks', 'Conversions', 'Difference', 'Severity', 'Cost', 'Revenue'];
+            : ['Location', 'Campaign', 'Clicks', 'Conversions', 'Difference', 'Severity', 'Cost', 'Revenue'];
 
         const rows = data.map(item => {
             const conversions = parseFloat(item.conversions) || 0;
@@ -266,21 +250,10 @@ function BotTrafficView() {
                     cost.toFixed(2),
                     (parseFloat(item.revenue) || 0).toFixed(2)
                 ];
-            } else if (activeTab === 'locations') {
+            } else {
                 return [
                     item.locations || '',
                     item.campaigns || '',
-                    clicks,
-                    conversions,
-                    difference,
-                    getSeverity(difference),
-                    cost.toFixed(2),
-                    (parseFloat(item.revenue) || 0).toFixed(2)
-                ];
-            } else {
-                return [
-                    item.ad_name || '',
-                    item.campaign || item.campaigns || '',
                     clicks,
                     conversions,
                     difference,
@@ -310,7 +283,6 @@ function BotTrafficView() {
             case 'campaigns': return campaignsData;
             case 'keywords': return keywordsData;
             case 'locations': return locationsData;
-            case 'ads': return adsData;
             default: return [];
         }
     };
@@ -346,7 +318,7 @@ function BotTrafficView() {
             <div className="bot-traffic-header">
                 <div className="bot-traffic-title-section">
                     <div className="bot-traffic-title-content">
-                        <h2><ShieldAlert size={28} className="title-icon" /> Bot Traffic Detection</h2>
+                        <h2><ShieldAlert size={30} className="title-icon" /> Bot Traffic Detection</h2>
                         <p>Identify suspicious advertising data where conversion volume exceeds click volume - an anomaly indicating bot activity or tracking issues</p>
                     </div>
                 </div>
@@ -382,7 +354,7 @@ function BotTrafficView() {
                     </div>
                     <div className="bot-traffic-metric-value">
                         {metrics.mostAffected 
-                            ? (metrics.mostAffected.campaigns || metrics.mostAffected.keywords || metrics.mostAffected.locations || metrics.mostAffected.ad_name || 'N/A').substring(0, 30)
+                            ? (metrics.mostAffected.campaigns || metrics.mostAffected.keywords || metrics.mostAffected.locations || 'N/A').substring(0, 30)
                             : 'N/A'}
                     </div>
                 </div>
@@ -407,12 +379,6 @@ function BotTrafficView() {
                     onClick={() => setActiveTab('locations')}
                 >
                     Locations
-                </button>
-                <button
-                    className={`bot-traffic-tab ${activeTab === 'ads' ? 'active' : ''}`}
-                    onClick={() => setActiveTab('ads')}
-                >
-                    Ads
                 </button>
             </div>
 
@@ -465,7 +431,7 @@ function BotTrafficView() {
                     <div className="bot-traffic-table-stats">
                         <span className="stats-badge">
                             <AlertTriangle size={16} />
-                            <strong>{formatNumber(currentData.length)}</strong> {activeTab === 'campaigns' ? 'campaigns flagged' : activeTab === 'keywords' ? 'keywords detected' : activeTab === 'locations' ? 'locations identified' : 'ads exhibiting'} anomalous behavior
+                            <strong>{formatNumber(currentData.length)}</strong> {activeTab === 'campaigns' ? 'campaigns flagged' : activeTab === 'keywords' ? 'keywords detected' : 'locations identified'} anomalous behavior
                         </span>
                     </div>
                     <div className="bot-traffic-table-container">
@@ -500,18 +466,6 @@ function BotTrafficView() {
                                     {activeTab === 'locations' && (
                                         <>
                                             <th>Location</th>
-                                            <th>Campaign</th>
-                                            <th>Clicks</th>
-                                            <th>Conversions</th>
-                                            <th>Difference</th>
-                                            <th>Severity</th>
-                                            <th>Cost</th>
-                                            <th>Revenue</th>
-                                        </>
-                                    )}
-                                    {activeTab === 'ads' && (
-                                        <>
-                                            <th>Ad Name</th>
                                             <th>Campaign</th>
                                             <th>Clicks</th>
                                             <th>Conversions</th>
@@ -565,18 +519,6 @@ function BotTrafficView() {
                                                 <>
                                                     <td className="name-cell">{item.locations || 'N/A'}</td>
                                                     <td className="name-cell">{item.campaigns || 'N/A'}</td>
-                                                    <td className="numeric">{formatNumber(clicks)}</td>
-                                                    <td className="numeric">{formatNumber(conversions)}</td>
-                                                    <td className="numeric highlight-cell">{formatNumber(difference)}</td>
-                                                    <td>{getSeverityBadge(severity)}</td>
-                                                    <td className="numeric">{formatCurrency(cost)}</td>
-                                                    <td className="numeric revenue-cell">{formatCurrency(revenue)}</td>
-                                                </>
-                                            )}
-                                            {activeTab === 'ads' && (
-                                                <>
-                                                    <td className="name-cell">{item.ad_name || item.ad_name || 'N/A'}</td>
-                                                    <td className="name-cell">{item.campaign || item.campaigns || item.campaign_name || 'N/A'}</td>
                                                     <td className="numeric">{formatNumber(clicks)}</td>
                                                     <td className="numeric">{formatNumber(conversions)}</td>
                                                     <td className="numeric highlight-cell">{formatNumber(difference)}</td>
@@ -739,55 +681,6 @@ function BotTrafficView() {
                                         <li><strong>Refine Location Targeting:</strong> Narrow targeting to verified legitimate traffic regions</li>
                                         <li><strong>Build Location Exclusion Lists:</strong> Maintain lists of bot-affected locations for future campaigns</li>
                                         <li><strong>Location Performance Analysis:</strong> Monthly reviews of location-level bot traffic patterns</li>
-                                    </ul>
-                                </div>
-                            </div>
-                        </>
-                    )}
-                    {activeTab === 'ads' && (
-                        <>
-                            <div className="bot-traffic-info-card">
-                                <div className="info-card-header">
-                                    <AlertTriangle size={24} />
-                                    <h3>Why Ad Bot Traffic Happens</h3>
-                                </div>
-                                <div className="info-card-content">
-                                    <p>Ad-level bot traffic typically occurs when:</p>
-                                    <ul>
-                                        <li><strong>Ad Creative Targeting:</strong> Bots specifically targeting high-performing ad creatives</li>
-                                        <li><strong>Ad-Level Conversion Tracking:</strong> Conversion pixels firing multiple times per ad impression</li>
-                                        <li><strong>Ad Rotation Issues:</strong> Automated ad rotation attracting bot engagement patterns</li>
-                                        <li><strong>Ad Data Aggregation Errors:</strong> Ad performance data incorrectly merged from multiple ad groups</li>
-                                    </ul>
-                                </div>
-                            </div>
-                            <div className="bot-traffic-info-card">
-                                <div className="info-card-header">
-                                    <ShieldAlert size={24} />
-                                    <h3>Ad Solutions</h3>
-                                </div>
-                                <div className="info-card-content">
-                                    <ul>
-                                        <li><strong>Pause Affected Ads:</strong> Immediately pause high-severity ads showing bot patterns</li>
-                                        <li><strong>Review Ad Creative Performance:</strong> Check if specific ad formats are attracting bot traffic</li>
-                                        <li><strong>Implement Ad-Level Filters:</strong> Use ad performance reports to identify bot engagement patterns</li>
-                                        <li><strong>Audit Ad Tracking Setup:</strong> Verify conversion tracking isn't double-counting at the ad level</li>
-                                        <li><strong>Monitor Ad Performance:</strong> Track conversion/click ratios for individual ads daily</li>
-                                    </ul>
-                                </div>
-                            </div>
-                            <div className="bot-traffic-info-card">
-                                <div className="info-card-header">
-                                    <AlertOctagon size={24} />
-                                    <h3>Ad Recommendations</h3>
-                                </div>
-                                <div className="info-card-content">
-                                    <ul>
-                                        <li><strong>Focus on High-Cost Ads:</strong> Prioritize ads with highest "At-Risk Spend" for immediate review</li>
-                                        <li><strong>Review Ad Creative Strategy:</strong> Evaluate if ad messaging or formats are attracting bots</li>
-                                        <li><strong>Optimize Ad Rotation:</strong> Adjust ad rotation settings to reduce bot engagement</li>
-                                        <li><strong>Build Ad Exclusion Lists:</strong> Maintain lists of bot-affected ads to prevent future use</li>
-                                        <li><strong>Ad Performance Tracking:</strong> Weekly analysis of ad-level bot traffic trends</li>
                                     </ul>
                                 </div>
                             </div>
