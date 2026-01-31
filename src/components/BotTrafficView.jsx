@@ -9,6 +9,7 @@ function BotTrafficView() {
     const [campaignsData, setCampaignsData] = useState([]);
     const [keywordsData, setKeywordsData] = useState([]);
     const [locationsData, setLocationsData] = useState([]);
+    const [adsData, setAdsData] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [searchQuery, setSearchQuery] = useState('');
@@ -36,15 +37,17 @@ function BotTrafficView() {
 
         try {
             // Fetch all data and filter in JavaScript since Supabase .gt() compares column to value, not two columns
-            const [campaignsResult, keywordsResult, locationsResult] = await Promise.all([
+            const [campaignsResult, keywordsResult, locationsResult, adsResult] = await Promise.all([
                 supabase.from('campaigns').select('*'),
                 supabase.from('keywords').select('*'),
-                supabase.from('locations').select('*')
+                supabase.from('locations').select('*'),
+                supabase.from('ads').select('*')
             ]);
 
             if (campaignsResult.error) throw campaignsResult.error;
             if (keywordsResult.error) throw keywordsResult.error;
             if (locationsResult.error) throw locationsResult.error;
+            if (adsResult.error) throw adsResult.error;
 
             // Filter for records where conversions > clicks
             const filteredCampaigns = (campaignsResult.data || []).filter(item => {
@@ -65,9 +68,16 @@ function BotTrafficView() {
                 return conversions > clicks;
             });
 
+            const filteredAds = (adsResult.data || []).filter(item => {
+                const conversions = parseFloat(item.conversions) || 0;
+                const clicks = parseFloat(item.clicks) || 0;
+                return conversions > clicks;
+            });
+
             setCampaignsData(filteredCampaigns);
             setKeywordsData(filteredKeywords);
             setLocationsData(filteredLocations);
+            setAdsData(filteredAds);
         } catch (err) {
             console.error('Error fetching bot traffic data:', err);
             setError(err.message);
@@ -135,7 +145,7 @@ function BotTrafficView() {
         if (searchQuery) {
             const query = searchQuery.toLowerCase();
             filtered = filtered.filter(item => {
-                const name = (item.campaigns || item.keywords || item.locations || '').toLowerCase();
+                const name = (item.campaigns || item.keywords || item.locations || item.ad_name || '').toLowerCase();
                 return name.includes(query);
             });
         }
@@ -178,6 +188,8 @@ function BotTrafficView() {
                 case 'campaigns':
                 case 'keywords':
                 case 'locations':
+                case 'ads':
+                case 'ad_name':
                     aValue = (a[sortConfig.key] || '').toLowerCase();
                     bValue = (b[sortConfig.key] || '').toLowerCase();
                     break;
@@ -207,10 +219,12 @@ function BotTrafficView() {
 
     const exportToCSV = (data, filename) => {
         const headers = activeTab === 'campaigns' 
-            ? ['Campaign', 'Clicks', 'Conversions', 'Difference', 'Severity', 'Ratio', 'Cost', 'Revenue', 'Wasted $$']
+            ? ['Campaign', 'Clicks', 'Conversions', 'Difference', 'Severity', 'Ratio', 'Cost', 'Revenue', 'At-Risk Spend €']
             : activeTab === 'keywords'
             ? ['Keyword', 'Campaign', 'Clicks', 'Conversions', 'Difference', 'Severity', 'Cost', 'Revenue']
-            : ['Location', 'Campaign', 'Clicks', 'Conversions', 'Difference', 'Severity', 'Cost', 'Revenue'];
+            : activeTab === 'locations'
+            ? ['Location', 'Campaign', 'Clicks', 'Conversions', 'Difference', 'Severity', 'Cost', 'Revenue']
+            : ['Ad Name', 'Campaign', 'Clicks', 'Conversions', 'Difference', 'Severity', 'Cost', 'Revenue'];
 
         const rows = data.map(item => {
             const conversions = parseFloat(item.conversions) || 0;
@@ -243,10 +257,21 @@ function BotTrafficView() {
                     cost.toFixed(2),
                     (parseFloat(item.revenue) || 0).toFixed(2)
                 ];
-            } else {
+            } else if (activeTab === 'locations') {
                 return [
                     item.locations || '',
                     item.campaigns || '',
+                    clicks,
+                    conversions,
+                    difference,
+                    getSeverity(difference),
+                    cost.toFixed(2),
+                    (parseFloat(item.revenue) || 0).toFixed(2)
+                ];
+            } else {
+                return [
+                    item.ad_name || '',
+                    item.campaign || item.campaigns || '',
                     clicks,
                     conversions,
                     difference,
@@ -276,6 +301,7 @@ function BotTrafficView() {
             case 'campaigns': return campaignsData;
             case 'keywords': return keywordsData;
             case 'locations': return locationsData;
+            case 'ads': return adsData;
             default: return [];
         }
     };
@@ -311,7 +337,7 @@ function BotTrafficView() {
             <div className="bot-traffic-header">
                 <div className="bot-traffic-title-section">
                     <ShieldAlert size={32} />
-                    <div>
+                    <div className="bot-traffic-title-content">
                         <h2>Bot Traffic Detection</h2>
                         <p>Identify suspicious advertising data where conversion volume exceeds click volume - an anomaly indicating bot activity or tracking issues</p>
                     </div>
@@ -330,7 +356,7 @@ function BotTrafficView() {
                 <div className="bot-traffic-metric-card">
                     <div className="bot-traffic-metric-header">
                         <AlertOctagon size={20} />
-                        <span>Estimated Wasted Spend</span>
+                        <span>At-Risk Spend</span>
                     </div>
                     <div className="bot-traffic-metric-value">{formatCurrency(metrics.wastedSpend)}</div>
                 </div>
@@ -348,7 +374,7 @@ function BotTrafficView() {
                     </div>
                     <div className="bot-traffic-metric-value">
                         {metrics.mostAffected 
-                            ? (metrics.mostAffected.campaigns || metrics.mostAffected.keywords || metrics.mostAffected.locations || 'N/A').substring(0, 30)
+                            ? (metrics.mostAffected.campaigns || metrics.mostAffected.keywords || metrics.mostAffected.locations || metrics.mostAffected.ad_name || 'N/A').substring(0, 30)
                             : 'N/A'}
                     </div>
                 </div>
@@ -374,6 +400,12 @@ function BotTrafficView() {
                 >
                     Locations
                 </button>
+                <button
+                    className={`bot-traffic-tab ${activeTab === 'ads' ? 'active' : ''}`}
+                    onClick={() => setActiveTab('ads')}
+                >
+                    Ads
+                </button>
             </div>
 
             {/* Controls */}
@@ -393,7 +425,7 @@ function BotTrafficView() {
                     )}
                 </div>
                 <div className="bot-traffic-filters">
-                    <Filter size={18} />
+                    <Filter size={18} className="filter-icon" />
                     <select
                         value={severityFilter}
                         onChange={(e) => setSeverityFilter(e.target.value)}
@@ -431,39 +463,51 @@ function BotTrafficView() {
                                 <tr>
                                     {activeTab === 'campaigns' && (
                                         <>
-                                            <th onClick={() => handleSort('campaigns')}>Campaign</th>
-                                            <th onClick={() => handleSort('clicks')}>Clicks</th>
-                                            <th onClick={() => handleSort('conversions')}>Conversions</th>
-                                            <th onClick={() => handleSort('difference')}>Difference</th>
-                                            <th onClick={() => handleSort('severity')}>Severity</th>
-                                            <th onClick={() => handleSort('ratio')}>Ratio</th>
-                                            <th onClick={() => handleSort('cost')}>Cost</th>
-                                            <th onClick={() => handleSort('revenue')}>Revenue</th>
-                                            <th>Wasted $$</th>
+                                            <th>Campaign</th>
+                                            <th>Clicks</th>
+                                            <th>Conversions</th>
+                                            <th>Difference</th>
+                                            <th>Severity</th>
+                                            <th>Ratio</th>
+                                            <th>Cost</th>
+                                            <th>Revenue</th>
+                                            <th>At-Risk Spend €</th>
                                         </>
                                     )}
                                     {activeTab === 'keywords' && (
                                         <>
-                                            <th onClick={() => handleSort('keywords')}>Keyword</th>
-                                            <th onClick={() => handleSort('campaigns')}>Campaign</th>
-                                            <th onClick={() => handleSort('clicks')}>Clicks</th>
-                                            <th onClick={() => handleSort('conversions')}>Conversions</th>
-                                            <th onClick={() => handleSort('difference')}>Difference</th>
-                                            <th onClick={() => handleSort('severity')}>Severity</th>
-                                            <th onClick={() => handleSort('cost')}>Cost</th>
-                                            <th onClick={() => handleSort('revenue')}>Revenue</th>
+                                            <th>Keyword</th>
+                                            <th>Campaign</th>
+                                            <th>Clicks</th>
+                                            <th>Conversions</th>
+                                            <th>Difference</th>
+                                            <th>Severity</th>
+                                            <th>Cost</th>
+                                            <th>Revenue</th>
                                         </>
                                     )}
                                     {activeTab === 'locations' && (
                                         <>
-                                            <th onClick={() => handleSort('locations')}>Location</th>
-                                            <th onClick={() => handleSort('campaigns')}>Campaign</th>
-                                            <th onClick={() => handleSort('clicks')}>Clicks</th>
-                                            <th onClick={() => handleSort('conversions')}>Conversions</th>
-                                            <th onClick={() => handleSort('difference')}>Difference</th>
-                                            <th onClick={() => handleSort('severity')}>Severity</th>
-                                            <th onClick={() => handleSort('cost')}>Cost</th>
-                                            <th onClick={() => handleSort('revenue')}>Revenue</th>
+                                            <th>Location</th>
+                                            <th>Campaign</th>
+                                            <th>Clicks</th>
+                                            <th>Conversions</th>
+                                            <th>Difference</th>
+                                            <th>Severity</th>
+                                            <th>Cost</th>
+                                            <th>Revenue</th>
+                                        </>
+                                    )}
+                                    {activeTab === 'ads' && (
+                                        <>
+                                            <th>Ad Name</th>
+                                            <th>Campaign</th>
+                                            <th>Clicks</th>
+                                            <th>Conversions</th>
+                                            <th>Difference</th>
+                                            <th>Severity</th>
+                                            <th>Cost</th>
+                                            <th>Revenue</th>
                                         </>
                                     )}
                                 </tr>
@@ -518,11 +562,76 @@ function BotTrafficView() {
                                                     <td className="numeric revenue-cell">{formatCurrency(revenue)}</td>
                                                 </>
                                             )}
+                                            {activeTab === 'ads' && (
+                                                <>
+                                                    <td className="name-cell">{item.ad_name || 'N/A'}</td>
+                                                    <td className="name-cell">{item.campaign || item.campaigns || 'N/A'}</td>
+                                                    <td className="numeric">{formatNumber(clicks)}</td>
+                                                    <td className="numeric">{formatNumber(conversions)}</td>
+                                                    <td className="numeric highlight-cell">{formatNumber(difference)}</td>
+                                                    <td>{getSeverityBadge(severity)}</td>
+                                                    <td className="numeric">{formatCurrency(cost)}</td>
+                                                    <td className="numeric revenue-cell">{formatCurrency(revenue)}</td>
+                                                </>
+                                            )}
                                         </tr>
                                     );
                                 })}
                             </tbody>
                         </table>
+                    </div>
+                </div>
+            )}
+
+            {/* Informational Cards */}
+            {currentData.length > 0 && (
+                <div className="bot-traffic-info-cards">
+                    <div className="bot-traffic-info-card">
+                        <div className="info-card-header">
+                            <AlertTriangle size={24} />
+                            <h3>Why This Happens</h3>
+                        </div>
+                        <div className="info-card-content">
+                            <p>When conversions exceed clicks, it typically indicates:</p>
+                            <ul>
+                                <li><strong>Bot Traffic:</strong> Automated scripts generating fake conversion events without actual clicks</li>
+                                <li><strong>Tracking Issues:</strong> Double-counting conversions or misconfigured tracking pixels</li>
+                                <li><strong>Attribution Errors:</strong> Conversions attributed to wrong sources or time windows</li>
+                                <li><strong>Data Import Errors:</strong> Incorrect data mapping during CSV imports or API syncs</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div className="bot-traffic-info-card">
+                        <div className="info-card-header">
+                            <ShieldAlert size={24} />
+                            <h3>Solutions</h3>
+                        </div>
+                        <div className="info-card-content">
+                            <ul>
+                                <li><strong>Implement Bot Filtering:</strong> Use Google Analytics bot filtering or third-party tools like Cloudflare Bot Management</li>
+                                <li><strong>Review Tracking Setup:</strong> Verify conversion tracking pixels and tags are correctly implemented</li>
+                                <li><strong>Audit Attribution Models:</strong> Check if attribution windows are causing double-counting</li>
+                                <li><strong>Validate Data Sources:</strong> Review CSV imports and API integrations for data mapping errors</li>
+                                <li><strong>Set Up Alerts:</strong> Create automated alerts when conversion/click ratios exceed normal thresholds</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div className="bot-traffic-info-card">
+                        <div className="info-card-header">
+                            <AlertOctagon size={24} />
+                            <h3>Recommendations</h3>
+                        </div>
+                        <div className="info-card-content">
+                            <ul>
+                                <li><strong>Immediate Action:</strong> Pause or exclude high-severity campaigns/keywords/locations showing bot traffic patterns</li>
+                                <li><strong>Investigation:</strong> Review the "Most Affected" items first - they represent the highest risk</li>
+                                <li><strong>Budget Protection:</strong> The "At-Risk Spend" metric shows potential budget waste - consider reallocating these funds</li>
+                                <li><strong>Regular Monitoring:</strong> Check this dashboard weekly to catch new bot traffic patterns early</li>
+                                <li><strong>Documentation:</strong> Export CSV reports for historical tracking and team communication</li>
+                            </ul>
+                        </div>
                     </div>
                 </div>
             )}
