@@ -294,9 +294,7 @@ function KeywordView({ selectedFilter, onClearFilter }) {
         { key: 'engagementsRate', label: 'Engagements Rate', description: 'User engagement percentage', aggregation: 'AVG', analysis: 'Engagement Analysis' },
         { key: 'ctr', label: 'CTR', description: 'Click-through rate', aggregation: 'AVG', analysis: 'Performance Metrics' },
         { key: 'revenue', label: 'Revenue', description: 'Total revenue generated', aggregation: 'SUM', analysis: 'Revenue Analysis' },
-        { key: 'clicks', label: 'Clicks', description: 'Total clicks on keyword', aggregation: 'SUM', analysis: 'Traffic Metrics' },
-        { key: 'roas', label: 'ROAS', description: 'Return on Ad Spend ratio', aggregation: 'AVG', analysis: 'ROI Analysis' },
-        { key: 'roi', label: 'ROI', description: 'Return on Investment percentage', aggregation: 'AVG', analysis: 'ROI Analysis' }
+        { key: 'clicks', label: 'Clicks', description: 'Total clicks on keyword', aggregation: 'SUM', analysis: 'Traffic Metrics' }
     ];
 
     if (loading) {
@@ -388,8 +386,6 @@ function KeywordView({ selectedFilter, onClearFilter }) {
                                     <td>{formatValue(keyword.ctr, 'percent')}</td>
                                     <td className="revenue-cell">{formatValue(keyword.revenue, 'currency')}</td>
                                     <td>{formatValue(keyword.clicks, 'integer')}</td>
-                                    <td className="highlight-cell">{formatValue(keyword.roas, 'number', 2)}</td>
-                                    <td>{formatValue(keyword.roi, 'number', 2)}</td>
                                 </tr>
                             ))}
                         </tbody>

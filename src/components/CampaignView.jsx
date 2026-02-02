@@ -464,24 +464,6 @@ function CampaignView({ selectedFilter, onClearFilter }) {
       aggregation: 'Average Cost',
       analysis: 'Click Economics'
     },
-    {
-      key: 'roas',
-      label: 'ROAS',
-      description: 'Return on Ad Spend - revenue earned per dollar spent',
-      insight: 'The ultimate profitability metric - ROAS above 4x typically indicates strong performance',
-      actionable: 'Campaigns below 1x ROAS are losing money - optimize or reallocate budget immediately',
-      aggregation: 'Revenue Ratio',
-      analysis: 'Profitability'
-    },
-    {
-      key: 'roi',
-      label: 'ROI',
-      description: 'Return on Investment - percentage return on your ad spend',
-      insight: 'Shows overall campaign profitability as a percentage',
-      actionable: 'Negative ROI indicates campaign is losing money and needs immediate attention',
-      aggregation: 'Percentage',
-      analysis: 'Profitability'
-    }
   ];
 
   if (loading) {
@@ -580,8 +562,6 @@ function CampaignView({ selectedFilter, onClearFilter }) {
                   <td>{formatValue(campaign.ctr, 'percent')}</td>
                   <td className="revenue-cell">{formatValue(campaign.revenue, 'currency')}</td>
                   <td>{formatValue(campaign.avgCpc, 'currency')}</td>
-                  <td className="highlight-cell">{formatValue(campaign.roas, 'number', 2)}</td>
-                  <td>{formatValue(campaign.roi, 'number', 2)}</td>
                 </tr>
               ))}
             </tbody>

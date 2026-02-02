@@ -291,9 +291,7 @@ function AdView({ selectedFilter, onClearFilter }) {
         { key: 'engagements', label: 'Engagements', description: 'Number of meaningful user engagements with ad content', aggregation: 'SUM', analysis: 'Engagement Analysis' },
         { key: 'engagementsRate', label: 'Engagements Rate', description: 'Percentage of impressions that resulted in engagements', aggregation: 'AVG', analysis: 'Engagement Analysis' },
         { key: 'ctr', label: 'CTR', description: 'Click-through rate: percentage of impressions that resulted in clicks', aggregation: 'AVG', analysis: 'Performance Metrics' },
-        { key: 'revenue', label: 'Revenue', description: 'Total revenue attributed to this ad', aggregation: 'SUM', analysis: 'Revenue Analysis' },
-        { key: 'roas', label: 'ROAS', description: 'Return on Ad Spend: revenue generated per dollar spent', aggregation: 'AVG', analysis: 'ROI Analysis' },
-        { key: 'roi', label: 'ROI', description: 'Return on Investment: percentage return on your ad spend', aggregation: 'AVG', analysis: 'ROI Analysis' }
+        { key: 'revenue', label: 'Revenue', description: 'Total revenue attributed to this ad', aggregation: 'SUM', analysis: 'Revenue Analysis' }
     ];
 
     if (loading) {
@@ -384,8 +382,6 @@ function AdView({ selectedFilter, onClearFilter }) {
                                     <td>{formatValue(ad.engagementsRate, 'percent')}</td>
                                     <td>{formatValue(ad.ctr, 'percent')}</td>
                                     <td className="revenue-cell">{formatValue(ad.revenue, 'currency')}</td>
-                                    <td className="highlight-cell">{formatValue(ad.roas, 'number', 2)}</td>
-                                    <td>{formatValue(ad.roi, 'number', 2)}</td>
                                 </tr>
                             ))}
                         </tbody>

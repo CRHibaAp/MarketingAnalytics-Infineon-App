@@ -353,13 +353,6 @@ function LocationView({ selectedFilter, onClearFilter }) {
             aggregation: 'Weighted average based on clicks',
             analysis: 'Geographic Click Cost Efficiency'
         },
-        {
-            key: 'roas',
-            label: 'ROAS',
-            description: 'Return on Ad Spend: ratio of conversion value to cost for this location (conv value / cost), showing profitability',
-            aggregation: 'Calculated ratio from totals',
-            analysis: 'Geographic ROI Performance'
-        }
     ];
 
     if (loading) {
@@ -451,7 +444,6 @@ function LocationView({ selectedFilter, onClearFilter }) {
                                     <td>{formatValue(location.ctr, 'percent')}</td>
                                     <td>{formatValue(location.clicks, 'integer')}</td>
                                     <td>{formatValue(location.avgCpc, 'currency')}</td>
-                                    <td className="highlight-cell">{formatValue(location.roas, 'number', 2)}</td>
                                 </tr>
                             ))}
                         </tbody>
