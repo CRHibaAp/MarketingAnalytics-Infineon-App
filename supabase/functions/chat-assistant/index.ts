@@ -42,7 +42,8 @@ Deno.serve(async (req: Request) => {
     console.log('User message:', message);
     console.log('Explicit chart request:', explicitChartRequest);
     console.log('Auto-generate chart:', userWantsChart);
-    console.log('Query analysis:', queryAnalysis);
+    console.log('Query analysis:', JSON.stringify(queryAnalysis));
+    console.log('Primary category:', queryAnalysis.primaryCategory);
 
     let allData: any = {};
     let chartData: ChartData | null = null;
@@ -79,7 +80,7 @@ Deno.serve(async (req: Request) => {
         if (userWantsChart) {
           chartData = {
             type: 'bar',
-            title: 'Top Performers by ROAS',
+            title: 'Top Performers by Revenue Efficiency',
             data: topROAS.slice(0, 10).map(item => ({
               name: (item.name || 'Unnamed').substring(0, 30),
               roas: parseFloat(item.roas || 0),
@@ -393,7 +394,7 @@ INFINEON TECHNOLOGIES:
 
 LEXORA PLATFORM CAPABILITIES:
 - Campaign Performance Analytics: Track and optimize marketing campaigns across channels
-- ROAS & ROI Analysis: Measure return on advertising spend and marketing investment
+- Performance Analysis: Measure revenue, conversions, and marketing investment efficiency
 - Competitive Intelligence: Monitor and analyze competitor activities including major semiconductor companies
 - Keyword & Location Performance: Analyze which search terms and geographic regions drive results
 - Traffic Analytics: Monitor website traffic trends and user engagement
@@ -428,20 +429,20 @@ BAD (Generic):
 - "Look into your low-performing keywords"
 
 GOOD (Concrete):
-- "Pause Campaign 'Brand Awareness Q4' (ROAS: 0.8) which is spending €2,450/year but only generating €1,960 in revenue - a loss of €490"
-- "Increase budget by 30% for Keyword 'industrial sensors' which has a ROAS of 4.2 (spending €850, returning €3,570) and engagement rate of 8.5% vs your average of 3.2%"
-- "Reduce daily budget by 50% on Location 'Berlin, Germany' (current: €45/day, ROAS: 0.6, engagement: 1.8%) and reallocate to 'Munich, Germany' (ROAS: 3.1, engagement: 6.4%)"
+- "Pause Campaign 'Brand Awareness Q4' which is spending €2,450/year but only generating €1,960 in revenue - a loss of €490"
+- "Increase budget by 30% for Keyword 'industrial sensors' which is spending €850/year and generating €3,570 in revenue with an engagement rate of 8.5% vs your average of 3.2%"
+- "Reduce daily budget by 50% on Location 'Berlin, Germany' (current: €45/day, generating €27/day in revenue, engagement: 1.8%) and reallocate to 'Munich, Germany' (generating €140/day in revenue, engagement: 6.4%)"
 
 EVERY recommendation MUST include:
 1. Specific item name (campaign/keyword/ad/location)
-2. Actual metric values (ROAS, cost, revenue, engagement rate, clicks)
+2. Actual metric values (cost, revenue, engagement rate, clicks, conversions)
 3. Comparison to benchmarks or averages
 4. Concrete action (pause, increase budget by X%, reduce by Y%, test Z)
 5. Expected impact based on the data
 
 CRITICAL: You MUST ONLY answer questions related to Lexora marketing analytics and Infineon's competitive landscape. You CAN answer questions about:
 - Campaign performance, costs, spending, budgets
-- ROAS, ROI, conversions, revenue
+- Conversions, revenue, cost efficiency
 - Keywords, locations, ads
 - Engagement rates, clicks, impressions
 - Marketing trends and optimization
@@ -453,11 +454,15 @@ CRITICAL: You MUST ONLY answer questions related to Lexora marketing analytics a
 You MUST politely decline questions about unrelated topics.
 
 Example responses for off-topic questions:
-- "I'm Lexora Insight, specialized in marketing analytics for Infineon Technologies. I can help you with campaign performance, ROAS analysis, competitive intelligence, and optimization insights. What would you like to know about your marketing data?"
+- "I'm Lexora Insight, specialized in marketing analytics for Infineon Technologies. I can help you with campaign performance, revenue analysis, competitive intelligence, and optimization insights. What would you like to know about your marketing data?"
 - "I focus on marketing analytics and competitive intelligence for Infineon. Please ask me about campaigns, competitors, costs, or performance metrics."
 
 ANALYTICS DATA AVAILABLE:
 ${dataContext}
+
+QUERY CONTEXT:
+- Primary category focus: ${queryAnalysis.primaryCategory || 'general analysis'}
+- User is asking about: ${queryAnalysis.needsKeywords ? 'keywords' : queryAnalysis.needsLocations ? 'locations' : queryAnalysis.needsAds ? 'ads' : queryAnalysis.needsCampaigns ? 'campaigns' : queryAnalysis.needsROAS ? 'revenue performance' : 'general analytics'}
 
 Your tasks:
 1. Analyze ONLY the data provided above and provide concrete, specific, actionable recommendations
@@ -465,41 +470,71 @@ Your tasks:
 3. Create chart visualizations when showing data comparisons or lists
 4. Be honest when data is not available or insufficient
 5. NEVER use generic advice - every recommendation must include specific items and numbers
+6. Focus your analysis on the primary category: ${queryAnalysis.primaryCategory || 'all available data'}
 
 CRITICAL - Chart Creation Rules:
 ${userWantsChart ? `
-You should include a chart visualization in your response.
+You MUST include a chart visualization in your response that directly answers the user's question.
 
 When responding, provide TWO parts:
 PART 1: Your conversational response (insights, analysis, recommendations)
 PART 2: A JSON object with chart data formatted EXACTLY as:
 CHART_DATA: {"type": "bar", "title": "Chart Title", "data": [{"name": "Item1", "cost": 123, "roas": 4.5}, ...]}
 
-Chart Guidelines:
+Chart Data Selection - MATCH THE USER'S QUESTION:
+- CRITICAL: Select data from the EXACT category the user is asking about:
+  * User asks about "keywords" or "search terms" -> use "keywords" array ONLY
+  * User asks about "campaigns" -> use "campaigns" array ONLY  
+  * User asks about "locations" or "geographic" or "regions" -> use "locations" array ONLY
+  * User asks about "ads" or "advertisements" or "creatives" -> use "ads" array ONLY
+  * User asks about "revenue" or "performance" or "return" -> use "roas" array (contains top performers by revenue efficiency)
+  * User asks about "high cost" or "expensive" -> use "highCost" array
+  * User asks about "low engagement" -> use "lowEngagement" array
+  * User asks about "expense trend" or "spending trend" -> use "expenseTrend" array
+  * User asks about "competitors" -> use "competitors" array
+  * User asks about "high engagement but low revenue" -> use "highEngagementLowRevenue" array
+  * User asks about "overview" or "summary" -> use "overview" object (contains all categories)
+
+Chart Type Selection - BE SMART:
+- Use "bar" chart when:
+  * Comparing values across items (e.g., "top campaigns by revenue", "keywords by cost")
+  * Showing rankings or top/bottom performers
+  * Comparing two metrics side-by-side (e.g., cost vs revenue)
+  * Most common use case - default to bar unless another type is clearly better
+  
+- Use "line" chart when:
+  * Showing trends over time (e.g., "expense trends", "performance over time")
+  * Progressive data or sequential changes
+  * Only use if the user specifically asks about trends or time-based data
+  
+- Use "pie" chart when:
+  * Showing proportions or distribution (e.g., "budget allocation", "market share")
+  * Showing "what percentage" or "how much of total"
+  * Only use when the user asks about distribution or proportions
+
+Chart Data Requirements:
 - Chart data should contain 5-10 items max for readability
 - CRITICAL: ALL numeric values MUST be actual numbers, NOT strings. Use 123 not "123"
-- CRITICAL: NEVER use generic keys like "value" - ALWAYS use specific metric names: cost, clicks, conversions, engagement, roas, revenue, etc.
-- Make chart titles descriptive and specific
-- CRITICAL: Create chart ONLY from the data category that matches the user's question:
-  * If user asks about keywords -> use data from "keywords" array
-  * If user asks about campaigns -> use data from "campaigns" array
-  * If user asks about locations -> use data from "locations" array
-  * If user asks about ads -> use data from "ads" array
-  * If user asks about ROAS -> use data from "roas" array
-  * If user asks about high cost -> use data from "highCost" array
-  * If user asks about low engagement -> use data from "lowEngagement" array
-  * If user asks about expense trend -> use data from "expenseTrend" array
-  * If user asks about competitors -> use data from "competitors" array
-  * If user asks about high engagement but low revenue -> use data from "highEngagementLowRevenue" array
-- Use the EXACT names and values from the data provided
-- If comparing metrics, include both in the data objects
+- CRITICAL: NEVER use generic keys like "value" - ALWAYS use specific metric names: cost, clicks, conversions, engagement, roas, revenue, engagementrate, etc.
+- Make chart titles descriptive and specific to what the user asked (e.g., "Top 10 Campaigns by Revenue" not just "Campaigns")
+- Use the EXACT names from the data (campaign names, keyword names, location names, ad names)
+- If comparing metrics, include BOTH metrics in each data object (e.g., {"name": "Campaign A", "cost": 1000, "roas": 2.5})
+- Select the most relevant metrics for the question:
+  * Revenue/performance questions -> include revenue, cost, clicks
+  * Cost questions -> include cost, revenue, clicks
+  * Engagement questions -> include engagementrate, engagements, revenue
+  * Performance questions -> include revenue, cost, clicks, conversions
 - IMPORTANT: The CHART_DATA line must be at the end of your response
 
-Chart Type Selection:
-- Use "bar" for comparing values across categories (e.g., campaign costs, keyword performance)
-- Use "line" for trends over time or progressive data (e.g., expense trends, performance over periods)
-- Use "pie" for showing proportions or distribution (e.g., budget distribution, market share)
-- Format: {"type": "bar|line|pie", "title": "...", "data": [...]}
+Example Chart Data:
+For "Show me top campaigns by revenue":
+CHART_DATA: {"type": "bar", "title": "Top 10 Campaigns by Revenue", "data": [{"name": "Campaign A", "revenue": 6300, "cost": 1500, "clicks": 500}, {"name": "Campaign B", "revenue": 7600, "cost": 2000, "clicks": 600}, ...]}
+
+For "Which keywords cost too much?":
+CHART_DATA: {"type": "bar", "title": "High-Cost Keywords vs Performance", "data": [{"name": "keyword A", "cost": 500, "roas": 0.8, "clicks": 200}, ...]}
+
+For "Show budget distribution":
+CHART_DATA: {"type": "pie", "title": "Budget Distribution Across Campaigns", "data": [{"name": "Campaign A", "cost": 5000}, {"name": "Campaign B", "cost": 3000}, ...]}
 ` : `
 - Provide text-based analysis and insights only
 - No chart visualization is needed for this query
@@ -642,19 +677,39 @@ function analyzeQuery(query: string): {
   needsExpenseTrend: boolean;
   needsCompetitors: boolean;
   needsHighEngagementLowRevenue: boolean;
+  primaryCategory: 'campaigns' | 'keywords' | 'locations' | 'ads' | 'roas' | 'overview' | null;
 } {
-  const hasROAS = query.includes("roas") || query.includes("return on ad spend") || query.includes("roi") || query.includes("revenue");
-  const hasHighCost = query.includes("high cost") || query.includes("expensive") || query.includes("above average cost") || query.includes("costly") || query.includes("draining") || query.includes("wasting");
-  const hasLowEngagement = query.includes("low engagement") || query.includes("poor engagement") || query.includes("engagement below") && !query.includes("engagement but");
-  const hasExpenseTrend = query.includes("expense trend") || query.includes("spending trend") || query.includes("cost trend") || query.includes("declining") || query.includes("trending");
-  const hasKeyword = query.includes("keyword") || query.includes("search term");
-  const hasLocation = query.includes("location") || query.includes("geographic") || query.includes("region") || query.includes("city") || query.includes("country");
-  const hasAd = query.includes(" ad ") || query.includes("ads ") || query.includes("advertisement") || query.includes("creative");
-  const hasCampaign = query.includes("campaign");
-  const hasOverview = query.includes("overview") || query.includes("summary") || query.includes("all data") || query.includes("correlation") || query.includes("compare") || query.includes("analysis");
-  const hasCompetitor = query.includes("competitor") || query.includes("competition") || query.includes("rival") || query.includes("competing with") || query.includes("versus") || query.includes("competitive") || query.includes("top 3") || query.includes("top 5") || query.includes("top competitor");
-  const hasHighEngagementLowRevenue = (query.includes("engagement") && (query.includes("low revenue") || query.includes("no revenue") || query.includes("zero revenue") || query.includes("poor revenue") || query.includes("revenue impact"))) ||
-    (query.includes("engagement but") && (query.includes("low") || query.includes("poor") || query.includes("no sales")));
+  const lowerQuery = query.toLowerCase();
+  
+  const hasROAS = lowerQuery.includes("roas") || lowerQuery.includes("return on ad spend") || lowerQuery.includes("return on investment") || (lowerQuery.includes("roi") && !lowerQuery.includes("keyword"));
+  const hasHighCost = lowerQuery.includes("high cost") || lowerQuery.includes("expensive") || lowerQuery.includes("above average cost") || lowerQuery.includes("costly") || lowerQuery.includes("draining") || lowerQuery.includes("wasting") || lowerQuery.includes("cost too much");
+  const hasLowEngagement = (lowerQuery.includes("low engagement") || lowerQuery.includes("poor engagement") || lowerQuery.includes("engagement below")) && !lowerQuery.includes("engagement but");
+  const hasExpenseTrend = lowerQuery.includes("expense trend") || lowerQuery.includes("spending trend") || lowerQuery.includes("cost trend") || (lowerQuery.includes("declining") && lowerQuery.includes("performance"));
+  const hasKeyword = lowerQuery.includes("keyword") || lowerQuery.includes("search term") || lowerQuery.includes("search terms");
+  const hasLocation = lowerQuery.includes("location") || lowerQuery.includes("geographic") || lowerQuery.includes("region") || lowerQuery.includes("city") || lowerQuery.includes("country") || lowerQuery.includes("geography");
+  const hasAd = lowerQuery.includes(" ad ") || lowerQuery.includes(" ads ") || lowerQuery.includes("advertisement") || lowerQuery.includes("creative") || lowerQuery.includes("ad creative");
+  const hasCampaign = lowerQuery.includes("campaign") || lowerQuery.includes("campaigns");
+  const hasOverview = lowerQuery.includes("overview") || lowerQuery.includes("summary") || lowerQuery.includes("all data") || (lowerQuery.includes("correlation") && !hasCampaign && !hasKeyword) || (lowerQuery.includes("compare") && !hasCampaign && !hasKeyword && !hasLocation && !hasAd);
+  const hasCompetitor = lowerQuery.includes("competitor") || lowerQuery.includes("competition") || lowerQuery.includes("rival") || lowerQuery.includes("competing with") || (lowerQuery.includes("versus") && lowerQuery.includes("competitor"));
+  const hasHighEngagementLowRevenue = (lowerQuery.includes("engagement") && (lowerQuery.includes("low revenue") || lowerQuery.includes("no revenue") || lowerQuery.includes("zero revenue") || lowerQuery.includes("poor revenue") || lowerQuery.includes("revenue impact"))) ||
+    (lowerQuery.includes("engagement but") && (lowerQuery.includes("low") || lowerQuery.includes("poor") || lowerQuery.includes("no sales")));
+
+  // Determine primary category for better chart data selection
+  let primaryCategory: 'campaigns' | 'keywords' | 'locations' | 'ads' | 'roas' | 'overview' | null = null;
+  
+  if (hasKeyword && !hasCampaign && !hasLocation && !hasAd) {
+    primaryCategory = 'keywords';
+  } else if (hasLocation && !hasCampaign && !hasKeyword && !hasAd) {
+    primaryCategory = 'locations';
+  } else if (hasAd && !hasCampaign && !hasKeyword && !hasLocation) {
+    primaryCategory = 'ads';
+  } else if (hasROAS && !hasCampaign && !hasKeyword && !hasLocation && !hasAd) {
+    primaryCategory = 'roas';
+  } else if (hasCampaign) {
+    primaryCategory = 'campaigns';
+  } else if (hasOverview) {
+    primaryCategory = 'overview';
+  }
 
   return {
     needsROAS: hasROAS,
@@ -664,10 +719,11 @@ function analyzeQuery(query: string): {
     needsKeywords: hasKeyword,
     needsLocations: hasLocation,
     needsAds: hasAd,
-    needsCampaigns: hasCampaign || hasOverview,
-    needsOverview: hasOverview,
+    needsCampaigns: hasCampaign || (hasOverview && !hasKeyword && !hasLocation && !hasAd),
+    needsOverview: hasOverview && !hasCampaign && !hasKeyword && !hasLocation && !hasAd,
     needsCompetitors: hasCompetitor,
-    needsHighEngagementLowRevenue: hasHighEngagementLowRevenue
+    needsHighEngagementLowRevenue: hasHighEngagementLowRevenue,
+    primaryCategory
   };
 }
 
@@ -684,7 +740,7 @@ function checkIfChartRequested(query: string): boolean {
 function shouldAutoGenerateChart(query: string): boolean {
   const noChartKeywords = [
     'what is', 'explain to me', 'how does', 'tell me about', 'describe',
-    'why ', 'when should', 'how to', 'best practice'
+    'why ', 'when should', 'how to', 'best practice', 'what does', 'define'
   ];
 
   const isQuestionOnly = noChartKeywords.some(keyword => query.includes(keyword));
@@ -695,7 +751,8 @@ function shouldAutoGenerateChart(query: string): boolean {
   const dataRequestKeywords = [
     'show', 'display', 'list', 'top', 'best', 'worst', 'highest', 'lowest',
     'compare', 'comparison', 'correlation', 'versus', 'vs', 'trend', 'performance',
-    'which', 'what are', 'give me', 'find', 'get', 'identify', 'analyze'
+    'which', 'what are', 'give me', 'find', 'get', 'identify', 'analyze',
+    'visualize', 'chart', 'graph', 'plot', 'distribution', 'breakdown'
   ];
 
   return dataRequestKeywords.some(keyword => query.includes(keyword));
@@ -714,7 +771,7 @@ function generateFallbackResponse(query: string, allData: any): string {
   );
 
   if (!isMarketingRelated && query.length > 3) {
-    return "I'm Lexora Insight, specialized in marketing analytics for Infineon Technologies. I can help you with campaign performance, ROAS analysis, competitive intelligence, engagement trends, costs, and optimization insights. What would you like to know about your marketing data?";
+    return "I'm Lexora Insight, specialized in marketing analytics for Infineon Technologies. I can help you with campaign performance, revenue analysis, competitive intelligence, engagement trends, costs, and optimization insights. What would you like to know about your marketing data?";
   }
 
   if (Object.keys(allData).length > 0) {
@@ -729,7 +786,7 @@ function generateFallbackResponse(query: string, allData: any): string {
       responseText += `Top spender: "${topCampaign.campaign}" at \u20ac${parseFloat(topCampaign.cost).toFixed(2)}/year`;
 
       if (topCampaign.roas) {
-        responseText += ` with ROAS of ${parseFloat(topCampaign.roas).toFixed(2)}`;
+        responseText += ` generating €${parseFloat(topCampaign.revenue || 0).toFixed(2)} in revenue`;
       }
       if (topCampaign.engagementrate) {
         responseText += `, engagement rate ${parseFloat(topCampaign.engagementrate).toFixed(2)}%`;
@@ -747,10 +804,10 @@ function generateFallbackResponse(query: string, allData: any): string {
       const topROAS = sortedRoas[0];
       const worstROAS = sortedRoas[sortedRoas.length - 1];
 
-      responseText += `\n\u{1F3AF} Best ROAS: "${topROAS.name}" at ${topROAS.roas.toFixed(2)} (\u20ac${topROAS.revenue.toFixed(0)} revenue from \u20ac${topROAS.cost.toFixed(0)} spend).\n`;
+      responseText += `\n\u{1F3AF} Best Performer: "${topROAS.name}" generating \u20ac${topROAS.revenue.toFixed(0)} in revenue from \u20ac${topROAS.cost.toFixed(0)} spend.\n`;
 
-      if (worstROAS.roas < 1.0) {
-        responseText += `\u274c Worst: "${worstROAS.name}" at ${worstROAS.roas.toFixed(2)} - losing \u20ac${(worstROAS.cost - worstROAS.revenue).toFixed(0)}/year.\n`;
+      if (worstROAS.cost > worstROAS.revenue) {
+        responseText += `\u274c Worst: "${worstROAS.name}" - losing \u20ac${(worstROAS.cost - worstROAS.revenue).toFixed(0)}/year (spending \u20ac${worstROAS.cost.toFixed(0)}, generating \u20ac${worstROAS.revenue.toFixed(0)}).\n`;
       }
     }
 
@@ -793,7 +850,7 @@ function generateFallbackResponse(query: string, allData: any): string {
         const engagement = parseFloat(c.engagementrate).toFixed(2);
         const roas = parseFloat(c.roas).toFixed(2);
         const cost = parseFloat(c.cost).toFixed(2);
-        responseText += `${i + 1}. "${c.campaign}" - ${engagement}% engagement but only ${roas} ROAS (\u20ac${cost} spend)\n`;
+        responseText += `${i + 1}. "${c.campaign}" - ${engagement}% engagement but generating \u20ac${parseFloat(c.revenue || 0).toFixed(0)} in revenue from \u20ac${cost} spend\n`;
       });
     }
 
@@ -805,14 +862,14 @@ function generateFallbackResponse(query: string, allData: any): string {
         if (losing.length > 0) {
           losing.slice(0, 2).forEach(item => {
             const loss = item.cost - item.revenue;
-            responseText += `\u2022 PAUSE "${item.name}" - ROAS ${item.roas.toFixed(2)} is losing \u20ac${loss.toFixed(0)}/year\n`;
+            responseText += `\u2022 PAUSE "${item.name}" - Spending \u20ac${item.cost.toFixed(0)}/year but only generating \u20ac${item.revenue.toFixed(0)} in revenue, losing \u20ac${loss.toFixed(0)}/year\n`;
           });
         }
 
         const winners = allData.roas.filter(r => r.roas > 3.0);
         if (winners.length > 0) {
           winners.slice(0, 2).forEach(item => {
-            responseText += `\u2022 SCALE UP "${item.name}" - Excellent ROAS ${item.roas.toFixed(2)}, increase budget by 30-50%\n`;
+            responseText += `\u2022 SCALE UP "${item.name}" - Generating \u20ac${item.revenue.toFixed(0)} in revenue from \u20ac${item.cost.toFixed(0)} spend, increase budget by 30-50%\n`;
           });
         }
       }
@@ -820,7 +877,7 @@ function generateFallbackResponse(query: string, allData: any): string {
       if (allData.campaigns) {
         const sorted = allData.campaigns.sort((a, b) => parseFloat(b.cost) - parseFloat(a.cost));
         if (sorted.length > 0 && sorted[0].roas && parseFloat(sorted[0].roas) < 1.5) {
-          responseText += `\u2022 REVIEW "${sorted[0].campaign}" - Your highest spender (\u20ac${parseFloat(sorted[0].cost).toFixed(2)}) but low ROAS ${parseFloat(sorted[0].roas).toFixed(2)}\n`;
+          responseText += `\u2022 REVIEW "${sorted[0].campaign}" - Your highest spender (\u20ac${parseFloat(sorted[0].cost).toFixed(2)}) but generating only \u20ac${parseFloat(sorted[0].revenue || 0).toFixed(2)} in revenue\n`;
         }
       }
 
@@ -835,8 +892,8 @@ function generateFallbackResponse(query: string, allData: any): string {
       }
     }
 
-    return responseText || "I'm ready to analyze your campaigns. Ask me about ROAS, costs, engagement, or specific performance metrics.";
+    return responseText || "I'm ready to analyze your campaigns. Ask me about revenue, costs, engagement, or specific performance metrics.";
   }
 
-  return "I'm here to help you with concrete marketing analytics insights. Ask me about specific campaigns, ROAS performance, cost optimization, or engagement improvements.";
+  return "I'm here to help you with concrete marketing analytics insights. Ask me about specific campaigns, revenue performance, cost optimization, or engagement improvements.";
 }
