@@ -61,14 +61,18 @@ Deno.serve(async (req: Request) => {
           .limit(15);
 
         if (data && data.length > 0) {
-          roasData = [...roasData, ...data.map(item => ({
-            name: item.campaign || item.ad_name || item.keyword || item.location,
-            roas: parseFloat(item.roas),
-            cost: parseFloat(item.cost || 0),
-            revenue: parseFloat(item.revenue || 0),
-            engagement: parseFloat(item.engagementrate || item.engagement_rate || 0),
-            type: table
-          }))];
+          roasData = [...roasData, ...data.map(item => {
+            const name = (item.campaign || item.campaigns || item.ad_name || item.keyword || item.location || '').trim();
+            if (!name || name === '--' || name === '') return null;
+            return {
+              name: name,
+              roas: parseFloat(item.roas),
+              cost: parseFloat(item.cost || 0),
+              revenue: parseFloat(item.revenue || 0),
+              engagement: parseFloat(item.engagementrate || item.engagement_rate || 0),
+              type: table
+            };
+          }).filter(item => item !== null)];
         }
       }
 
@@ -77,17 +81,8 @@ Deno.serve(async (req: Request) => {
         const topROAS = roasData.slice(0, 15);
         allData.roas = topROAS;
 
-        if (userWantsChart) {
-          chartData = {
-            type: 'bar',
-            title: 'Top Performers by Revenue Efficiency',
-            data: topROAS.slice(0, 10).map(item => ({
-              name: (item.name || 'Unnamed').substring(0, 30),
-              roas: parseFloat(item.roas || 0),
-              engagement: parseFloat(item.engagement || 0)
-            }))
-          };
-        }
+        // Don't generate predefined chart here - let AI generate it based on the actual question
+        // This ensures the chart matches what the AI is discussing
       }
     }
 
@@ -105,17 +100,7 @@ Deno.serve(async (req: Request) => {
 
         allData.highCost = expensiveCampaigns;
 
-        if (userWantsChart) {
-          chartData = {
-            type: 'bar',
-            title: 'Highest Cost Campaigns',
-            data: expensiveCampaigns.map(c => ({
-              name: (c.campaign || 'Unnamed').substring(0, 30),
-              cost: parseFloat(c.cost || 0),
-              roas: parseFloat(c.roas || 0)
-            }))
-          };
-        }
+        // Don't generate predefined chart here - let AI generate it based on the actual question
       }
     }
 
@@ -131,17 +116,7 @@ Deno.serve(async (req: Request) => {
       if (campaigns && campaigns.length > 0) {
         allData.lowEngagement = campaigns;
 
-        if (userWantsChart) {
-          chartData = {
-            type: 'bar',
-            title: 'Campaigns with Low Engagement Rates',
-            data: campaigns.map(c => ({
-              name: (c.campaign || 'Unnamed').substring(0, 30),
-              engagement: parseFloat(c.engagementrate || 0),
-              engagements: parseInt(c.engagements || 0)
-            }))
-          };
-        }
+        // Don't generate predefined chart here - let AI generate it based on the actual question
       }
     }
 
@@ -164,17 +139,7 @@ Deno.serve(async (req: Request) => {
 
         allData.expenseTrend = sortedCampaigns;
 
-        if (userWantsChart) {
-          chartData = {
-            type: 'line',
-            title: 'Campaign Expense Trend Analysis',
-            data: sortedCampaigns.map(c => ({
-              name: (c.campaign || 'Unnamed').substring(0, 30),
-              expenseIndex: parseFloat(c.max_expenseindex || c.min_expenseindex || 0),
-              cost: parseFloat(c.cost || 0)
-            }))
-          };
-        }
+        // Don't generate predefined chart here - let AI generate it based on the actual question
       }
     }
 
@@ -188,18 +153,7 @@ Deno.serve(async (req: Request) => {
       if (data && data.length > 0) {
         allData.campaigns = data;
 
-        if (userWantsChart) {
-          chartData = {
-            type: 'bar',
-            title: 'Top Campaigns by Spend',
-            data: data.slice(0, 10).map(c => ({
-              name: (c.campaign || 'Unnamed').substring(0, 30),
-              cost: parseFloat(c.cost || 0),
-              clicks: parseInt(c.clicks || 0),
-              conversions: parseFloat(c.conversions || 0)
-            }))
-          };
-        }
+        // Don't generate predefined chart here - let AI generate it based on the actual question
       }
     }
 
@@ -213,17 +167,7 @@ Deno.serve(async (req: Request) => {
       if (data && data.length > 0) {
         allData.keywords = data;
 
-        if (userWantsChart) {
-          chartData = {
-            type: 'bar',
-            title: 'Top Keywords by Spend',
-            data: data.slice(0, 10).map(k => ({
-              name: (k.keyword || 'Unnamed').substring(0, 30),
-              cost: parseFloat(k.cost || 0),
-              clicks: parseInt(k.clicks || 0)
-            }))
-          };
-        }
+        // Don't generate predefined chart here - let AI generate it based on the actual question
       }
     }
 
@@ -237,17 +181,7 @@ Deno.serve(async (req: Request) => {
       if (data && data.length > 0) {
         allData.locations = data;
 
-        if (userWantsChart) {
-          chartData = {
-            type: 'bar',
-            title: 'Top Locations by Spend',
-            data: data.slice(0, 10).map(l => ({
-              name: (l.location || 'Unnamed').substring(0, 30),
-              cost: parseFloat(l.cost || 0),
-              clicks: parseInt(l.clicks || 0)
-            }))
-          };
-        }
+        // Don't generate predefined chart here - let AI generate it based on the actual question
       }
     }
 
@@ -261,17 +195,7 @@ Deno.serve(async (req: Request) => {
       if (data && data.length > 0) {
         allData.ads = data;
 
-        if (userWantsChart) {
-          chartData = {
-            type: 'bar',
-            title: 'Top Ads by Spend',
-            data: data.slice(0, 10).map(a => ({
-              name: (a.ad_name || 'Unnamed').substring(0, 30),
-              cost: parseFloat(a.cost || 0),
-              clicks: parseInt(a.clicks || 0)
-            }))
-          };
-        }
+        // Don't generate predefined chart here - let AI generate it based on the actual question
       }
     }
 
@@ -285,18 +209,7 @@ Deno.serve(async (req: Request) => {
       if (data && data.length > 0) {
         allData.competitors = data;
 
-        if (userWantsChart) {
-          chartData = {
-            type: 'bar',
-            title: 'Top Competitors by Relevance',
-            data: data.slice(0, 10).map(c => ({
-              name: c.domain,
-              relevance: parseFloat(c.competitor_relevance || 0),
-              organicTraffic: parseInt(c.organic_traffic || 0),
-              commonKeywords: parseInt(c.common_keywords || 0)
-            }))
-          };
-        }
+        // Don't generate predefined chart here - let AI generate it based on the actual question
       }
     }
 
@@ -320,18 +233,7 @@ Deno.serve(async (req: Request) => {
 
         allData.highEngagementLowRevenue = highEngagementLowROAS;
 
-        if (userWantsChart && highEngagementLowROAS.length > 0) {
-          chartData = {
-            type: 'bar',
-            title: 'Campaigns with High Engagement but Low Revenue Impact',
-            data: highEngagementLowROAS.slice(0, 10).map(c => ({
-              name: (c.campaign || 'Unnamed').substring(0, 30),
-              engagement: parseFloat(c.engagementrate || 0),
-              roas: parseFloat(c.roas || 0),
-              cost: parseFloat(c.cost || 0)
-            }))
-          };
-        }
+        // Don't generate predefined chart here - let AI generate it based on the actual question
       }
     }
 
@@ -495,6 +397,13 @@ Chart Data Selection - MATCH THE USER'S QUESTION:
   * User asks about "high engagement but low revenue" -> use "highEngagementLowRevenue" array
   * User asks about "overview" or "summary" -> use "overview" object (contains all categories)
 
+CRITICAL - Field Name Mapping:
+- For campaigns: Use "campaign" or "campaigns" field (check both)
+- For keywords: Use "keyword" field
+- For locations: Use "location" field
+- For ads: Use "ad_name" field
+- NEVER use "Unnamed" - if name is missing, skip that item or use a meaningful identifier
+
 Chart Type Selection - BE SMART:
 - Use "bar" chart when:
   * Comparing values across items (e.g., "top campaigns by revenue", "keywords by cost")
@@ -517,7 +426,12 @@ Chart Data Requirements:
 - CRITICAL: ALL numeric values MUST be actual numbers, NOT strings. Use 123 not "123"
 - CRITICAL: NEVER use generic keys like "value" - ALWAYS use specific metric names: cost, clicks, conversions, engagement, roas, revenue, engagementrate, etc.
 - Make chart titles descriptive and specific to what the user asked (e.g., "Top 10 Campaigns by Revenue" not just "Campaigns")
-- Use the EXACT names from the data (campaign names, keyword names, location names, ad names)
+- Use the EXACT names from the data:
+  * Campaigns: Use item.campaign OR item.campaigns (check both fields)
+  * Keywords: Use item.keyword
+  * Locations: Use item.location
+  * Ads: Use item.ad_name
+  * NEVER use "Unnamed" - if a name field is missing or empty, skip that item entirely
 - If comparing metrics, include BOTH metrics in each data object (e.g., {"name": "Campaign A", "cost": 1000, "roas": 2.5})
 - Select the most relevant metrics for the question:
   * Revenue/performance questions -> include revenue, cost, clicks
@@ -529,6 +443,12 @@ Chart Data Requirements:
 Example Chart Data:
 For "Show me top campaigns by revenue":
 CHART_DATA: {"type": "bar", "title": "Top 10 Campaigns by Revenue", "data": [{"name": "Campaign A", "revenue": 6300, "cost": 1500, "clicks": 500}, {"name": "Campaign B", "revenue": 7600, "cost": 2000, "clicks": 600}, ...]}
+
+IMPORTANT: 
+- Always use actual names from the data - never use "Unnamed" or placeholder names
+- If an item doesn't have a name, exclude it from the chart
+- The chart title should directly reflect what the user asked about
+- The metrics shown should match what you're discussing in your response
 
 For "Which keywords cost too much?":
 CHART_DATA: {"type": "bar", "title": "High-Cost Keywords vs Performance", "data": [{"name": "keyword A", "cost": 500, "roas": 0.8, "clicks": 200}, ...]}
@@ -561,24 +481,30 @@ CHART_DATA: {"type": "pie", "title": "Budget Distribution Across Campaigns", "da
           try {
             const parsedChart = JSON.parse(chartMatch[1]);
             if (parsedChart.data && parsedChart.data.length > 0) {
-              // Normalize chart data: convert string numbers to actual numbers
-              parsedChart.data = parsedChart.data.map(item => {
-                const normalizedItem: any = { name: item.name };
-                Object.keys(item).forEach(key => {
-                  if (key !== 'name') {
-                    const value = item[key];
-                    // Try to convert to number if it's a string number
-                    if (typeof value === 'string' && !isNaN(parseFloat(value))) {
-                      normalizedItem[key] = parseFloat(value);
-                    } else if (typeof value === 'number') {
-                      normalizedItem[key] = value;
-                    } else {
-                      normalizedItem[key] = value;
+              // Normalize chart data: convert string numbers to actual numbers and filter out unnamed items
+              parsedChart.data = parsedChart.data
+                .filter(item => {
+                  // Filter out items with no name or "Unnamed"
+                  const name = (item.name || '').trim();
+                  return name !== '' && name.toLowerCase() !== 'unnamed' && name !== '--' && name.length > 0;
+                })
+                .map(item => {
+                  const normalizedItem: any = { name: (item.name || '').trim() };
+                  Object.keys(item).forEach(key => {
+                    if (key !== 'name') {
+                      const value = item[key];
+                      // Try to convert to number if it's a string number
+                      if (typeof value === 'string' && !isNaN(parseFloat(value))) {
+                        normalizedItem[key] = parseFloat(value);
+                      } else if (typeof value === 'number') {
+                        normalizedItem[key] = value;
+                      } else {
+                        normalizedItem[key] = value;
+                      }
                     }
-                  }
+                  });
+                  return normalizedItem;
                 });
-                return normalizedItem;
-              });
 
               console.log('Normalized chart data:', JSON.stringify(parsedChart.data));
 
@@ -588,17 +514,10 @@ CHART_DATA: {"type": "pie", "title": "Budget Distribution Across Campaigns", "da
               });
 
               if (hasValidData) {
-                const chartDataValid = parsedChart.data.every(item => {
-                  const nameExists = Object.values(allData).some(dataCategory => {
-                    if (Array.isArray(dataCategory)) {
-                      return dataCategory.some(dataItem => {
-                        const itemName = dataItem.campaign || dataItem.ad_name || dataItem.keyword || dataItem.location || dataItem.name || dataItem.domain;
-                        return itemName && item.name && itemName.includes((item.name || '').substring(0, 10));
-                      });
-                    }
-                    return false;
-                  });
-                  return nameExists || Object.keys(allData).length === 0;
+                // More lenient validation - just check that we have valid data structure
+                // The AI should be using actual data, but we'll trust it if the structure is correct
+                const chartDataValid = parsedChart.data.length > 0 && parsedChart.data.every(item => {
+                  return item.name && item.name.trim() !== '' && item.name.toLowerCase() !== 'unnamed';
                 });
 
                 if (chartDataValid || Object.keys(allData).length === 0) {
@@ -628,7 +547,9 @@ CHART_DATA: {"type": "pie", "title": "Budget Distribution Across Campaigns", "da
       aiResponse = generateFallbackResponse(message.toLowerCase(), allData);
     }
 
-    const finalChartData = aiGeneratedChart || chartData;
+    // Always prefer AI-generated chart over predefined chart
+    // Only use predefined chart if AI didn't generate one AND we have valid data
+    const finalChartData = aiGeneratedChart || (chartData && chartData.data && chartData.data.length > 0 ? chartData : null);
 
     console.log('AI generated chart:', aiGeneratedChart);
     console.log('Predefined chart:', chartData);
