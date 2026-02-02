@@ -239,11 +239,21 @@ function KeywordView({ selectedFilter, onClearFilter }) {
                 // Add top keyword names to metrics
                 const topKeywordNames = keywords.slice(0, 5).map(k => k.keyword || k.criteria || 'Unknown').filter(name => name !== 'Unknown');
                 if (topKeywordNames.length > 0) {
-                    metrics.push(`Top keywords: ${topKeywordNames.join(', ')}`);
+                    metrics.push(`Top keywords:`);
                     explanations.push(`Key keywords in this cluster that contribute to the overall performance metrics`);
                     
-                    // Calculate total cost of top keywords
-                    const topKeywords = keywords.slice(0, 5);
+                    // Add each keyword as a bullet point
+                    topKeywordNames.forEach((name, index) => {
+                        metrics.push(`  • ${name}`);
+                        explanations.push(`Keyword ${index + 1} in the top performers list`);
+                    });
+                    
+                    // Calculate total cost of top keywords (only those mentioned in the list)
+                    const topKeywords = keywords.slice(0, 5)
+                        .filter(k => {
+                            const keywordName = k.keyword || k.criteria || 'Unknown';
+                            return keywordName !== 'Unknown' && topKeywordNames.includes(keywordName);
+                        });
                     const topKeywordsCost = topKeywords
                         .map(k => parseFloat(k.cost))
                         .filter(c => !isNaN(c) && c > 0)
