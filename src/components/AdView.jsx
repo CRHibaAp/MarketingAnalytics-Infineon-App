@@ -249,8 +249,12 @@ function AdView({ selectedFilter, onClearFilter }) {
                             return adName !== 'Unknown' && topAdNames.includes(adName);
                         });
                     const topAdsCost = topAds
-                        .map(a => parseFloat(a.cost))
-                        .filter(c => !isNaN(c) && c > 0)
+                        .map(a => {
+                            // Try multiple possible cost field names
+                            const costValue = a.cost || a.Cost || a.Total_Cost || a.total_cost || a['Total Cost'] || 0;
+                            return parseFloat(costValue);
+                        })
+                        .filter(c => !isNaN(c))
                         .reduce((sum, cost) => sum + cost, 0);
                     
                     if (topAdsCost > 0) {

@@ -304,8 +304,12 @@ function CampaignView({ selectedFilter, onClearFilter }) {
                     return campaignName !== 'Unknown' && topCampaignNames.includes(campaignName);
                 });
             const topCampaignsCost = topCampaigns
-                .map(c => parseFloat(c.cost))
-                .filter(c => !isNaN(c) && c > 0)
+                .map(c => {
+                    // Try multiple possible cost field names
+                    const costValue = c.cost || c.Cost || c.Total_Cost || c.total_cost || c['Total Cost'] || 0;
+                    return parseFloat(costValue);
+                })
+                .filter(c => !isNaN(c))
                 .reduce((sum, cost) => sum + cost, 0);
             
             if (topCampaignsCost > 0) {

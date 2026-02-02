@@ -251,8 +251,12 @@ function KeywordView({ selectedFilter, onClearFilter }) {
                             return keywordName !== 'Unknown' && topKeywordNames.includes(keywordName);
                         });
                     const topKeywordsCost = topKeywords
-                        .map(k => parseFloat(k.cost))
-                        .filter(c => !isNaN(c) && c > 0)
+                        .map(k => {
+                            // Try multiple possible cost field names
+                            const costValue = k.cost || k.Cost || k.Total_Cost || k.total_cost || k['Total Cost'] || 0;
+                            return parseFloat(costValue);
+                        })
+                        .filter(c => !isNaN(c))
                         .reduce((sum, cost) => sum + cost, 0);
                     
                     if (topKeywordsCost > 0) {

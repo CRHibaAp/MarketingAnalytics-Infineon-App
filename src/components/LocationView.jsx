@@ -246,8 +246,12 @@ function LocationView({ selectedFilter, onClearFilter }) {
                             return locationName !== 'Unknown' && topLocationNames.includes(locationName);
                         });
                     const topLocationsCost = topLocations
-                        .map(l => parseFloat(l.cost))
-                        .filter(c => !isNaN(c) && c > 0)
+                        .map(l => {
+                            // Try multiple possible cost field names
+                            const costValue = l.cost || l.Cost || l.Total_Cost || l.total_cost || l['Total Cost'] || 0;
+                            return parseFloat(costValue);
+                        })
+                        .filter(c => !isNaN(c))
                         .reduce((sum, cost) => sum + cost, 0);
                     
                     if (topLocationsCost > 0) {
