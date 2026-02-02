@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { Send, Bot, User, Lightbulb, History, Trash2, Plus } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { suggestedQuestions } from '../utils/chatSuggestions';
-import ChartRenderer from './ChartRenderer';
+// Charts disabled
 import './Chatbot.css';
 
 function ChatbotView() {
@@ -42,7 +42,7 @@ function ChatbotView() {
 
             const welcomeMessage = {
                 id: Date.now(),
-                text: "Hello! I'm Marketing Chatbot. I analyze your campaign performance, ROI trends, and spending patterns to help identify optimization opportunities. What would you like to explore?",
+                text: "Hello! I'm Marketing Chatbot. I analyze your campaign performance and spending patterns to help identify optimization opportunities. What would you like to explore?",
                 sender: 'bot',
                 timestamp: new Date()
             };
@@ -91,7 +91,7 @@ function ChatbotView() {
                 text: msg.content,
                 sender: msg.role === 'user' ? 'user' : 'bot',
                 timestamp: new Date(msg.created_at),
-                chartData: msg.chart_data
+                chartData: null
             }));
 
             setMessages(loadedMessages);
@@ -187,7 +187,7 @@ function ChatbotView() {
                 text: data.response,
                 sender: 'bot',
                 timestamp: new Date(),
-                chartData: data.chartData || null
+                chartData: null
             };
 
             setMessages(prev => [...prev, botMessage]);
@@ -203,7 +203,7 @@ function ChatbotView() {
                     conversation_id: conversationId,
                     role: 'assistant',
                     content: data.response,
-                    chart_data: data.chartData
+                    chart_data: null
                 });
 
             if (messages.length === 1) {
@@ -246,7 +246,6 @@ function ChatbotView() {
                         <div className="chatbot-view-title">
                             <h2>Marketing Chatbot</h2>
                         </div>
-                        <p className="chatbot-view-subtitle">Get instant answers about campaign performance, ROI trends, and optimization opportunities through natural conversation</p>
                     </div>
                     <div style={{ display: 'flex', gap: '12px' }}>
                         <button
@@ -384,9 +383,6 @@ function ChatbotView() {
                                 </div>
                                 <div className="message-content">
                                     <div className="message-text">{message.text}</div>
-                                    {message.chartData && (
-                                        <ChartRenderer chartData={message.chartData} compact={false} />
-                                    )}
                                     <div className="message-timestamp">
                                         {message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                     </div>

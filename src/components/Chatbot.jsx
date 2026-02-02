@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { MessageCircle, X, Send, Bot, User, Lightbulb, History, Trash2, RefreshCw, Loader } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { generateContextualSuggestions } from '../utils/chatSuggestions';
-import ChartRenderer from './ChartRenderer';
+// Charts disabled - ChartRenderer removed
 import './Chatbot.css';
 
 function Chatbot() {
@@ -133,7 +133,7 @@ function Chatbot() {
                 text: msg.content,
                 sender: msg.role === 'user' ? 'user' : 'bot',
                 timestamp: new Date(msg.created_at),
-                chartData: msg.chart_data
+                chartData: null
             }));
 
             setMessages(loadedMessages);
@@ -226,7 +226,6 @@ function Chatbot() {
             const data = await response.json();
 
             console.log('Chatbot response data:', data);
-            console.log('Chart data received:', data.chartData);
 
             const newHistory = [
                 ...conversationHistory,
@@ -240,7 +239,7 @@ function Chatbot() {
                 text: data.response,
                 sender: 'bot',
                 timestamp: new Date(),
-                chartData: data.chartData || null
+                chartData: null
             };
 
             console.log('Bot message created:', botMessage);
@@ -254,7 +253,7 @@ function Chatbot() {
                     conversation_id: conversationId,
                     role: 'assistant',
                     content: data.response,
-                    chart_data: data.chartData
+                    chart_data: null
                 });
 
             // Update conversation title with first user message
@@ -449,9 +448,6 @@ function Chatbot() {
                                     </div>
                                     <div className="message-content">
                                         <p style={{ whiteSpace: 'pre-wrap' }}>{message.text}</p>
-                                        {message.chartData && (
-                                            <ChartRenderer chartData={message.chartData} compact={true} />
-                                        )}
                                         <span className="message-time">
                                             {message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                         </span>
