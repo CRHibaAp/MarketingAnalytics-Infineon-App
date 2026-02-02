@@ -237,14 +237,10 @@ function AdView({ selectedFilter, onClearFilter }) {
                 // Add top ad names to metrics
                 const topAdNames = ads.slice(0, 5).map(a => a.ad_name || a.ad_group || 'Unknown').filter(name => name !== 'Unknown');
                 if (topAdNames.length > 0) {
-                    metrics.push(`Top ads:`);
+                    // Combine all ads into one metric with bullet points
+                    const adsList = topAdNames.map(name => `• ${name}`).join(' ');
+                    metrics.push(`Top ads: ${adsList}`);
                     explanations.push(`Key ads in this cluster that contribute to the overall performance metrics`);
-                    
-                    // Add each ad as a bullet point
-                    topAdNames.forEach((name, index) => {
-                        metrics.push(`  • ${name}`);
-                        explanations.push(`Ad ${index + 1} in the top performers list`);
-                    });
                     
                     // Calculate total cost of top ads (only those mentioned in the list)
                     const topAds = ads.slice(0, 5)

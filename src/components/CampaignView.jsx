@@ -292,14 +292,10 @@ function CampaignView({ selectedFilter, onClearFilter }) {
         // Add top campaign names to metrics
         const topCampaignNames = campaigns.slice(0, 5).map(c => c.campaign || 'Unknown').filter(name => name !== 'Unknown');
         if (topCampaignNames.length > 0) {
-            metrics.push(`Top campaigns:`);
+            // Combine all campaigns into one metric with bullet points
+            const campaignsList = topCampaignNames.map(name => `• ${name}`).join(' ');
+            metrics.push(`Top campaigns: ${campaignsList}`);
             explanations.push(`Key campaigns in this cluster that contribute to the overall performance metrics`);
-            
-            // Add each campaign as a bullet point
-            topCampaignNames.forEach((name, index) => {
-                metrics.push(`  • ${name}`);
-                explanations.push(`Campaign ${index + 1} in the top performers list`);
-            });
             
             // Calculate total cost of top campaigns (only those mentioned in the list)
             const topCampaigns = campaigns.slice(0, 5)

@@ -234,14 +234,10 @@ function LocationView({ selectedFilter, onClearFilter }) {
                 // Add top location names to metrics
                 const topLocationNames = locations.slice(0, 5).map(l => l.location || l.city || 'Unknown').filter(name => name !== 'Unknown');
                 if (topLocationNames.length > 0) {
-                    metrics.push(`Top locations:`);
+                    // Combine all locations into one metric with bullet points
+                    const locationsList = topLocationNames.map(name => `• ${name}`).join(' ');
+                    metrics.push(`Top locations: ${locationsList}`);
                     explanations.push(`Key locations in this cluster that contribute to the overall performance metrics`);
-                    
-                    // Add each location as a bullet point
-                    topLocationNames.forEach((name, index) => {
-                        metrics.push(`  • ${name}`);
-                        explanations.push(`Location ${index + 1} in the top performers list`);
-                    });
                     
                     // Calculate total cost of top locations (only those mentioned in the list)
                     const topLocations = locations.slice(0, 5)
