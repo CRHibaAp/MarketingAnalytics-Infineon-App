@@ -252,10 +252,15 @@ function CampaignView({ selectedFilter, onClearFilter }) {
         const validRoas = campaigns.map(c => parseFloat(c['conv_value___cost'])).filter(r => !isNaN(r));
         const validCosts = campaigns.map(c => parseFloat(c.cost)).filter(c => !isNaN(c) && c > 0);
         const validCtr = campaigns.map(c => parseFloat(c.ctr)).filter(c => !isNaN(c) && c > 0);
+        const validConversions = campaigns.map(c => {
+            const convValue = c.conversions || c.Conversions || c.Total_Conversions || c.total_conversions || c['Total Conversions'] || 0;
+            return parseFloat(convValue);
+        }).filter(c => !isNaN(c));
         
         const avgRoas = validRoas.length > 0 ? (validRoas.reduce((a, b) => a + b, 0) / validRoas.length).toFixed(2) : 'N/A';
         const avgCost = validCosts.length > 0 ? (validCosts.reduce((a, b) => a + b, 0) / validCosts.length).toFixed(2) : 'N/A';
         const avgCtr = validCtr.length > 0 ? (validCtr.reduce((a, b) => a + b, 0) / validCtr.length * 100).toFixed(2) : 'N/A';
+        const totalConversions = validConversions.length > 0 ? validConversions.reduce((a, b) => a + b, 0).toFixed(2) : 'N/A';
         
         const clusterInfo = clusterNames[clusterId] || {
           name: `Cluster ${clusterId}`,
@@ -287,6 +292,14 @@ function CampaignView({ selectedFilter, onClearFilter }) {
             explanations.push(`Percentage of impressions that resulted in clicks, measuring ad engagement`);
         } else {
             explanations.push(`CTR data not available for analysis`);
+        }
+
+        if (totalConversions !== 'N/A') {
+            metrics.push(`Total Conversions: ${totalConversions}`);
+            explanations.push(`Total number of completed conversion actions (purchases, sign-ups, downloads) from all campaigns in this cluster`);
+        } else {
+            metrics.push(`Total Conversions: N/A`);
+            explanations.push(`Conversion data not available for this cluster`);
         }
 
         // Add top campaign names to metrics

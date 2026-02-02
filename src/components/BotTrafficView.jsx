@@ -290,6 +290,33 @@ function BotTrafficView() {
     const currentData = filterAndSortData(getCurrentData());
     const metrics = calculateMetrics(getCurrentData());
 
+    // Get Top 10 Bot Traffic items (sorted by difference descending)
+    const getTop10BotTraffic = () => {
+        const data = getCurrentData();
+        return [...data]
+            .sort((a, b) => {
+                const aDiff = (parseFloat(a.conversions) || 0) - (parseFloat(a.clicks) || 0);
+                const bDiff = (parseFloat(b.conversions) || 0) - (parseFloat(b.clicks) || 0);
+                return bDiff - aDiff;
+            })
+            .slice(0, 10);
+    };
+
+    const top10Data = getTop10BotTraffic();
+
+    // For locations, filter to show only higher bot traffic (difference > 10)
+    const getHigherBotTrafficLocations = () => {
+        if (activeTab !== 'locations') return [];
+        return currentData.filter(item => {
+            const conversions = parseFloat(item.conversions) || 0;
+            const clicks = parseFloat(item.clicks) || 0;
+            const difference = conversions - clicks;
+            return difference > 10; // Medium and High severity
+        });
+    };
+
+    const higherBotTrafficLocations = getHigherBotTrafficLocations();
+
     if (loading) {
         return (
             <div className="bot-traffic-view">
@@ -418,6 +445,94 @@ function BotTrafficView() {
                     Export CSV
                 </button>
             </div>
+
+            {/* Top 10 Bot Traffic Section */}
+            {top10Data.length > 0 && (
+                <div className="bot-traffic-top10-section">
+                    <div className="top10-header">
+                        <AlertTriangle size={24} />
+                        <h3>Top 10 Bot Traffic - {activeTab.charAt(0).toUpperCase() + activeTab.slice(1)}</h3>
+                    </div>
+                    <div className="top10-grid">
+                        {top10Data.map((item, index) => {
+                            const conversions = parseFloat(item.conversions) || 0;
+                            const clicks = parseFloat(item.clicks) || 0;
+                            const difference = conversions - clicks;
+                            const severity = getSeverity(difference);
+                            const cost = parseFloat(item.cost) || 0;
+                            const name = item.campaigns || item.keywords || item.locations || 'N/A';
+                            
+                            return (
+                                <div key={item.id || index} className="top10-card">
+                                    <div className="top10-rank">#{index + 1}</div>
+                                    <div className="top10-content">
+                                        <div className="top10-name">{name.substring(0, 40)}{name.length > 40 ? '...' : ''}</div>
+                                        <div className="top10-metrics">
+                                            <span className="top10-difference">
+                                                <strong>{formatNumber(difference)}</strong> difference
+                                            </span>
+                                            <span className="top10-severity">{getSeverityBadge(severity)}</span>
+                                        </div>
+                                        <div className="top10-cost">At-Risk: {formatCurrency(cost * (difference / (conversions || 1)))}</div>
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
+            )}
+
+            {/* Higher Bot Traffic Locations Section */}
+            {activeTab === 'locations' && higherBotTrafficLocations.length > 0 && (
+                <div className="bot-traffic-higher-section">
+                    <div className="higher-header">
+                        <AlertOctagon size={24} />
+                        <h3>Higher Bot Traffic Locations</h3>
+                        <span className="higher-count">{formatNumber(higherBotTrafficLocations.length)} locations with difference &gt; 10</span>
+                    </div>
+                    <div className="higher-table-card">
+                        <div className="bot-traffic-table-container">
+                            <table className="bot-traffic-table">
+                                <thead>
+                                    <tr>
+                                        <th>Location</th>
+                                        <th>Campaign</th>
+                                        <th>Clicks</th>
+                                        <th>Conversions</th>
+                                        <th>Difference</th>
+                                        <th>Severity</th>
+                                        <th>Cost</th>
+                                        <th>Revenue</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {higherBotTrafficLocations.map((item, index) => {
+                                        const conversions = parseFloat(item.conversions) || 0;
+                                        const clicks = parseFloat(item.clicks) || 0;
+                                        const difference = conversions - clicks;
+                                        const severity = getSeverity(difference);
+                                        const cost = parseFloat(item.cost) || 0;
+                                        const revenue = parseFloat(item.revenue) || 0;
+
+                                        return (
+                                            <tr key={item.id || index}>
+                                                <td className="name-cell">{item.locations || 'N/A'}</td>
+                                                <td className="name-cell">{item.campaigns || 'N/A'}</td>
+                                                <td className="numeric">{formatNumber(clicks)}</td>
+                                                <td className="numeric">{formatNumber(conversions)}</td>
+                                                <td className="numeric highlight-cell">{formatNumber(difference)}</td>
+                                                <td>{getSeverityBadge(severity)}</td>
+                                                <td className="numeric">{formatCurrency(cost)}</td>
+                                                <td className="numeric revenue-cell">{formatCurrency(revenue)}</td>
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {/* Table */}
             {currentData.length === 0 ? (

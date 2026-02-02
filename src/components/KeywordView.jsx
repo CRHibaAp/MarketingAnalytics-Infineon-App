@@ -196,10 +196,15 @@ function KeywordView({ selectedFilter, onClearFilter }) {
                 const validRoas = keywords.map(k => parseFloat(k['conv_value___cost'])).filter(r => !isNaN(r));
                 const validCosts = keywords.map(k => parseFloat(k.cost)).filter(c => !isNaN(c) && c > 0);
                 const validCtr = keywords.map(k => parseFloat(k.ctr)).filter(c => !isNaN(c) && c > 0);
+                const validConversions = keywords.map(k => {
+                    const convValue = k.conversions || k.Conversions || k.Total_Conversions || k.total_conversions || k['Total Conversions'] || 0;
+                    return parseFloat(convValue);
+                }).filter(c => !isNaN(c));
                 
                 const avgRoas = validRoas.length > 0 ? (validRoas.reduce((a, b) => a + b, 0) / validRoas.length).toFixed(2) : 'N/A';
                 const avgCost = validCosts.length > 0 ? (validCosts.reduce((a, b) => a + b, 0) / validCosts.length).toFixed(2) : 'N/A';
                 const avgCtr = validCtr.length > 0 ? (validCtr.reduce((a, b) => a + b, 0) / validCtr.length * 100).toFixed(2) : 'N/A';
+                const totalConversions = validConversions.length > 0 ? validConversions.reduce((a, b) => a + b, 0).toFixed(2) : 'N/A';
                 
                 const clusterInfo = clusterNames[clusterId] || {
                     name: `Cluster ${clusterId}`,
@@ -234,6 +239,14 @@ function KeywordView({ selectedFilter, onClearFilter }) {
                 } else {
                     metrics.push("Average CTR: N/A");
                     explanations.push("No valid CTR data available for this cluster");
+                }
+
+                if (totalConversions !== 'N/A') {
+                    metrics.push(`Total Conversions: ${totalConversions}`);
+                    explanations.push(`Total number of completed conversion actions from all keywords in this cluster`);
+                } else {
+                    metrics.push(`Total Conversions: N/A`);
+                    explanations.push(`Conversion data not available for this cluster`);
                 }
 
                 // Add top keyword names to metrics
