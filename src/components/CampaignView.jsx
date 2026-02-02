@@ -294,6 +294,18 @@ function CampaignView({ selectedFilter, onClearFilter }) {
         if (topCampaignNames.length > 0) {
             metrics.push(`Top campaigns: ${topCampaignNames.join(', ')}`);
             explanations.push(`Key campaigns in this cluster that contribute to the overall performance metrics`);
+            
+            // Calculate total cost of top campaigns
+            const topCampaigns = campaigns.slice(0, 5);
+            const topCampaignsCost = topCampaigns
+                .map(c => parseFloat(c.cost))
+                .filter(c => !isNaN(c) && c > 0)
+                .reduce((sum, cost) => sum + cost, 0);
+            
+            if (topCampaignsCost > 0) {
+                metrics.push(`Total Cost by Campaign mention: €${topCampaignsCost.toFixed(2)}`);
+                explanations.push(`Combined advertising spend for the top campaigns listed above, showing the total investment in these key performers`);
+            }
         }
 
         clusters.push({

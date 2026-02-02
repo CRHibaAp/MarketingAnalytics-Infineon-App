@@ -241,6 +241,18 @@ function KeywordView({ selectedFilter, onClearFilter }) {
                 if (topKeywordNames.length > 0) {
                     metrics.push(`Top keywords: ${topKeywordNames.join(', ')}`);
                     explanations.push(`Key keywords in this cluster that contribute to the overall performance metrics`);
+                    
+                    // Calculate total cost of top keywords
+                    const topKeywords = keywords.slice(0, 5);
+                    const topKeywordsCost = topKeywords
+                        .map(k => parseFloat(k.cost))
+                        .filter(c => !isNaN(c) && c > 0)
+                        .reduce((sum, cost) => sum + cost, 0);
+                    
+                    if (topKeywordsCost > 0) {
+                        metrics.push(`Total Cost by Keyword mention: €${topKeywordsCost.toFixed(2)}`);
+                        explanations.push(`Combined advertising spend for the top keywords listed above, showing the total investment in these key search terms`);
+                    }
                 }
 
                 clusters.push({

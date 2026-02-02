@@ -236,6 +236,18 @@ function LocationView({ selectedFilter, onClearFilter }) {
                 if (topLocationNames.length > 0) {
                     metrics.push(`Top locations: ${topLocationNames.join(', ')}`);
                     explanations.push(`Key locations in this cluster that contribute to the overall performance metrics`);
+                    
+                    // Calculate total cost of top locations
+                    const topLocations = locations.slice(0, 5);
+                    const topLocationsCost = topLocations
+                        .map(l => parseFloat(l.cost))
+                        .filter(c => !isNaN(c) && c > 0)
+                        .reduce((sum, cost) => sum + cost, 0);
+                    
+                    if (topLocationsCost > 0) {
+                        metrics.push(`Total Cost by Location mention: €${topLocationsCost.toFixed(2)}`);
+                        explanations.push(`Combined advertising spend for the top locations listed above, showing the total investment in these key geographic markets`);
+                    }
                 }
 
                 clusters.push({
