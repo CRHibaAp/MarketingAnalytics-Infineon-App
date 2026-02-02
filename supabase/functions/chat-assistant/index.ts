@@ -29,7 +29,9 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
+    console.log('Chat assistant function called');
     const { message, conversationHistory = [] }: ChatRequest = await req.json();
+    console.log('Received message:', message?.substring(0, 100));
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -365,10 +367,15 @@ Deno.serve(async (req: Request) => {
     let aiResponse = "";
     let aiGeneratedChart: ChartData | null = null;
 
+    // Log API key status (without exposing the actual key)
+    console.log('OPENAI_API_KEY configured:', OPENAI_API_KEY ? 'Yes' : 'No');
+    console.log('OPENAI_API_KEY length:', OPENAI_API_KEY?.length || 0);
+
     if (!OPENAI_API_KEY || OPENAI_API_KEY.length === 0) {
+      console.error('OPENAI_API_KEY is missing or empty');
       return new Response(
         JSON.stringify({
-          error: "OpenAI API key is not configured. Please set the OPENAI_API_KEY environment variable.",
+          error: "OpenAI API key is not configured. Please set the OPENAI_API_KEY environment variable in Bolt Secrets.",
           details: "The chat assistant requires an OpenAI API key to function."
         }),
         {
@@ -381,8 +388,8 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    if (OPENAI_API_KEY && OPENAI_API_KEY.length > 0) {
-      const dataContext = JSON.stringify(allData, null, 2);
+    // Proceed with OpenAI API call
+    const dataContext = JSON.stringify(allData, null, 2);
 
       const openaiResponse = await fetch("https://api.openai.com/v1/chat/completions", {
         method: "POST",
@@ -606,9 +613,6 @@ Chart Type Selection:
         const errorMsg = errorData.error?.message || errorData.error || "OpenAI API request failed";
         throw new Error(`OpenAI API error: ${errorMsg}`);
       }
-    } else {
-      aiResponse = generateFallbackResponse(message.toLowerCase(), allData);
-    }
 
     const finalChartData = aiGeneratedChart || chartData;
 
