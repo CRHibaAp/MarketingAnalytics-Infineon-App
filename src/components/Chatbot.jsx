@@ -220,10 +220,15 @@ function Chatbot() {
             });
 
             if (!response.ok) {
-                throw new Error('Failed to get response from chatbot');
+                const errorData = await response.json().catch(() => ({}));
+                throw new Error(errorData.error || `Failed to get response from chatbot (${response.status})`);
             }
 
             const data = await response.json();
+            
+            if (data.error) {
+                throw new Error(data.error || 'An error occurred while processing your request');
+            }
 
             console.log('Chatbot response data:', data);
             console.log('Chart data received:', data.chartData);
@@ -269,7 +274,7 @@ function Chatbot() {
             console.error('Chatbot error:', error);
             const errorMessage = {
                 id: messages.length + 2,
-                text: "I'm having trouble connecting right now. Please try again in a moment.",
+                text: error.message || "I'm having trouble connecting right now. Please try again in a moment.",
                 sender: 'bot',
                 timestamp: new Date()
             };

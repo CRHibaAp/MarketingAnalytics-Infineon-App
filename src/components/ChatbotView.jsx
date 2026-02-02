@@ -177,10 +177,15 @@ function ChatbotView() {
             });
 
             if (!response.ok) {
-                throw new Error('Failed to get response');
+                const errorData = await response.json().catch(() => ({}));
+                throw new Error(errorData.error || `Failed to get response (${response.status})`);
             }
 
             const data = await response.json();
+            
+            if (data.error) {
+                throw new Error(data.error || 'An error occurred while processing your request');
+            }
 
             const botMessage = {
                 id: messages.length + 2,
@@ -217,7 +222,7 @@ function ChatbotView() {
             console.error('Error sending message:', error);
             const errorMessage = {
                 id: messages.length + 2,
-                text: "I apologize, but I'm having trouble connecting right now. Please try again in a moment.",
+                text: error.message || "I apologize, but I'm having trouble connecting right now. Please try again in a moment.",
                 sender: 'bot',
                 timestamp: new Date()
             };

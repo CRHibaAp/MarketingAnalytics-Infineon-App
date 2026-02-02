@@ -365,6 +365,22 @@ Deno.serve(async (req: Request) => {
     let aiResponse = "";
     let aiGeneratedChart: ChartData | null = null;
 
+    if (!OPENAI_API_KEY || OPENAI_API_KEY.length === 0) {
+      return new Response(
+        JSON.stringify({
+          error: "OpenAI API key is not configured. Please set the OPENAI_API_KEY environment variable.",
+          details: "The chat assistant requires an OpenAI API key to function."
+        }),
+        {
+          status: 500,
+          headers: {
+            ...corsHeaders,
+            "Content-Type": "application/json",
+          },
+        }
+      );
+    }
+
     if (OPENAI_API_KEY && OPENAI_API_KEY.length > 0) {
       const dataContext = JSON.stringify(allData, null, 2);
 
@@ -585,9 +601,10 @@ Chart Type Selection:
           aiResponse = fullResponse;
         }
       } else {
-        const errorData = await openaiResponse.json();
+        const errorData = await openaiResponse.json().catch(() => ({}));
         console.error("OpenAI API Error:", errorData);
-        aiResponse = generateFallbackResponse(message.toLowerCase(), allData);
+        const errorMsg = errorData.error?.message || errorData.error || "OpenAI API request failed";
+        throw new Error(`OpenAI API error: ${errorMsg}`);
       }
     } else {
       aiResponse = generateFallbackResponse(message.toLowerCase(), allData);
@@ -614,10 +631,11 @@ Chart Type Selection:
     );
   } catch (error) {
     console.error("Error:", error);
+    const errorMessage = error instanceof Error ? error.message : String(error);
     return new Response(
       JSON.stringify({
-        error: "Sorry, I encountered an error processing your request. Please try again.",
-        details: error.message
+        error: errorMessage || "Sorry, I encountered an error processing your request. Please try again.",
+        details: errorMessage
       }),
       {
         status: 500,
