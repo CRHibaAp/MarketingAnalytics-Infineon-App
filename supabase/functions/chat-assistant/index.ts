@@ -1,8 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
-
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
@@ -32,6 +30,10 @@ Deno.serve(async (req: Request) => {
     console.log('Chat assistant function called');
     const { message, conversationHistory = [] }: ChatRequest = await req.json();
     console.log('Received message:', message?.substring(0, 100));
+    
+    // Get API key from server-side environment (Bolt Secrets)
+    // This is secure - the key never leaves the server
+    const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -375,8 +377,8 @@ Deno.serve(async (req: Request) => {
       console.error('OPENAI_API_KEY is missing or empty');
       return new Response(
         JSON.stringify({
-          error: "OpenAI API key is not configured. Please set the OPENAI_API_KEY environment variable in Bolt Secrets.",
-          details: "The chat assistant requires an OpenAI API key to function."
+          error: "OpenAI API key is not configured. Please set OPENAI_API_KEY in Supabase Bolt Secrets.",
+          details: "The chat assistant requires an OpenAI API key to function. The API key must be stored securely in Supabase Bolt Secrets (server-side only)."
         }),
         {
           status: 500,
