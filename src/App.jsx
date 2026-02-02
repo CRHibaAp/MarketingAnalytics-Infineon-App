@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { BarChart3, TrendingUp, MapPin, Target, Euro, MousePointerClick, Hash, Moon, Sun, Bot, Database, Users, Activity, Shield, Award, ChevronDown, ChevronRight, ShieldAlert } from 'lucide-react';
+import { BarChart3, TrendingUp, MapPin, Target, Euro, MousePointerClick, Hash, Moon, Sun, Bot, Database, Users, Activity, Shield, Award, ChevronDown, ChevronRight } from 'lucide-react';
 import Dashboard from './components/Dashboard';
 import CampaignView from './components/CampaignView';
 import LocationView from './components/LocationView';
@@ -12,8 +12,6 @@ import Chatbot from './components/Chatbot';
 import ChatbotView from './components/ChatbotView';
 import DataExplorer from './components/DataExplorer';
 import LeadGenAssistant from './components/LeadGenAssistant';
-import BotTrafficView from './components/BotTrafficView';
-import InsightsDashboard from './components/InsightsDashboard';
 import Auth from './components/Auth';
 import { supabase } from './lib/supabase';
 import './App.css';
@@ -225,16 +223,9 @@ function App() {
         {
             title: 'CONTENT ENGAGEMENT ANALYTICS',
             items: [
-                { id: 'traffic', label: 'Traffic Sources', icon: Activity },
-                { id: 'bot-traffic', label: 'Bot Traffic', icon: ShieldAlert },
+                { id: 'traffic', label: 'Traffic', icon: Activity },
                 { id: 'competitors', label: 'Competitors', icon: Shield },
                 { id: 'keyword-rankings', label: 'Keyword Rankings', icon: Award }
-            ]
-        },
-        {
-            title: 'AI INSIGHTS',
-            items: [
-                { id: 'insights-dashboard', label: 'AI Pod Insights', icon: BarChart3 }
             ]
         },
         {
@@ -409,11 +400,9 @@ function App() {
                             {activeView === 'keywords' && <KeywordView selectedFilter={selectedFilter} onClearFilter={() => setSelectedFilter(null)} />}
                             {activeView === 'ads' && <AdView selectedFilter={selectedFilter} onClearFilter={() => setSelectedFilter(null)} />}
                             {activeView === 'traffic' && <TrafficView />}
-                            {activeView === 'bot-traffic' && <BotTrafficView />}
                             {activeView === 'data-explorer' && <DataExplorer />}
                             {activeView === 'competitors' && <CompetitorView selectedFilter={selectedFilter} onClearFilter={() => setSelectedFilter(null)} />}
                             {activeView === 'keyword-rankings' && <KeywordRankingView selectedFilter={selectedFilter} onClearFilter={() => setSelectedFilter(null)} />}
-                            {activeView === 'insights-dashboard' && <InsightsDashboard />}
                             {activeView === 'chatbot' && <ChatbotView />}
                         </>
                     )}
