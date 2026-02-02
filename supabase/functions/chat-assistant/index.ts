@@ -34,6 +34,9 @@ Deno.serve(async (req: Request) => {
     // Get API key from server-side environment (Bolt Secrets)
     // This is secure - the key never leaves the server
     const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
+    
+    // Debug: Check all environment variables (for troubleshooting)
+    console.log('Available env vars:', Object.keys(Deno.env.toObject()).filter(k => k.includes('OPENAI') || k.includes('SUPABASE')));
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
