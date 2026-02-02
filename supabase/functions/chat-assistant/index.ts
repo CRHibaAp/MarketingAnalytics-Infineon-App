@@ -36,8 +36,9 @@ Deno.serve(async (req: Request) => {
     const supabase = createClient(supabaseUrl, supabaseKey);
 
     const queryAnalysis = analyzeQuery(message.toLowerCase());
-    const explicitChartRequest = checkIfChartRequested(message.toLowerCase());
-    const userWantsChart = explicitChartRequest || shouldAutoGenerateChart(message.toLowerCase());
+    // Charts disabled - always set to false
+    const explicitChartRequest = false;
+    const userWantsChart = false;
 
     console.log('User message:', message);
     console.log('Explicit chart request:', explicitChartRequest);
@@ -46,6 +47,7 @@ Deno.serve(async (req: Request) => {
     console.log('Primary category:', queryAnalysis.primaryCategory);
 
     let allData: any = {};
+    // Charts disabled - no chart data
     let chartData: ChartData | null = null;
 
     if (queryAnalysis.needsROAS) {
@@ -414,105 +416,17 @@ QUERY CONTEXT:
 Your tasks:
 1. Analyze ONLY the data provided above and provide concrete, specific, actionable recommendations
 2. Always cite exact names, numbers, and metrics from the data
-3. Create chart visualizations when showing data comparisons or lists
+3. Provide text-based analysis and insights only - NO charts or visualizations
 4. Be honest when data is not available or insufficient
 5. NEVER use generic advice - every recommendation must include specific items and numbers
 6. Focus your analysis on the primary category: ${queryAnalysis.primaryCategory || 'all available data'}
 
-CRITICAL - Chart Creation Rules:
-${userWantsChart ? `
-You MUST include a chart visualization in your response that directly answers the user's question.
-
-When responding, provide TWO parts:
-PART 1: Your conversational response (insights, analysis, recommendations)
-PART 2: A JSON object with chart data formatted EXACTLY as:
-CHART_DATA: {"type": "bar", "title": "Chart Title", "data": [{"name": "Item1", "cost": 123, "roas": 4.5}, ...]}
-
-Chart Data Selection - MATCH THE USER'S QUESTION:
-- CRITICAL: Select data from the EXACT category the user is asking about:
-  * User asks about "keywords" or "search terms" -> use "keywords" array ONLY
-  * User asks about "campaigns" -> use "campaigns" array ONLY  
-  * User asks about "locations" or "geographic" or "regions" -> use "locations" array ONLY
-  * User asks about "ads" or "advertisements" or "creatives" -> use "ads" array ONLY
-  * User asks about "revenue" or "performance" or "return" -> use "roas" array (contains top performers by revenue efficiency)
-  * User asks about "high cost" or "expensive" -> use "highCost" array
-  * User asks about "low engagement" -> use "lowEngagement" array
-  * User asks about "expense trend" or "spending trend" -> use "expenseTrend" array
-  * User asks about "competitors" -> use "competitors" array
-  * User asks about "high engagement but low revenue" -> use "highEngagementLowRevenue" array
-  * User asks about "overview" or "summary" -> use "overview" object (contains all categories)
-
-CRITICAL - Data Structure:
-- ALL data arrays have been pre-formatted with a "name" field as the FIRST field
-- Each item looks like: {"name": "Actual Name Here", "cost": 1000, "revenue": 2000, ...}
-- ALWAYS use item.name - it's already extracted and formatted correctly
-- The "name" field contains the actual campaign/keyword/location/ad name from the database
-- Items without valid names have already been filtered out, so you'll never see "Unnamed"
-- Simply copy item.name directly into your chart data - do NOT modify it
-
-Chart Type Selection - BE SMART:
-- Use "bar" chart when:
-  * Comparing values across items (e.g., "top campaigns by revenue", "keywords by cost")
-  * Showing rankings or top/bottom performers
-  * Comparing two metrics side-by-side (e.g., cost vs revenue)
-  * Most common use case - default to bar unless another type is clearly better
-  
-- Use "line" chart when:
-  * Showing trends over time (e.g., "expense trends", "performance over time")
-  * Progressive data or sequential changes
-  * Only use if the user specifically asks about trends or time-based data
-  
-- Use "pie" chart when:
-  * Showing proportions or distribution (e.g., "budget allocation", "market share")
-  * Showing "what percentage" or "how much of total"
-  * Only use when the user asks about distribution or proportions
-
-Chart Data Requirements:
-- Chart data should contain 5-10 items max for readability
-- CRITICAL: ALL numeric values MUST be actual numbers, NOT strings. Use 123 not "123"
-- CRITICAL: NEVER use generic keys like "value" - ALWAYS use specific metric names: cost, clicks, conversions, engagement, roas, revenue, engagementrate, etc.
-- Make chart titles descriptive and specific to what the user asked (e.g., "Top 10 Campaigns by Revenue" not just "Campaigns")
-- Use the EXACT names from the data - the data structure shows "name" field for each item:
-  * Each item in the arrays has a "name" field with the actual campaign/keyword/location/ad name
-  * ALWAYS use item.name from the data provided - it's already extracted and formatted
-  * NEVER use "Unnamed" - if an item doesn't have a "name" field, it's already been filtered out
-  * NEVER make up names - only use names that exist in the "name" field of the data
-  * Example: If data shows {"name": "Campaign XYZ", "cost": 1000, "revenue": 2000}, use "Campaign XYZ" as the name
-- If comparing metrics, include BOTH metrics in each data object (e.g., {"name": "Campaign A", "cost": 1000, "roas": 2.5})
-- Select the most relevant metrics for the question:
-  * Revenue/performance questions -> include revenue, cost, clicks
-  * Cost questions -> include cost, revenue, clicks
-  * Engagement questions -> include engagementrate, engagements, revenue
-  * Performance questions -> include revenue, cost, clicks, conversions
-- IMPORTANT: The CHART_DATA line must be at the end of your response
-
-Example Chart Data:
-For "Show me top campaigns by revenue":
-CHART_DATA: {"type": "bar", "title": "Top 10 Campaigns by Revenue", "data": [{"name": "Campaign A", "revenue": 6300, "cost": 1500, "clicks": 500}, {"name": "Campaign B", "revenue": 7600, "cost": 2000, "clicks": 600}, ...]}
-
-CRITICAL CHART GENERATION RULES:
-1. The chart MUST directly answer the user's specific question - NOT a generic question
-2. If user asks "Show me campaigns losing money" -> chart title: "Campaigns Losing Money" showing cost vs revenue
-3. If user asks "Which keywords drive most revenue?" -> chart title: "Top Keywords by Revenue" showing those keywords
-4. If user asks "Display locations with best performance" -> chart title: "Top Performing Locations" showing those locations
-5. NEVER use generic titles like "Top Campaigns by Spend" - always match the user's question
-6. Copy the EXACT "name" value from item.name - it's already formatted correctly
-7. The chart MUST show the same items you discuss in your text response
-8. If you mention specific campaigns/keywords/locations in your response, they MUST appear in the chart
-9. Select data from the category that matches the question (campaigns array for campaign questions, keywords array for keyword questions, etc.)
-10. The metrics shown should be relevant to the question (if asking about cost, show cost; if asking about revenue, show revenue)
-11. Pick 5-10 items that best answer the question - not just "top by spend"
-12. Example: User asks "campaigns losing money" -> Filter campaigns where cost > revenue, show those with cost and revenue metrics
-
-For "Which keywords cost too much?":
-CHART_DATA: {"type": "bar", "title": "High-Cost Keywords vs Performance", "data": [{"name": "keyword A", "cost": 500, "roas": 0.8, "clicks": 200}, ...]}
-
-For "Show budget distribution":
-CHART_DATA: {"type": "pie", "title": "Budget Distribution Across Campaigns", "data": [{"name": "Campaign A", "cost": 5000}, {"name": "Campaign B", "cost": 3000}, ...]}
-` : `
-- Provide text-based analysis and insights only
-- No chart visualization is needed for this query
-`}`
+IMPORTANT - Response Format:
+- Provide text-based analysis and insights ONLY
+- NO charts, visualizations, or CHART_DATA should be included in your response
+- Focus on clear, detailed text explanations with specific numbers and names
+- Use bullet points, lists, and structured text to present data clearly
+- Never include any CHART_DATA or chart-related JSON in your response`
             },
             ...conversationHistory,
             {
@@ -529,69 +443,9 @@ CHART_DATA: {"type": "pie", "title": "Budget Distribution Across Campaigns", "da
         const openaiData = await openaiResponse.json();
         const fullResponse = openaiData.choices[0].message.content;
 
-        const chartMatch = fullResponse.match(/CHART_DATA:\s*({[\s\S]*?})\s*$/);
-
-        if (chartMatch) {
-          try {
-            const parsedChart = JSON.parse(chartMatch[1]);
-            if (parsedChart.data && parsedChart.data.length > 0) {
-              // Normalize chart data: convert string numbers to actual numbers and filter out unnamed items
-              parsedChart.data = parsedChart.data
-                .filter(item => {
-                  // Filter out items with no name or "Unnamed"
-                  const name = (item.name || '').trim();
-                  return name !== '' && name.toLowerCase() !== 'unnamed' && name !== '--' && name.length > 0;
-                })
-                .map(item => {
-                  const normalizedItem: any = { name: (item.name || '').trim() };
-                  Object.keys(item).forEach(key => {
-                    if (key !== 'name') {
-                      const value = item[key];
-                      // Try to convert to number if it's a string number
-                      if (typeof value === 'string' && !isNaN(parseFloat(value))) {
-                        normalizedItem[key] = parseFloat(value);
-                      } else if (typeof value === 'number') {
-                        normalizedItem[key] = value;
-                      } else {
-                        normalizedItem[key] = value;
-                      }
-                    }
-                  });
-                  return normalizedItem;
-                });
-
-              console.log('Normalized chart data:', JSON.stringify(parsedChart.data));
-
-              const hasValidData = parsedChart.data.every(item => {
-                const keys = Object.keys(item).filter(k => k !== 'name');
-                return keys.length > 0 && keys.some(k => typeof item[k] === 'number' && !isNaN(item[k]));
-              });
-
-              if (hasValidData) {
-                // More lenient validation - just check that we have valid data structure
-                // The AI should be using actual data, but we'll trust it if the structure is correct
-                const chartDataValid = parsedChart.data.length > 0 && parsedChart.data.every(item => {
-                  return item.name && item.name.trim() !== '' && item.name.toLowerCase() !== 'unnamed';
-                });
-
-                if (chartDataValid || Object.keys(allData).length === 0) {
-                  aiGeneratedChart = parsedChart;
-                } else {
-                  console.log('AI chart data contains names not found in actual data - rejecting to prevent hallucination');
-                  aiGeneratedChart = null;
-                }
-              } else {
-                console.log('AI chart data invalid: no numeric values found after normalization');
-              }
-            }
-            aiResponse = fullResponse.replace(/CHART_DATA:[\s\S]*$/, '').trim();
-          } catch (e) {
-            console.error("Failed to parse AI chart data:", e);
-            aiResponse = fullResponse;
-          }
-        } else {
-          aiResponse = fullResponse;
-        }
+        // Charts disabled - just use the full response as text
+        // Remove any CHART_DATA that might have been generated (shouldn't happen, but just in case)
+        aiResponse = fullResponse.replace(/CHART_DATA:[\s\S]*$/i, '').trim();
       } else {
         const errorData = await openaiResponse.json();
         console.error("OpenAI API Error:", errorData);
@@ -603,7 +457,8 @@ CHART_DATA: {"type": "pie", "title": "Budget Distribution Across Campaigns", "da
 
     // Always prefer AI-generated chart over predefined chart
     // Only use predefined chart if AI didn't generate one AND we have valid data
-    const finalChartData = aiGeneratedChart || (chartData && chartData.data && chartData.data.length > 0 ? chartData : null);
+    // Charts disabled - always return null
+    const finalChartData = null;
 
     console.log('AI generated chart:', aiGeneratedChart);
     console.log('Predefined chart:', chartData);
