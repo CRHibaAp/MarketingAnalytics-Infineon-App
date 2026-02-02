@@ -13,6 +13,7 @@ import ChatbotView from './components/ChatbotView';
 import DataExplorer from './components/DataExplorer';
 import LeadGenAssistant from './components/LeadGenAssistant';
 import BotTrafficView from './components/BotTrafficView';
+import InsightsDashboard from './components/InsightsDashboard';
 import Auth from './components/Auth';
 import { supabase } from './lib/supabase';
 import './App.css';
@@ -231,6 +232,12 @@ function App() {
             ]
         },
         {
+            title: 'AI INSIGHTS',
+            items: [
+                { id: 'insights-dashboard', label: 'AI Pod Insights', icon: BarChart3 }
+            ]
+        },
+        {
             title: 'AI ASSISTANTS',
             items: [
                 { id: 'lead-gen', label: 'Guided Sales Agent', icon: Users },
@@ -406,6 +413,7 @@ function App() {
                             {activeView === 'data-explorer' && <DataExplorer />}
                             {activeView === 'competitors' && <CompetitorView selectedFilter={selectedFilter} onClearFilter={() => setSelectedFilter(null)} />}
                             {activeView === 'keyword-rankings' && <KeywordRankingView selectedFilter={selectedFilter} onClearFilter={() => setSelectedFilter(null)} />}
+                            {activeView === 'insights-dashboard' && <InsightsDashboard />}
                             {activeView === 'chatbot' && <ChatbotView />}
                         </>
                     )}
