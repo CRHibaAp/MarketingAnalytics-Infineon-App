@@ -488,7 +488,6 @@ function BotTrafficView() {
                     <div className="higher-header">
                         <AlertOctagon size={24} />
                         <h3>Higher Bot Traffic Locations</h3>
-                        <span className="higher-count">{formatNumber(higherBotTrafficLocations.length)} locations with difference &gt; 10</span>
                     </div>
                     <div className="higher-table-card">
                         <div className="bot-traffic-table-container">

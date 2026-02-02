@@ -132,6 +132,39 @@ function AdView({ selectedFilter, onClearFilter }) {
         setFilteredAds(filtered.slice(0, 50));
     };
 
+    const handleExportCSV = () => {
+        const headers = getColumnMetadata().map(col => col.label);
+        const rows = filteredAds.map(ad => [
+            ad.adName || '',
+            ad.adGroup || '',
+            ad.campaign || '',
+            ad.cost || 0,
+            ad.avgCost || 0,
+            ad.conversion || 0,
+            ad.ctr || 0,
+            ad.interactions || 0,
+            ad.interactionsRate || 0,
+            ad.engagements || 0,
+            ad.engagementsRate || 0,
+            ad.revenue || 0
+        ]);
+
+        const csvContent = [
+            headers.join(','),
+            ...rows.map(row => row.map(cell => `"${cell}"`).join(','))
+        ].join('\n');
+
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        const url = URL.createObjectURL(blob);
+        link.setAttribute('href', url);
+        link.setAttribute('download', `ads_${new Date().toISOString().split('T')[0]}.csv`);
+        link.style.visibility = 'hidden';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    };
+
     const clearFilters = () => {
         setSearchTerm('');
         if (onClearFilter) {
@@ -320,12 +353,11 @@ function AdView({ selectedFilter, onClearFilter }) {
         { key: 'cost', label: 'Cost', description: 'Total advertising expenditure for this ad', aggregation: 'SUM', analysis: 'Cost Analysis' },
         { key: 'avgCost', label: 'Avg Cost', description: 'Average cost per user action or conversion', aggregation: 'AVG', analysis: 'Cost Efficiency' },
         { key: 'conversion', label: 'Conversion', description: 'Total number of completed conversion actions', aggregation: 'SUM', analysis: 'Performance Metrics' },
-        { key: 'conversionValue', label: 'Conversion Value', description: 'Total monetary value generated from conversions', aggregation: 'SUM', analysis: 'Revenue Analysis' },
+        { key: 'ctr', label: 'CTR', description: 'Click-through rate: percentage of impressions that resulted in clicks', aggregation: 'AVG', analysis: 'Performance Metrics' },
         { key: 'interactions', label: 'Interactions', description: 'Total number of user interactions with the ad', aggregation: 'SUM', analysis: 'Engagement Analysis' },
         { key: 'interactionsRate', label: 'Interactions Rate', description: 'Percentage of impressions that resulted in interactions', aggregation: 'AVG', analysis: 'Engagement Analysis' },
         { key: 'engagements', label: 'Engagements', description: 'Number of meaningful user engagements with ad content', aggregation: 'SUM', analysis: 'Engagement Analysis' },
         { key: 'engagementsRate', label: 'Engagements Rate', description: 'Percentage of impressions that resulted in engagements', aggregation: 'AVG', analysis: 'Engagement Analysis' },
-        { key: 'ctr', label: 'CTR', description: 'Click-through rate: percentage of impressions that resulted in clicks', aggregation: 'AVG', analysis: 'Performance Metrics' },
         { key: 'revenue', label: 'Revenue', description: 'Total revenue attributed to this ad', aggregation: 'SUM', analysis: 'Revenue Analysis' }
     ];
 
@@ -365,12 +397,18 @@ function AdView({ selectedFilter, onClearFilter }) {
                         onChange={(e) => setSearchTerm(e.target.value)}
                     />
                 </div>
-                {searchTerm && (
-                    <button className="btn-secondary" onClick={clearFilters}>
-                        <X size={18} />
-                        Clear
+                <div style={{ display: 'flex', gap: '10px' }}>
+                    <button className="btn-secondary" onClick={handleExportCSV}>
+                        <Download size={18} />
+                        Export CSV
                     </button>
-                )}
+                    {searchTerm && (
+                        <button className="btn-secondary" onClick={clearFilters}>
+                            <X size={18} />
+                            Clear
+                        </button>
+                    )}
+                </div>
             </div>
 
             <div className="data-table-card">
@@ -410,12 +448,11 @@ function AdView({ selectedFilter, onClearFilter }) {
                                     <td className="highlight-cell">{formatValue(ad.cost, 'currency')}</td>
                                     <td>{formatValue(ad.avgCost, 'currency')}</td>
                                     <td>{formatValue(ad.conversion, 'number', 2)}</td>
-                                    <td>{formatValue(ad.conversionValue, 'currency')}</td>
+                                    <td>{formatValue(ad.ctr, 'percent')}</td>
                                     <td>{formatValue(ad.interactions, 'integer')}</td>
                                     <td>{formatValue(ad.interactionsRate, 'percent')}</td>
                                     <td>{formatValue(ad.engagements, 'integer')}</td>
                                     <td>{formatValue(ad.engagementsRate, 'percent')}</td>
-                                    <td>{formatValue(ad.ctr, 'percent')}</td>
                                     <td className="revenue-cell">{formatValue(ad.revenue, 'currency')}</td>
                                 </tr>
                             ))}

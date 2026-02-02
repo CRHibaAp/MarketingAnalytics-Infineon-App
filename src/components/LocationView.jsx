@@ -83,7 +83,7 @@ function LocationView({ selectedFilter, onClearFilter }) {
                 .from('locations')
                 .select('*')
                 .order('cost', { ascending: false })
-                .limit(25);
+                .limit(50);
 
             if (selectedFilter && selectedFilter.type === 'location') {
                 query = query.ilike('locations', `%${selectedFilter.value}%`);
@@ -127,6 +127,37 @@ function LocationView({ selectedFilter, onClearFilter }) {
         }
 
         setFilteredLocations(filtered.slice(0, 50));
+    };
+
+    const handleExportCSV = () => {
+        const headers = getColumnMetadata().map(col => col.label);
+        const rows = filteredLocations.map(location => [
+            location.location || '',
+            location.campaign || '',
+            location.cost || 0,
+            location.avgCost || 0,
+            location.avgCpc || 0,
+            location.conversions || 0,
+            location.ctr || 0,
+            location.interactions || 0,
+            location.interactionsRate || 0,
+            location.clicks || 0
+        ]);
+
+        const csvContent = [
+            headers.join(','),
+            ...rows.map(row => row.map(cell => `"${cell}"`).join(','))
+        ].join('\n');
+
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        const url = URL.createObjectURL(blob);
+        link.setAttribute('href', url);
+        link.setAttribute('download', `locations_${new Date().toISOString().split('T')[0]}.csv`);
+        link.style.visibility = 'hidden';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
     };
 
     const clearFilters = () => {
@@ -340,6 +371,13 @@ function LocationView({ selectedFilter, onClearFilter }) {
             analysis: 'Location Cost Efficiency'
         },
         {
+            key: 'avgCpc',
+            label: 'Avg CPC',
+            description: 'Average cost per click for this location, showing how much you pay per user click (total cost / total clicks)',
+            aggregation: 'Weighted average based on clicks',
+            analysis: 'Geographic Click Cost Efficiency'
+        },
+        {
             key: 'conversions',
             label: 'Conversions',
             description: 'Total number of completed conversion actions (purchases, sign-ups, downloads) from users in this location',
@@ -347,11 +385,11 @@ function LocationView({ selectedFilter, onClearFilter }) {
             analysis: 'Geographic Conversion Volume'
         },
         {
-            key: 'conversionValue',
-            label: 'Conversion Value',
-            description: 'Total monetary value generated from conversions in this location (revenue or assigned conversion values)',
-            aggregation: 'Sum of all conversion values',
-            analysis: 'Geographic Revenue Performance'
+            key: 'ctr',
+            label: 'CTR',
+            description: 'Click-through rate: percentage of ad impressions that received clicks in this location (clicks / impressions)',
+            aggregation: 'Weighted average based on impressions',
+            analysis: 'Geographic Ad Relevance'
         },
         {
             key: 'interactions',
@@ -368,25 +406,11 @@ function LocationView({ selectedFilter, onClearFilter }) {
             analysis: 'Geographic Engagement Quality'
         },
         {
-            key: 'ctr',
-            label: 'CTR',
-            description: 'Click-through rate: percentage of ad impressions that received clicks in this location (clicks / impressions)',
-            aggregation: 'Weighted average based on impressions',
-            analysis: 'Geographic Ad Relevance'
-        },
-        {
             key: 'clicks',
             label: 'Clicks',
             description: 'Total number of clicks on ads from users in this geographic location',
             aggregation: 'Sum of all click events',
             analysis: 'Geographic Traffic Volume'
-        },
-        {
-            key: 'avgCpc',
-            label: 'Avg CPC',
-            description: 'Average cost per click for this location, showing how much you pay per user click (total cost / total clicks)',
-            aggregation: 'Weighted average based on clicks',
-            analysis: 'Geographic Click Cost Efficiency'
         },
     ];
 
@@ -426,12 +450,18 @@ function LocationView({ selectedFilter, onClearFilter }) {
                         onChange={(e) => setSearchTerm(e.target.value)}
                     />
                 </div>
-                {searchTerm && (
-                    <button className="btn-secondary" onClick={clearFilters}>
-                        <X size={18} />
-                        Clear
+                <div style={{ display: 'flex', gap: '10px' }}>
+                    <button className="btn-secondary" onClick={handleExportCSV}>
+                        <Download size={18} />
+                        Export CSV
                     </button>
-                )}
+                    {searchTerm && (
+                        <button className="btn-secondary" onClick={clearFilters}>
+                            <X size={18} />
+                            Clear
+                        </button>
+                    )}
+                </div>
             </div>
 
             <div className="data-table-card">
@@ -472,13 +502,12 @@ function LocationView({ selectedFilter, onClearFilter }) {
                                     <td className="campaign-cell">{location.campaign}</td>
                                     <td className="highlight-cell">{formatValue(location.cost, 'currency')}</td>
                                     <td>{formatValue(location.avgCost, 'currency')}</td>
+                                    <td>{formatValue(location.avgCpc, 'currency')}</td>
                                     <td>{formatValue(location.conversions, 'number', 2)}</td>
-                                    <td>{formatValue(location.conversionValue, 'currency')}</td>
+                                    <td>{formatValue(location.ctr, 'percent')}</td>
                                     <td>{formatValue(location.interactions, 'integer')}</td>
                                     <td>{formatValue(location.interactionsRate, 'percent')}</td>
-                                    <td>{formatValue(location.ctr, 'percent')}</td>
                                     <td>{formatValue(location.clicks, 'integer')}</td>
-                                    <td>{formatValue(location.avgCpc, 'currency')}</td>
                                 </tr>
                             ))}
                         </tbody>

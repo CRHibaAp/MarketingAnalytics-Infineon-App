@@ -147,6 +147,39 @@ function CampaignView({ selectedFilter, onClearFilter }) {
     setFilteredCampaigns(filtered.slice(0, 50));
   };
 
+  const handleExportCSV = () => {
+    const headers = getColumnMetadata().map(col => col.label);
+    const rows = filteredCampaigns.map(campaign => [
+      campaign.name || '',
+      campaign.clicks || 0,
+      campaign.cost || 0,
+      campaign.avgCost || 0,
+      campaign.avgCpc || 0,
+      campaign.conversions || 0,
+      campaign.ctr || 0,
+      campaign.interactions || 0,
+      campaign.interactionsRate || 0,
+      campaign.engagements || 0,
+      campaign.engagementsRate || 0,
+      campaign.revenue || 0
+    ]);
+
+    const csvContent = [
+      headers.join(','),
+      ...rows.map(row => row.map(cell => `"${cell}"`).join(','))
+    ].join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', `campaigns_${new Date().toISOString().split('T')[0]}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   const clearFilters = () => {
     setSearchTerm('');
     if (onClearFilter) {
@@ -419,6 +452,15 @@ function CampaignView({ selectedFilter, onClearFilter }) {
       analysis: 'Cost Efficiency'
     },
     {
+      key: 'avgCpc',
+      label: 'Avg CPC',
+      description: 'Average cost per click - what you pay each time someone clicks',
+      insight: 'Indicates competitive intensity and ad quality - higher CPCs mean tougher competition',
+      actionable: 'Reduce CPC by improving quality score, refining targeting, or testing less competitive keywords',
+      aggregation: 'Average Cost',
+      analysis: 'Click Economics'
+    },
+    {
       key: 'conversions',
       label: 'Conversions',
       description: 'Number of completed desired actions (purchases, sign-ups, etc.)',
@@ -428,13 +470,13 @@ function CampaignView({ selectedFilter, onClearFilter }) {
       analysis: 'Goal Achievement'
     },
     {
-      key: 'conversionValue',
-      label: 'Conversion Value',
-      description: 'Estimated value of all conversions',
-      insight: 'Measures the monetary value customers bring after clicking your ad',
-      actionable: 'Focus spending on campaigns with higher conversion value to maximize revenue impact',
-      aggregation: 'Total Value',
-      analysis: 'Revenue Potential'
+      key: 'ctr',
+      label: 'CTR',
+      description: 'Click-through rate - percentage who clicked after seeing your ad',
+      insight: 'Core performance metric showing if your ad message matches audience intent',
+      actionable: 'CTR below 1% needs immediate attention - test new headlines, images, or targeting',
+      aggregation: 'Percentage',
+      analysis: 'Ad Relevance'
     },
     {
       key: 'interactions',
@@ -473,15 +515,6 @@ function CampaignView({ selectedFilter, onClearFilter }) {
       analysis: 'Content Resonance'
     },
     {
-      key: 'ctr',
-      label: 'CTR',
-      description: 'Click-through rate - percentage who clicked after seeing your ad',
-      insight: 'Core performance metric showing if your ad message matches audience intent',
-      actionable: 'CTR below 1% needs immediate attention - test new headlines, images, or targeting',
-      aggregation: 'Percentage',
-      analysis: 'Ad Relevance'
-    },
-    {
       key: 'revenue',
       label: 'Revenue',
       description: 'Total sales revenue generated from this campaign',
@@ -489,15 +522,6 @@ function CampaignView({ selectedFilter, onClearFilter }) {
       actionable: 'Compare revenue to cost - campaigns with negative ROI need optimization or pause',
       aggregation: 'Total Value',
       analysis: 'Sales Performance'
-    },
-    {
-      key: 'avgCpc',
-      label: 'Avg CPC',
-      description: 'Average cost per click - what you pay each time someone clicks',
-      insight: 'Indicates competitive intensity and ad quality - higher CPCs mean tougher competition',
-      actionable: 'Reduce CPC by improving quality score, refining targeting, or testing less competitive keywords',
-      aggregation: 'Average Cost',
-      analysis: 'Click Economics'
     },
   ];
 
@@ -537,12 +561,18 @@ function CampaignView({ selectedFilter, onClearFilter }) {
             onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
-        {searchTerm && (
-          <button className="btn-secondary" onClick={clearFilters}>
-            <X size={18} />
-            Clear
+        <div style={{ display: 'flex', gap: '10px' }}>
+          <button className="btn-secondary" onClick={handleExportCSV}>
+            <Download size={18} />
+            Export CSV
           </button>
-        )}
+          {searchTerm && (
+            <button className="btn-secondary" onClick={clearFilters}>
+              <X size={18} />
+              Clear
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="data-table-card">
@@ -588,15 +618,14 @@ function CampaignView({ selectedFilter, onClearFilter }) {
                   <td>{formatValue(campaign.clicks, 'integer')}</td>
                   <td className="highlight-cell">{formatValue(campaign.cost, 'currency')}</td>
                   <td>{formatValue(campaign.avgCost, 'currency')}</td>
+                  <td>{formatValue(campaign.avgCpc, 'currency')}</td>
                   <td>{formatValue(campaign.conversions, 'number', 2)}</td>
-                  <td>{formatValue(campaign.conversionValue, 'currency')}</td>
+                  <td>{formatValue(campaign.ctr, 'percent')}</td>
                   <td>{formatValue(campaign.interactions, 'integer')}</td>
                   <td>{formatValue(campaign.interactionsRate, 'percent')}</td>
                   <td>{formatValue(campaign.engagements, 'integer')}</td>
                   <td>{formatValue(campaign.engagementsRate, 'percent')}</td>
-                  <td>{formatValue(campaign.ctr, 'percent')}</td>
                   <td className="revenue-cell">{formatValue(campaign.revenue, 'currency')}</td>
-                  <td>{formatValue(campaign.avgCpc, 'currency')}</td>
                 </tr>
               ))}
             </tbody>

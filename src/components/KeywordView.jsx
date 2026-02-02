@@ -83,7 +83,7 @@ function KeywordView({ selectedFilter, onClearFilter }) {
                 .from('keywords')
                 .select('*')
                 .order('cost', { ascending: false })
-                .limit(25);
+                .limit(50);
 
             if (selectedFilter && selectedFilter.type === 'keyword') {
                 query = query.ilike('keywords', `%${selectedFilter.value}%`);
@@ -97,6 +97,7 @@ function KeywordView({ selectedFilter, onClearFilter }) {
                 campaign: k.campaigns || '',
                 cost: k.cost ? parseFloat(k.cost) : 0,
                 avgCost: k.avg_cost ? parseFloat(k.avg_cost) : 0,
+                avgCpc: k.avgcpc ? parseFloat(k.avgcpc) : 0,
                 conversions: k.conversions ? parseFloat(k.conversions) : 0,
                 conversionValue: k.conversion_value ? parseFloat(k.conversion_value) : 0,
                 interactions: k.interactions ? parseFloat(k.interactions) : 0,
@@ -132,6 +133,41 @@ function KeywordView({ selectedFilter, onClearFilter }) {
         }
 
         setFilteredKeywords(filtered.slice(0, 50));
+    };
+
+    const handleExportCSV = () => {
+        const headers = getColumnMetadata().map(col => col.label);
+        const rows = filteredKeywords.map(keyword => [
+            keyword.keyword || '',
+            keyword.keywordId || '',
+            keyword.campaign || '',
+            keyword.cost || 0,
+            keyword.avgCost || 0,
+            keyword.avgCpc || 0,
+            keyword.conversions || 0,
+            keyword.ctr || 0,
+            keyword.interactions || 0,
+            keyword.interactionsRate || 0,
+            keyword.engagements || 0,
+            keyword.engagementsRate || 0,
+            keyword.revenue || 0,
+            keyword.clicks || 0
+        ]);
+
+        const csvContent = [
+            headers.join(','),
+            ...rows.map(row => row.map(cell => `"${cell}"`).join(','))
+        ].join('\n');
+
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        const url = URL.createObjectURL(blob);
+        link.setAttribute('href', url);
+        link.setAttribute('download', `keywords_${new Date().toISOString().split('T')[0]}.csv`);
+        link.style.visibility = 'hidden';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
     };
 
     const clearFilters = () => {
@@ -321,13 +357,13 @@ function KeywordView({ selectedFilter, onClearFilter }) {
         { key: 'campaign', label: 'Campaign', description: 'Associated campaign name', aggregation: 'None', analysis: 'Identification' },
         { key: 'cost', label: 'Cost', description: 'Total keyword advertising spend', aggregation: 'SUM', analysis: 'Cost Analysis' },
         { key: 'avgCost', label: 'Avg Cost', description: 'Average cost per action', aggregation: 'AVG', analysis: 'Cost Efficiency' },
+        { key: 'avgCpc', label: 'Avg CPC', description: 'Average cost per click', aggregation: 'AVG', analysis: 'Cost Efficiency' },
         { key: 'conversions', label: 'Conversions', description: 'Total conversions achieved', aggregation: 'SUM', analysis: 'Performance Metrics' },
-        { key: 'conversionValue', label: 'Conversion Value', description: 'Total conversion value', aggregation: 'SUM', analysis: 'Revenue Analysis' },
+        { key: 'ctr', label: 'CTR', description: 'Click-through rate', aggregation: 'AVG', analysis: 'Performance Metrics' },
         { key: 'interactions', label: 'Interactions', description: 'Total user interactions', aggregation: 'SUM', analysis: 'Engagement Analysis' },
         { key: 'interactionsRate', label: 'Interactions Rate', description: 'Percentage of interactions', aggregation: 'AVG', analysis: 'Engagement Analysis' },
         { key: 'engagements', label: 'Engagements', description: 'User engagement count', aggregation: 'SUM', analysis: 'Engagement Analysis' },
         { key: 'engagementsRate', label: 'Engagements Rate', description: 'User engagement percentage', aggregation: 'AVG', analysis: 'Engagement Analysis' },
-        { key: 'ctr', label: 'CTR', description: 'Click-through rate', aggregation: 'AVG', analysis: 'Performance Metrics' },
         { key: 'revenue', label: 'Revenue', description: 'Total revenue generated', aggregation: 'SUM', analysis: 'Revenue Analysis' },
         { key: 'clicks', label: 'Clicks', description: 'Total clicks on keyword', aggregation: 'SUM', analysis: 'Traffic Metrics' }
     ];
@@ -368,12 +404,18 @@ function KeywordView({ selectedFilter, onClearFilter }) {
                         onChange={(e) => setSearchTerm(e.target.value)}
                     />
                 </div>
-                {searchTerm && (
-                    <button className="btn-secondary" onClick={clearFilters}>
-                        <X size={18} />
-                        Clear
+                <div style={{ display: 'flex', gap: '10px' }}>
+                    <button className="btn-secondary" onClick={handleExportCSV}>
+                        <Download size={18} />
+                        Export CSV
                     </button>
-                )}
+                    {searchTerm && (
+                        <button className="btn-secondary" onClick={clearFilters}>
+                            <X size={18} />
+                            Clear
+                        </button>
+                    )}
+                </div>
             </div>
 
             <div className="data-table-card">
@@ -412,13 +454,13 @@ function KeywordView({ selectedFilter, onClearFilter }) {
                                     <td className="campaign-cell">{keyword.campaign || 'N/A'}</td>
                                     <td className="highlight-cell">{formatValue(keyword.cost, 'currency')}</td>
                                     <td>{formatValue(keyword.avgCost, 'currency')}</td>
+                                    <td>{formatValue(keyword.avgCpc, 'currency')}</td>
                                     <td>{formatValue(keyword.conversions, 'number', 2)}</td>
-                                    <td>{formatValue(keyword.conversionValue, 'currency')}</td>
+                                    <td>{formatValue(keyword.ctr, 'percent')}</td>
                                     <td>{formatValue(keyword.interactions, 'integer')}</td>
                                     <td>{formatValue(keyword.interactionsRate, 'percent')}</td>
                                     <td>{formatValue(keyword.engagements, 'integer')}</td>
                                     <td>{formatValue(keyword.engagementsRate, 'percent')}</td>
-                                    <td>{formatValue(keyword.ctr, 'percent')}</td>
                                     <td className="revenue-cell">{formatValue(keyword.revenue, 'currency')}</td>
                                     <td>{formatValue(keyword.clicks, 'integer')}</td>
                                 </tr>
