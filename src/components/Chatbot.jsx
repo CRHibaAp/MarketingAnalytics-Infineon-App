@@ -220,24 +220,10 @@ function Chatbot() {
             });
 
             if (!response.ok) {
-                let errorData = {};
-                try {
-                    const text = await response.text();
-                    errorData = text ? JSON.parse(text) : {};
-                } catch (e) {
-                    console.error('Failed to parse error response:', e);
-                }
-                const errorMsg = errorData.error || errorData.details || `Failed to get response from chatbot (Status: ${response.status})`;
-                console.error('API Error Response:', errorData);
-                throw new Error(errorMsg);
+                throw new Error('Failed to get response from chatbot');
             }
 
             const data = await response.json();
-            
-            if (data.error) {
-                console.error('Error in response data:', data);
-                throw new Error(data.error || data.details || 'An error occurred while processing your request');
-            }
 
             console.log('Chatbot response data:', data);
             console.log('Chart data received:', data.chartData);
@@ -281,25 +267,9 @@ function Chatbot() {
             }
         } catch (error) {
             console.error('Chatbot error:', error);
-            console.error('Error details:', {
-                message: error.message,
-                stack: error.stack,
-                name: error.name
-            });
-            
-            let errorText = "I'm having trouble connecting right now. Please try again in a moment.";
-            
-            if (error instanceof Error) {
-                errorText = error.message || errorText;
-            } else if (typeof error === 'string') {
-                errorText = error;
-            } else if (error && typeof error === 'object' && 'message' in error) {
-                errorText = String(error.message);
-            }
-            
             const errorMessage = {
                 id: messages.length + 2,
-                text: errorText,
+                text: "I'm having trouble connecting right now. Please try again in a moment.",
                 sender: 'bot',
                 timestamp: new Date()
             };

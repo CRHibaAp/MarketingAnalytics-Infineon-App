@@ -1,6 +1,8 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
+const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
@@ -27,27 +29,7 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    console.log('Chat assistant function called');
     const { message, conversationHistory = [] }: ChatRequest = await req.json();
-    console.log('Received message:', message?.substring(0, 100));
-    
-    // Get API key from server-side environment (Bolt Secrets)
-    // This is secure - the key never leaves the server
-    // Try multiple possible key names for compatibility
-    const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY") || 
-                          Deno.env.get("OPENAI_KEY") || 
-                          Deno.env.get("OPEN_AI_KEY");
-    
-    // Debug: Check all environment variables (for troubleshooting)
-    const allEnvVars = Object.keys(Deno.env.toObject());
-    const openaiRelatedVars = allEnvVars.filter(k => k.includes('OPENAI') || k.includes('OPEN_AI'));
-    console.log('Available OpenAI-related env vars:', openaiRelatedVars);
-    console.log('OPENAI_API_KEY found:', !!Deno.env.get("OPENAI_API_KEY"));
-    console.log('OPENAI_KEY found:', !!Deno.env.get("OPENAI_KEY"));
-    console.log('OPEN_AI_KEY found:', !!Deno.env.get("OPEN_AI_KEY"));
-    
-    // Store for use in error messages
-    const openaiRelatedVarsList = openaiRelatedVars.join(', ') || 'none';
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -99,7 +81,7 @@ Deno.serve(async (req: Request) => {
             type: 'bar',
             title: 'Top Performers by ROAS',
             data: topROAS.slice(0, 10).map(item => ({
-              name: item.name.substring(0, 30),
+              name: (item.name || 'Unnamed').substring(0, 30),
               roas: parseFloat(item.roas || 0),
               engagement: parseFloat(item.engagement || 0)
             }))
@@ -127,7 +109,7 @@ Deno.serve(async (req: Request) => {
             type: 'bar',
             title: 'Highest Cost Campaigns',
             data: expensiveCampaigns.map(c => ({
-              name: c.campaign.substring(0, 30),
+              name: (c.campaign || 'Unnamed').substring(0, 30),
               cost: parseFloat(c.cost || 0),
               roas: parseFloat(c.roas || 0)
             }))
@@ -153,7 +135,7 @@ Deno.serve(async (req: Request) => {
             type: 'bar',
             title: 'Campaigns with Low Engagement Rates',
             data: campaigns.map(c => ({
-              name: c.campaign.substring(0, 30),
+              name: (c.campaign || 'Unnamed').substring(0, 30),
               engagement: parseFloat(c.engagementrate || 0),
               engagements: parseInt(c.engagements || 0)
             }))
@@ -186,7 +168,7 @@ Deno.serve(async (req: Request) => {
             type: 'line',
             title: 'Campaign Expense Trend Analysis',
             data: sortedCampaigns.map(c => ({
-              name: c.campaign.substring(0, 30),
+              name: (c.campaign || 'Unnamed').substring(0, 30),
               expenseIndex: parseFloat(c.max_expenseindex || c.min_expenseindex || 0),
               cost: parseFloat(c.cost || 0)
             }))
@@ -210,7 +192,7 @@ Deno.serve(async (req: Request) => {
             type: 'bar',
             title: 'Top Campaigns by Spend',
             data: data.slice(0, 10).map(c => ({
-              name: c.campaign.substring(0, 30),
+              name: (c.campaign || 'Unnamed').substring(0, 30),
               cost: parseFloat(c.cost || 0),
               clicks: parseInt(c.clicks || 0),
               conversions: parseFloat(c.conversions || 0)
@@ -235,7 +217,7 @@ Deno.serve(async (req: Request) => {
             type: 'bar',
             title: 'Top Keywords by Spend',
             data: data.slice(0, 10).map(k => ({
-              name: k.keyword.substring(0, 30),
+              name: (k.keyword || 'Unnamed').substring(0, 30),
               cost: parseFloat(k.cost || 0),
               clicks: parseInt(k.clicks || 0)
             }))
@@ -259,7 +241,7 @@ Deno.serve(async (req: Request) => {
             type: 'bar',
             title: 'Top Locations by Spend',
             data: data.slice(0, 10).map(l => ({
-              name: l.location.substring(0, 30),
+              name: (l.location || 'Unnamed').substring(0, 30),
               cost: parseFloat(l.cost || 0),
               clicks: parseInt(l.clicks || 0)
             }))
@@ -342,7 +324,7 @@ Deno.serve(async (req: Request) => {
             type: 'bar',
             title: 'Campaigns with High Engagement but Low Revenue Impact',
             data: highEngagementLowROAS.slice(0, 10).map(c => ({
-              name: c.campaign.substring(0, 30),
+              name: (c.campaign || 'Unnamed').substring(0, 30),
               engagement: parseFloat(c.engagementrate || 0),
               roas: parseFloat(c.roas || 0),
               cost: parseFloat(c.cost || 0)
@@ -383,62 +365,8 @@ Deno.serve(async (req: Request) => {
     let aiResponse = "";
     let aiGeneratedChart: ChartData | null = null;
 
-    // Log API key status (without exposing the actual key)
-    console.log('OPENAI_API_KEY configured:', OPENAI_API_KEY ? 'Yes' : 'No');
-    console.log('OPENAI_API_KEY length:', OPENAI_API_KEY?.length || 0);
-    console.log('OPENAI_API_KEY starts with sk-:', OPENAI_API_KEY?.startsWith('sk-') || false);
-
-    if (!OPENAI_API_KEY || OPENAI_API_KEY.length === 0) {
-      console.error('OPENAI_API_KEY is missing or empty');
-      console.error('All environment variables:', Object.keys(Deno.env.toObject()));
-      return new Response(
-        JSON.stringify({
-          error: "OpenAI API key is not configured. Please set OPENAI_API_KEY in Supabase Bolt Secrets.",
-          details: `The chat assistant requires an OpenAI API key to function. The API key must be stored securely in Supabase Bolt Secrets (server-side only). 
-          
-Available environment variable names checked: OPENAI_API_KEY, OPENAI_KEY, OPEN_AI_KEY
-Found OpenAI-related variables: ${openaiRelatedVarsList}
-
-To fix this:
-1. Go to your Supabase Dashboard
-2. Navigate to Project Settings > Edge Functions > Secrets
-3. Ensure a secret named exactly: OPENAI_API_KEY exists
-4. Verify the secret value is your OpenAI API key (should start with 'sk-')
-5. IMPORTANT: After setting/updating the secret, you MUST redeploy your Edge Function:
-   - Use Supabase CLI: supabase functions deploy chat-assistant
-   - Or redeploy via the Supabase Dashboard
-6. Check the Edge Function logs to verify the secret is accessible`
-        }),
-        {
-          status: 500,
-          headers: {
-            ...corsHeaders,
-            "Content-Type": "application/json",
-          },
-        }
-      );
-    }
-
-    // Validate API key format
-    if (!OPENAI_API_KEY.startsWith('sk-')) {
-      console.error('OPENAI_API_KEY does not have valid format (should start with sk-)');
-      return new Response(
-        JSON.stringify({
-          error: "Invalid OpenAI API key format.",
-          details: "The OpenAI API key should start with 'sk-'. Please verify your API key in Supabase Bolt Secrets is correct and complete."
-        }),
-        {
-          status: 500,
-          headers: {
-            ...corsHeaders,
-            "Content-Type": "application/json",
-          },
-        }
-      );
-    }
-
-    // Proceed with OpenAI API call
-    const dataContext = JSON.stringify(allData, null, 2);
+    if (OPENAI_API_KEY && OPENAI_API_KEY.length > 0) {
+      const dataContext = JSON.stringify(allData, null, 2);
 
       const openaiResponse = await fetch("https://api.openai.com/v1/chat/completions", {
         method: "POST",
@@ -630,7 +558,7 @@ Chart Type Selection:
                     if (Array.isArray(dataCategory)) {
                       return dataCategory.some(dataItem => {
                         const itemName = dataItem.campaign || dataItem.ad_name || dataItem.keyword || dataItem.location || dataItem.name || dataItem.domain;
-                        return itemName && item.name && itemName.includes(item.name.substring(0, 10));
+                        return itemName && item.name && itemName.includes((item.name || '').substring(0, 10));
                       });
                     }
                     return false;
@@ -657,28 +585,13 @@ Chart Type Selection:
           aiResponse = fullResponse;
         }
       } else {
-        const errorData = await openaiResponse.json().catch(() => ({}));
+        const errorData = await openaiResponse.json();
         console.error("OpenAI API Error:", errorData);
-        console.error("OpenAI API Response Status:", openaiResponse.status);
-        console.error("OpenAI API Response Status Text:", openaiResponse.statusText);
-        
-        let errorMsg = errorData.error?.message || errorData.error || "OpenAI API request failed";
-        
-        // Provide more helpful error messages
-        if (openaiResponse.status === 401) {
-          errorMsg = "Invalid OpenAI API key. Please check that your API key is correct and has not expired.";
-        } else if (openaiResponse.status === 429) {
-          errorMsg = "OpenAI API rate limit exceeded. Please try again in a moment.";
-        } else if (openaiResponse.status === 500) {
-          errorMsg = "OpenAI API service error. Please try again later.";
-        } else if (errorData.error?.code === 'insufficient_quota') {
-          errorMsg = "OpenAI API quota exceeded. Please check your OpenAI account billing and usage limits.";
-        } else if (errorData.error?.code === 'invalid_api_key') {
-          errorMsg = "Invalid OpenAI API key. Please verify your API key in Supabase Bolt Secrets.";
-        }
-        
-        throw new Error(`OpenAI API error: ${errorMsg}`);
+        aiResponse = generateFallbackResponse(message.toLowerCase(), allData);
       }
+    } else {
+      aiResponse = generateFallbackResponse(message.toLowerCase(), allData);
+    }
 
     const finalChartData = aiGeneratedChart || chartData;
 
@@ -701,11 +614,10 @@ Chart Type Selection:
     );
   } catch (error) {
     console.error("Error:", error);
-    const errorMessage = error instanceof Error ? error.message : String(error);
     return new Response(
       JSON.stringify({
-        error: errorMessage || "Sorry, I encountered an error processing your request. Please try again.",
-        details: errorMessage
+        error: "Sorry, I encountered an error processing your request. Please try again.",
+        details: error.message
       }),
       {
         status: 500,
