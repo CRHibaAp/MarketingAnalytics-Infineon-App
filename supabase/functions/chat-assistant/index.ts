@@ -269,7 +269,45 @@ Deno.serve(async (req: Request) => {
     let aiGeneratedChart: ChartData | null = null;
 
     if (OPENAI_API_KEY && OPENAI_API_KEY.length > 0) {
-      const dataContext = JSON.stringify(allData, null, 2);
+      // Format data to ensure names are clearly visible and standardized
+      const formattedDataForAI: any = {};
+      Object.keys(allData).forEach(key => {
+        if (Array.isArray(allData[key])) {
+          formattedDataForAI[key] = allData[key]
+            .map((item: any) => {
+              // Extract name with all possible field variations
+              const name = (item.campaign || item.campaigns || item.ad_name || item.keyword || item.location || item.name || item.domain || '').toString().trim();
+              
+              // Only include items with valid names
+              if (!name || name === '--' || name === '' || name.toLowerCase() === 'unnamed') {
+                return null;
+              }
+              
+              // Create formatted item with name as first field
+              const formatted: any = { name: name };
+              
+              // Include all other relevant metrics (exclude name fields to avoid duplication)
+              Object.keys(item).forEach(k => {
+                if (k !== 'campaign' && k !== 'campaigns' && k !== 'ad_name' && k !== 'keyword' && k !== 'location' && k !== 'name' && k !== 'domain' && k !== 'type') {
+                  const value = item[k];
+                  // Convert numeric strings to numbers for clarity
+                  if (typeof value === 'string' && !isNaN(parseFloat(value)) && value.trim() !== '') {
+                    formatted[k] = parseFloat(value);
+                  } else if (value !== null && value !== undefined && value !== '') {
+                    formatted[k] = value;
+                  }
+                }
+              });
+              
+              return formatted;
+            })
+            .filter((item: any) => item !== null && item.name);
+        } else {
+          formattedDataForAI[key] = allData[key];
+        }
+      });
+      
+      const dataContext = JSON.stringify(formattedDataForAI, null, 2);
 
       const openaiResponse = await fetch("https://api.openai.com/v1/chat/completions", {
         method: "POST",
@@ -362,6 +400,13 @@ Example responses for off-topic questions:
 ANALYTICS DATA AVAILABLE:
 ${dataContext}
 
+IMPORTANT DATA FORMAT NOTE:
+- All data arrays have been pre-formatted with a "name" field containing the actual campaign/keyword/location/ad name
+- Each item in the arrays looks like: {"name": "Actual Campaign Name", "cost": 1000, "revenue": 2000, ...}
+- ALWAYS use the "name" field value exactly as shown - it's already the correct name from the database
+- NEVER use "Unnamed" - items without names have already been filtered out
+- The "name" field is the FIRST field in each data object for easy reference
+
 QUERY CONTEXT:
 - Primary category focus: ${queryAnalysis.primaryCategory || 'general analysis'}
 - User is asking about: ${queryAnalysis.needsKeywords ? 'keywords' : queryAnalysis.needsLocations ? 'locations' : queryAnalysis.needsAds ? 'ads' : queryAnalysis.needsCampaigns ? 'campaigns' : queryAnalysis.needsROAS ? 'revenue performance' : 'general analytics'}
@@ -397,12 +442,13 @@ Chart Data Selection - MATCH THE USER'S QUESTION:
   * User asks about "high engagement but low revenue" -> use "highEngagementLowRevenue" array
   * User asks about "overview" or "summary" -> use "overview" object (contains all categories)
 
-CRITICAL - Field Name Mapping:
-- For campaigns: Use "campaign" or "campaigns" field (check both)
-- For keywords: Use "keyword" field
-- For locations: Use "location" field
-- For ads: Use "ad_name" field
-- NEVER use "Unnamed" - if name is missing, skip that item or use a meaningful identifier
+CRITICAL - Data Structure:
+- ALL data arrays have been pre-formatted with a "name" field as the FIRST field
+- Each item looks like: {"name": "Actual Name Here", "cost": 1000, "revenue": 2000, ...}
+- ALWAYS use item.name - it's already extracted and formatted correctly
+- The "name" field contains the actual campaign/keyword/location/ad name from the database
+- Items without valid names have already been filtered out, so you'll never see "Unnamed"
+- Simply copy item.name directly into your chart data - do NOT modify it
 
 Chart Type Selection - BE SMART:
 - Use "bar" chart when:
@@ -426,12 +472,12 @@ Chart Data Requirements:
 - CRITICAL: ALL numeric values MUST be actual numbers, NOT strings. Use 123 not "123"
 - CRITICAL: NEVER use generic keys like "value" - ALWAYS use specific metric names: cost, clicks, conversions, engagement, roas, revenue, engagementrate, etc.
 - Make chart titles descriptive and specific to what the user asked (e.g., "Top 10 Campaigns by Revenue" not just "Campaigns")
-- Use the EXACT names from the data:
-  * Campaigns: Use item.campaign OR item.campaigns (check both fields)
-  * Keywords: Use item.keyword
-  * Locations: Use item.location
-  * Ads: Use item.ad_name
-  * NEVER use "Unnamed" - if a name field is missing or empty, skip that item entirely
+- Use the EXACT names from the data - the data structure shows "name" field for each item:
+  * Each item in the arrays has a "name" field with the actual campaign/keyword/location/ad name
+  * ALWAYS use item.name from the data provided - it's already extracted and formatted
+  * NEVER use "Unnamed" - if an item doesn't have a "name" field, it's already been filtered out
+  * NEVER make up names - only use names that exist in the "name" field of the data
+  * Example: If data shows {"name": "Campaign XYZ", "cost": 1000, "revenue": 2000}, use "Campaign XYZ" as the name
 - If comparing metrics, include BOTH metrics in each data object (e.g., {"name": "Campaign A", "cost": 1000, "roas": 2.5})
 - Select the most relevant metrics for the question:
   * Revenue/performance questions -> include revenue, cost, clicks
@@ -444,11 +490,19 @@ Example Chart Data:
 For "Show me top campaigns by revenue":
 CHART_DATA: {"type": "bar", "title": "Top 10 Campaigns by Revenue", "data": [{"name": "Campaign A", "revenue": 6300, "cost": 1500, "clicks": 500}, {"name": "Campaign B", "revenue": 7600, "cost": 2000, "clicks": 600}, ...]}
 
-IMPORTANT: 
-- Always use actual names from the data - never use "Unnamed" or placeholder names
-- If an item doesn't have a name, exclude it from the chart
-- The chart title should directly reflect what the user asked about
-- The metrics shown should match what you're discussing in your response
+CRITICAL CHART GENERATION RULES:
+1. The chart MUST directly answer the user's specific question - NOT a generic question
+2. If user asks "Show me campaigns losing money" -> chart title: "Campaigns Losing Money" showing cost vs revenue
+3. If user asks "Which keywords drive most revenue?" -> chart title: "Top Keywords by Revenue" showing those keywords
+4. If user asks "Display locations with best performance" -> chart title: "Top Performing Locations" showing those locations
+5. NEVER use generic titles like "Top Campaigns by Spend" - always match the user's question
+6. Copy the EXACT "name" value from item.name - it's already formatted correctly
+7. The chart MUST show the same items you discuss in your text response
+8. If you mention specific campaigns/keywords/locations in your response, they MUST appear in the chart
+9. Select data from the category that matches the question (campaigns array for campaign questions, keywords array for keyword questions, etc.)
+10. The metrics shown should be relevant to the question (if asking about cost, show cost; if asking about revenue, show revenue)
+11. Pick 5-10 items that best answer the question - not just "top by spend"
+12. Example: User asks "campaigns losing money" -> Filter campaigns where cost > revenue, show those with cost and revenue metrics
 
 For "Which keywords cost too much?":
 CHART_DATA: {"type": "bar", "title": "High-Cost Keywords vs Performance", "data": [{"name": "keyword A", "cost": 500, "roas": 0.8, "clicks": 200}, ...]}
