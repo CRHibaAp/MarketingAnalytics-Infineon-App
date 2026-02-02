@@ -1,7 +1,10 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
+// Try multiple possible key names for compatibility
+const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY") || 
+                      Deno.env.get("OPENAI_KEY") || 
+                      Deno.env.get("OPEN_AI_KEY");
 
 const corsHeaders = {
     "Access-Control-Allow-Origin": "*",
@@ -270,8 +273,19 @@ IMPORTANT:
         });
 
         if (!openaiResponse.ok) {
-            const errorData = await openaiResponse.json();
+            const errorData = await openaiResponse.json().catch(() => ({}));
             console.error("OpenAI API Error:", errorData);
+            console.error("OpenAI API Response Status:", openaiResponse.status);
+            
+            // Log specific error types for debugging
+            if (openaiResponse.status === 401) {
+                console.error("Invalid OpenAI API key - check Supabase Bolt Secrets");
+            } else if (openaiResponse.status === 429) {
+                console.error("OpenAI API rate limit exceeded");
+            } else if (errorData.error?.code === 'insufficient_quota') {
+                console.error("OpenAI API quota exceeded - check billing");
+            }
+            
             return generateFallbackInsights(insightData);
         }
 
