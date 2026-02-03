@@ -1,6 +1,50 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { supabase } from '../lib/supabase';
 import './Auth.css';
+
+// Username validation
+const validateUsername = (username) => {
+    const errors = [];
+    if (username.length < 3) {
+        errors.push('Username must be at least 3 characters');
+    }
+    if (username.length > 20) {
+        errors.push('Username must be at most 20 characters');
+    }
+    if (!/^[a-zA-Z0-9_-]+$/.test(username)) {
+        errors.push('Username can only contain letters, numbers, underscores, and hyphens');
+    }
+    if (!/[a-zA-Z]/.test(username)) {
+        errors.push('Username must contain at least one letter');
+    }
+    if (/^\d+$/.test(username)) {
+        errors.push('Username cannot be only numbers');
+    }
+    return {
+        isValid: errors.length === 0,
+        errors
+    };
+};
+
+// Password validation
+const validatePassword = (password) => {
+    // Special characters: .,@*!#$%^& and other common special characters
+    const specialCharsRegex = /[.,@*!#$%^&()_+\-=\[\]{}|;:'"<>?\/\\~`]/;
+    const requirements = {
+        minLength: password.length >= 9,
+        hasLetters: /[a-zA-Z]/.test(password),
+        hasNumbers: /[0-9]/.test(password),
+        hasSpecialChars: specialCharsRegex.test(password),
+        notOnlyNumbers: !/^\d+$/.test(password)
+    };
+    
+    const isValid = Object.values(requirements).every(req => req === true);
+    
+    return {
+        isValid,
+        requirements
+    };
+};
 
 export default function Auth({ onAuthSuccess }) {
     const [isLogin, setIsLogin] = useState(true);
@@ -8,11 +52,32 @@ export default function Auth({ onAuthSuccess }) {
     const [password, setPassword] = useState('');
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
+    const [usernameTouched, setUsernameTouched] = useState(false);
+    const [passwordTouched, setPasswordTouched] = useState(false);
+
+    const usernameValidation = useMemo(() => validateUsername(username), [username]);
+    const passwordValidation = useMemo(() => validatePassword(password), [password]);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
         setLoading(true);
         setError('');
+        setUsernameTouched(true);
+        setPasswordTouched(true);
+
+        // Validate before submission
+        if (!isLogin) {
+            if (!usernameValidation.isValid) {
+                setError('Please fix username validation errors');
+                setLoading(false);
+                return;
+            }
+            if (!passwordValidation.isValid) {
+                setError('Please meet all password requirements');
+                setLoading(false);
+                return;
+            }
+        }
 
         const email = `${username}@app.local`;
 
@@ -72,6 +137,8 @@ export default function Auth({ onAuthSuccess }) {
                         onClick={() => {
                             setIsLogin(true);
                             setError('');
+                            setUsernameTouched(false);
+                            setPasswordTouched(false);
                         }}
                     >
                         Login
@@ -81,6 +148,8 @@ export default function Auth({ onAuthSuccess }) {
                         onClick={() => {
                             setIsLogin(false);
                             setError('');
+                            setUsernameTouched(false);
+                            setPasswordTouched(false);
                         }}
                     >
                         Sign Up
@@ -111,12 +180,50 @@ export default function Auth({ onAuthSuccess }) {
                                 id="username"
                                 type="text"
                                 value={username}
-                                onChange={(e) => setUsername(e.target.value)}
+                                onChange={(e) => {
+                                    setUsername(e.target.value);
+                                    setUsernameTouched(true);
+                                }}
+                                onBlur={() => setUsernameTouched(true)}
                                 placeholder="Enter your username"
                                 required
                                 autoComplete="username"
+                                className={usernameTouched && !usernameValidation.isValid ? 'input-error' : ''}
                             />
+                            {usernameTouched && usernameValidation.isValid && username && (
+                                <svg className="input-check-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M20 6L9 17L4 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                                </svg>
+                            )}
                         </div>
+                        {usernameTouched && !usernameValidation.isValid && (
+                            <div className="validation-errors">
+                                <ul>
+                                    {usernameValidation.errors.map((err, idx) => (
+                                        <li key={idx}>{err}</li>
+                                    ))}
+                                </ul>
+                            </div>
+                        )}
+                        {!isLogin && usernameTouched && (
+                            <div className="username-requirements">
+                                <p className="requirements-title">Username requirements:</p>
+                                <ul>
+                                    <li className={username.length >= 3 && username.length <= 20 && username.length > 0 ? 'requirement-met' : ''}>
+                                        3-20 characters
+                                    </li>
+                                    <li className={/^[a-zA-Z0-9_-]+$/.test(username) && username.length > 0 ? 'requirement-met' : ''}>
+                                        Only letters, numbers, underscores, and hyphens
+                                    </li>
+                                    <li className={/[a-zA-Z]/.test(username) ? 'requirement-met' : ''}>
+                                        Must contain at least one letter
+                                    </li>
+                                    <li className={username.length > 0 && !/^\d+$/.test(username) ? 'requirement-met' : ''}>
+                                        Cannot be only numbers
+                                    </li>
+                                </ul>
+                            </div>
+                        )}
                     </div>
 
                     <div className="form-group">
@@ -130,15 +237,51 @@ export default function Auth({ onAuthSuccess }) {
                                 id="password"
                                 type="password"
                                 value={password}
-                                onChange={(e) => setPassword(e.target.value)}
+                                onChange={(e) => {
+                                    setPassword(e.target.value);
+                                    setPasswordTouched(true);
+                                }}
+                                onBlur={() => setPasswordTouched(true)}
                                 placeholder="Enter your password"
                                 required
                                 autoComplete={isLogin ? 'current-password' : 'new-password'}
+                                className={passwordTouched && !isLogin && !passwordValidation.isValid ? 'input-error' : ''}
                             />
+                            {passwordTouched && !isLogin && passwordValidation.isValid && password && (
+                                <svg className="input-check-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M20 6L9 17L4 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                                </svg>
+                            )}
                         </div>
+                        {!isLogin && passwordTouched && (
+                            <div className="password-requirements">
+                                <p className="requirements-title">Password requirements:</p>
+                                <ul>
+                                    <li className={passwordValidation.requirements.minLength ? 'requirement-met' : ''}>
+                                        Minimum 9 characters
+                                    </li>
+                                    <li className={passwordValidation.requirements.hasLetters ? 'requirement-met' : ''}>
+                                        Must contain letters
+                                    </li>
+                                    <li className={passwordValidation.requirements.hasNumbers ? 'requirement-met' : ''}>
+                                        Must contain numbers
+                                    </li>
+                                    <li className={passwordValidation.requirements.hasSpecialChars ? 'requirement-met' : ''}>
+                                        Must contain special characters (.,@*!#$%^&, etc.)
+                                    </li>
+                                    <li className={passwordValidation.requirements.notOnlyNumbers ? 'requirement-met' : ''}>
+                                        Cannot be only numbers
+                                    </li>
+                                </ul>
+                            </div>
+                        )}
                     </div>
 
-                    <button type="submit" className="auth-submit" disabled={loading}>
+                    <button 
+                        type="submit" 
+                        className="auth-submit" 
+                        disabled={loading || (!isLogin && (!usernameValidation.isValid || !passwordValidation.isValid))}
+                    >
                         {loading ? (
                             'Loading...'
                         ) : (
@@ -161,6 +304,8 @@ export default function Auth({ onAuthSuccess }) {
                             onClick={() => {
                                 setIsLogin(!isLogin);
                                 setError('');
+                                setUsernameTouched(false);
+                                setPasswordTouched(false);
                             }}
                         >
                             {isLogin ? 'Sign Up' : 'Login'}
