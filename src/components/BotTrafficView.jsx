@@ -4,6 +4,63 @@ import { supabase } from '../lib/supabase';
 import { formatCurrency, formatNumber, formatPercent } from '../utils/formatters';
 import './BotTrafficView.css';
 
+function InfoTooltip({ description }) {
+    const [isVisible, setIsVisible] = useState(false);
+    const [position, setPosition] = useState({ top: 0, left: 0 });
+    const iconRef = useRef(null);
+    const tooltipRef = useRef(null);
+
+    useEffect(() => {
+        if (isVisible && iconRef.current && tooltipRef.current) {
+            const iconRect = iconRef.current.getBoundingClientRect();
+            const tooltipRect = tooltipRef.current.getBoundingClientRect();
+
+            const margin = 20;
+            const offset = 12;
+
+            let top = iconRect.bottom + offset;
+            let left = iconRect.left + (iconRect.width / 2) - (tooltipRect.width / 2);
+
+            if (top + tooltipRect.height > window.innerHeight - margin) {
+                top = iconRect.top - tooltipRect.height - offset;
+            }
+
+            if (left < margin) {
+                left = margin;
+            } else if (left + tooltipRect.width > window.innerWidth - margin) {
+                left = window.innerWidth - tooltipRect.width - margin;
+            }
+
+            setPosition({ top, left });
+        }
+    }, [isVisible]);
+
+    return (
+        <div
+            className="info-icon-wrapper"
+            ref={iconRef}
+            onMouseEnter={() => setIsVisible(true)}
+            onMouseLeave={() => setIsVisible(false)}
+        >
+            <Info size={14} className="info-icon" />
+            {isVisible && (
+                <div
+                    ref={tooltipRef}
+                    className="metric-tooltip"
+                    style={{
+                        top: `${position.top}px`,
+                        left: `${position.left}px`,
+                        opacity: position.top ? 1 : 0,
+                        visibility: position.top ? 'visible' : 'hidden'
+                    }}
+                >
+                    <div className="tooltip-content">{description}</div>
+                </div>
+            )}
+        </div>
+    );
+}
+
 function BotTrafficView() {
     const [activeTab, setActiveTab] = useState('campaigns');
     const [campaignsData, setCampaignsData] = useState([]);
