@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { AlertTriangle, AlertOctagon, ShieldAlert, Search, Download, Filter, X } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import { AlertTriangle, AlertOctagon, ShieldAlert, Search, Download, Filter, X, Info } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { formatCurrency, formatNumber, formatPercent } from '../utils/formatters';
 import './BotTrafficView.css';
@@ -494,14 +494,54 @@ function BotTrafficView() {
                             <table className="bot-traffic-table">
                                 <thead>
                                     <tr>
-                                        <th>Location</th>
-                                        <th>Campaign</th>
-                                        <th>Clicks</th>
-                                        <th>Conversions</th>
-                                        <th>Difference</th>
-                                        <th>Severity</th>
-                                        <th>Cost</th>
-                                        <th>Revenue</th>
+                                        <th>
+                                            <div className="column-header">
+                                                Location
+                                                <InfoTooltip description="Geographic region showing bot traffic patterns" />
+                                            </div>
+                                        </th>
+                                        <th>
+                                            <div className="column-header">
+                                                Campaign
+                                                <InfoTooltip description="The parent campaign this location belongs to" />
+                                            </div>
+                                        </th>
+                                        <th>
+                                            <div className="column-header">
+                                                Clicks
+                                                <InfoTooltip description="Total clicks from users in this geographic location" />
+                                            </div>
+                                        </th>
+                                        <th>
+                                            <div className="column-header">
+                                                Conversions
+                                                <InfoTooltip description="Total conversions attributed to this location" />
+                                            </div>
+                                        </th>
+                                        <th>
+                                            <div className="column-header">
+                                                Difference
+                                                <InfoTooltip description="The anomaly value: conversions minus clicks. Positive values indicate bot traffic" />
+                                            </div>
+                                        </th>
+                                        <th>
+                                            <div className="column-header">
+                                                Severity
+                                                <InfoTooltip description="Risk level: High (difference >50), Medium (10-50), Low (1-10)" />
+                                            </div>
+                                        </th>
+                                        <th>
+                                            <div className="column-header">
+                                                Cost
+                                                <InfoTooltip description="Total amount spent targeting users in this location" />
+                                            </div>
+                                        </th>
+                                        <th>
+                                            <div className="column-header">
+                                                Revenue
+                                                <InfoTooltip description="Total revenue generated from this location" />
+                                            </div>
+                                        </th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -554,39 +594,164 @@ function BotTrafficView() {
                                 <tr>
                                     {activeTab === 'campaigns' && (
                                         <>
-                                            <th>Campaign</th>
-                                            <th>Clicks</th>
-                                            <th>Conversions</th>
-                                            <th>Difference</th>
-                                            <th>Severity</th>
-                                            <th>Ratio</th>
-                                            <th>Cost</th>
-                                            <th>Revenue</th>
-                                            <th>At-Risk Spend €</th>
+                                            <th>
+                                                <div className="column-header">
+                                                    Campaign
+                                                    <InfoTooltip description="The name of the marketing campaign showing bot traffic patterns" />
+                                                </div>
+                                            </th>
+                                            <th>
+                                                <div className="column-header">
+                                                    Clicks
+                                                    <InfoTooltip description="Total number of user clicks received on campaign ads" />
+                                                </div>
+                                            </th>
+                                            <th>
+                                                <div className="column-header">
+                                                    Conversions
+                                                    <InfoTooltip description="Total completed conversion actions attributed to this campaign" />
+                                                </div>
+                                            </th>
+                                            <th>
+                                                <div className="column-header">
+                                                    Difference
+                                                    <InfoTooltip description="The anomaly value: conversions minus clicks. Positive values indicate bot traffic or tracking issues" />
+                                                </div>
+                                            </th>
+                                            <th>
+                                                <div className="column-header">
+                                                    Severity
+                                                    <InfoTooltip description="Risk level: High (difference >50), Medium (10-50), Low (1-10)" />
+                                                </div>
+                                            </th>
+                                            <th>
+                                                <div className="column-header">
+                                                    Ratio
+                                                    <InfoTooltip description="Conversion to click ratio percentage. Values over 100% indicate anomalies" />
+                                                </div>
+                                            </th>
+                                            <th>
+                                                <div className="column-header">
+                                                    Cost
+                                                    <InfoTooltip description="Total amount spent on this campaign" />
+                                                </div>
+                                            </th>
+                                            <th>
+                                                <div className="column-header">
+                                                    Revenue
+                                                    <InfoTooltip description="Total revenue directly attributed to this campaign" />
+                                                </div>
+                                            </th>
+                                            <th>
+                                                <div className="column-header">
+                                                    At-Risk Spend €
+                                                    <InfoTooltip description="Estimated budget at risk due to bot traffic, calculated from the difference ratio" />
+                                                </div>
+                                            </th>
                                         </>
                                     )}
                                     {activeTab === 'keywords' && (
                                         <>
-                                            <th>Keyword</th>
-                                            <th>Campaign</th>
-                                            <th>Clicks</th>
-                                            <th>Conversions</th>
-                                            <th>Difference</th>
-                                            <th>Severity</th>
-                                            <th>Cost</th>
-                                            <th>Revenue</th>
+                                            <th>
+                                                <div className="column-header">
+                                                    Keyword
+                                                    <InfoTooltip description="The search term or phrase showing bot traffic patterns" />
+                                                </div>
+                                            </th>
+                                            <th>
+                                                <div className="column-header">
+                                                    Campaign
+                                                    <InfoTooltip description="The parent campaign this keyword belongs to" />
+                                                </div>
+                                            </th>
+                                            <th>
+                                                <div className="column-header">
+                                                    Clicks
+                                                    <InfoTooltip description="Total number of clicks generated from this keyword" />
+                                                </div>
+                                            </th>
+                                            <th>
+                                                <div className="column-header">
+                                                    Conversions
+                                                    <InfoTooltip description="Total conversions attributed to this keyword" />
+                                                </div>
+                                            </th>
+                                            <th>
+                                                <div className="column-header">
+                                                    Difference
+                                                    <InfoTooltip description="The anomaly value: conversions minus clicks. Positive values indicate bot traffic" />
+                                                </div>
+                                            </th>
+                                            <th>
+                                                <div className="column-header">
+                                                    Severity
+                                                    <InfoTooltip description="Risk level: High (difference >50), Medium (10-50), Low (1-10)" />
+                                                </div>
+                                            </th>
+                                            <th>
+                                                <div className="column-header">
+                                                    Cost
+                                                    <InfoTooltip description="Total amount spent bidding on this keyword" />
+                                                </div>
+                                            </th>
+                                            <th>
+                                                <div className="column-header">
+                                                    Revenue
+                                                    <InfoTooltip description="Total revenue generated from this keyword" />
+                                                </div>
+                                            </th>
                                         </>
                                     )}
                                     {activeTab === 'locations' && (
                                         <>
-                                            <th>Location</th>
-                                            <th>Campaign</th>
-                                            <th>Clicks</th>
-                                            <th>Conversions</th>
-                                            <th>Difference</th>
-                                            <th>Severity</th>
-                                            <th>Cost</th>
-                                            <th>Revenue</th>
+                                            <th>
+                                                <div className="column-header">
+                                                    Location
+                                                    <InfoTooltip description="Geographic region showing bot traffic patterns" />
+                                                </div>
+                                            </th>
+                                            <th>
+                                                <div className="column-header">
+                                                    Campaign
+                                                    <InfoTooltip description="The parent campaign this location belongs to" />
+                                                </div>
+                                            </th>
+                                            <th>
+                                                <div className="column-header">
+                                                    Clicks
+                                                    <InfoTooltip description="Total clicks from users in this geographic location" />
+                                                </div>
+                                            </th>
+                                            <th>
+                                                <div className="column-header">
+                                                    Conversions
+                                                    <InfoTooltip description="Total conversions attributed to this location" />
+                                                </div>
+                                            </th>
+                                            <th>
+                                                <div className="column-header">
+                                                    Difference
+                                                    <InfoTooltip description="The anomaly value: conversions minus clicks. Positive values indicate bot traffic" />
+                                                </div>
+                                            </th>
+                                            <th>
+                                                <div className="column-header">
+                                                    Severity
+                                                    <InfoTooltip description="Risk level: High (difference >50), Medium (10-50), Low (1-10)" />
+                                                </div>
+                                            </th>
+                                            <th>
+                                                <div className="column-header">
+                                                    Cost
+                                                    <InfoTooltip description="Total amount spent targeting users in this location" />
+                                                </div>
+                                            </th>
+                                            <th>
+                                                <div className="column-header">
+                                                    Revenue
+                                                    <InfoTooltip description="Total revenue generated from this location" />
+                                                </div>
+                                            </th>
                                         </>
                                     )}
                                 </tr>

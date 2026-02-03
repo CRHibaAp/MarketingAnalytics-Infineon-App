@@ -528,7 +528,31 @@ function LocationView({ selectedFilter, onClearFilter }) {
                 ) : clusters.length > 0 ? (
                     <div className="clusters-grid">
                         {clusters.map((cluster, index) => {
-                            const clusterClass = cluster.name.toLowerCase().replace(/ /g, '-');
+                            // Map cluster names to appropriate color classes based on their meaning
+                            const getClusterColorClass = (name) => {
+                                const lowerName = name.toLowerCase();
+                                // Red/Warning - Bad performance, needs attention
+                                if (lowerName.includes('needs improvement') || lowerName.includes('underperforming') || 
+                                    lowerName.includes('needs optimization') || lowerName.includes('insufficient')) {
+                                    return 'low-performers';
+                                }
+                                // Green - Good performance
+                                if (lowerName.includes('top performing') || lowerName.includes('high-performing') || 
+                                    lowerName.includes('high-value') || (lowerName.includes('efficient') && !lowerName.includes('needs')) ||
+                                    lowerName.includes('high click-through') || lowerName.includes('rising stars') ||
+                                    lowerName.includes('high click-through winners')) {
+                                    return 'high-performers';
+                                }
+                                // Yellow - Moderate/Warning
+                                if (lowerName.includes('moderate') || lowerName.includes('testing') || 
+                                    lowerName.includes('high investment') || lowerName.includes('volume drivers') ||
+                                    lowerName.includes('low budget')) {
+                                    return 'moderate-performers';
+                                }
+                                // Default to moderate (yellow) for unknown clusters
+                                return 'moderate-performers';
+                            };
+                            const clusterClass = getClusterColorClass(cluster.name);
                             const isExpanded = expandedCluster === index;
                             return (
                                 <div key={index} className={`cluster-card ${clusterClass}`}>
