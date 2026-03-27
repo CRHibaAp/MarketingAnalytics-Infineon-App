@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { TrendingUp, TrendingDown, DollarSign, MousePointerClick, Target, MapPin, Hash, Users, Trophy, Award, Crown } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell } from 'recharts';
-import { supabase } from '../lib/supabase';
+import { fetchCampaigns, fetchLocations, fetchKeywords, fetchAds, fetchCompetitors, fetchKeywordRankings } from '../lib/api';
 import ActionableInsights from './ActionableInsights';
 import './Dashboard.css';
 
@@ -36,18 +36,24 @@ function Dashboard({ stats, onNavigate }) {
 
     const loadDashboardData = async () => {
         try {
-            const { data: campaignsData } = await supabase
-                .from('campaigns')
-                .select('*')
-                .order('cost', { ascending: false });
+            // Fetch all data in parallel
+            const [campaignsData, locationsData, keywordsData, adsData, competitorsData, keywordRankingsData] = await Promise.all([
+                fetchCampaigns(),
+                fetchLocations(),
+                fetchKeywords(),
+                fetchAds(),
+                fetchCompetitors({ limit: 5 }),
+                fetchKeywordRankings({ limit: 5 })
+            ]);
 
+            // ── Campaign trends ────────────────────────────────────────────
+            const sortedCampaigns = (campaignsData || []).sort((a, b) => (parseFloat(b.cost) || 0) - (parseFloat(a.cost) || 0));
 
-            // Group campaigns into buckets for trend visualization
-            const bucketSize = Math.ceil(campaignsData.length / 12);
+            const bucketSize = Math.ceil(sortedCampaigns.length / 12) || 1;
             const buckets = [];
 
-            for (let i = 0; i < campaignsData.length; i += bucketSize) {
-                const bucket = campaignsData.slice(i, i + bucketSize);
+            for (let i = 0; i < sortedCampaigns.length; i += bucketSize) {
+                const bucket = sortedCampaigns.slice(i, i + bucketSize);
                 buckets.push({
                     cost: bucket.reduce((sum, c) => sum + (parseFloat(c.cost) || 0), 0) / bucket.length,
                     clicks: bucket.reduce((sum, c) => sum + (parseInt(c.clicks) || 0), 0) / bucket.length,
@@ -63,22 +69,16 @@ function Dashboard({ stats, onNavigate }) {
 
             const calculateTrend = (data) => {
                 if (data.length < 2) return 0;
-
-                // Use linear regression for more accurate trend
                 let sumX = 0, sumY = 0, sumXY = 0, sumX2 = 0;
                 const n = data.length;
-
                 data.forEach((point, idx) => {
                     sumX += idx;
                     sumY += point.value;
                     sumXY += idx * point.value;
                     sumX2 += idx * idx;
                 });
-
                 const slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
                 const avgY = sumY / n;
-
-                // Convert slope to percentage change
                 return avgY !== 0 ? (slope / avgY) * 100 * n : 0;
             };
 
@@ -93,120 +93,63 @@ function Dashboard({ stats, onNavigate }) {
                 ctrTrendData
             });
 
+            // ── Top campaigns ──────────────────────────────────────────────
             const campaignMap = {};
-            campaignsData?.forEach(camp => {
-                if (!camp.campaigns || camp.campaigns.trim() === '' || camp.campaigns === '0') return;
-                if (!campaignMap[camp.campaigns]) {
-                    campaignMap[camp.campaigns] = {
-                        name: camp.campaigns,
-                        cost: 0,
-                        clicks: 0,
-                        conversions: 0,
-                        engagements: 0
-                    };
+            sortedCampaigns.forEach(camp => {
+                const name = camp.campaign;
+                if (!name || name.trim() === '' || name === '0') return;
+                if (!campaignMap[name]) {
+                    campaignMap[name] = { name, cost: 0, clicks: 0, conversions: 0, engagements: 0 };
                 }
-                campaignMap[camp.campaigns].cost += parseFloat(camp.cost) || 0;
-                campaignMap[camp.campaigns].clicks += parseInt(camp.clicks) || 0;
-                campaignMap[camp.campaigns].engagements += parseInt(camp.engagements) || 0;
+                campaignMap[name].cost += parseFloat(camp.cost) || 0;
+                campaignMap[name].clicks += parseInt(camp.clicks) || 0;
+                campaignMap[name].engagements += parseInt(camp.engagements) || 0;
             });
+            setTopCampaigns(Object.values(campaignMap).sort((a, b) => b.cost - a.cost));
 
-            const campaignArray = Object.values(campaignMap)
-                .sort((a, b) => b.cost - a.cost);
-
-            setTopCampaigns(campaignArray);
-
-            const { data: locationsData } = await supabase
-                .from('locations')
-                .select('*')
-                .order('cost', { ascending: false });
-
+            // ── Top locations ──────────────────────────────────────────────
             const locationMap = {};
-            locationsData?.forEach(loc => {
-                if (!loc.locations || loc.locations.trim() === '' || loc.locations === '0') return;
-                if (!locationMap[loc.locations]) {
-                    locationMap[loc.locations] = {
-                        name: loc.locations,
-                        cost: 0,
-                        clicks: 0
-                    };
+            (locationsData || []).forEach(loc => {
+                const name = loc.location;
+                if (!name || name.trim() === '' || name === '0') return;
+                if (!locationMap[name]) {
+                    locationMap[name] = { name, cost: 0, clicks: 0 };
                 }
-                locationMap[loc.locations].cost += parseFloat(loc.cost) || 0;
-                locationMap[loc.locations].clicks += parseInt(loc.clicks) || 0;
+                locationMap[name].cost += parseFloat(loc.cost) || 0;
+                locationMap[name].clicks += parseInt(loc.clicks) || 0;
             });
+            setTopLocations(Object.values(locationMap).sort((a, b) => b.cost - a.cost));
 
-            const locationArray = Object.values(locationMap)
-                .sort((a, b) => b.cost - a.cost);
-
-            setTopLocations(locationArray);
-
-            const { data: keywordsData } = await supabase
-                .from('keywords')
-                .select('*')
-                .order('cost', { ascending: false });
-
+            // ── Top keywords ───────────────────────────────────────────────
             const keywordMap = {};
-            keywordsData?.forEach(kw => {
-                const keywordIdentifier = kw.keywords_id || 'unknown';
-                const keywordName = kw.keywords && kw.keywords.trim() !== '' && kw.keywords !== '0'
-                    ? kw.keywords
+            (keywordsData || []).forEach(kw => {
+                const keywordIdentifier = kw.keyword_id || 'unknown';
+                const keywordName = kw.keyword && kw.keyword.trim() !== '' && kw.keyword !== '0'
+                    ? kw.keyword
                     : `Keyword ${keywordIdentifier}`;
-
                 if (!keywordMap[keywordIdentifier]) {
-                    keywordMap[keywordIdentifier] = {
-                        name: keywordName,
-                        cost: 0,
-                        clicks: 0
-                    };
+                    keywordMap[keywordIdentifier] = { name: keywordName, cost: 0, clicks: 0 };
                 }
                 keywordMap[keywordIdentifier].cost += parseFloat(kw.cost) || 0;
                 keywordMap[keywordIdentifier].clicks += parseInt(kw.clicks) || 0;
             });
+            setTopKeywords(Object.values(keywordMap).sort((a, b) => b.cost - a.cost));
 
-            const keywordArray = Object.values(keywordMap)
-                .sort((a, b) => b.cost - a.cost);
-
-            setTopKeywords(keywordArray);
-
-            const { data: adsData } = await supabase
-                .from('ads')
-                .select('*')
-                .order('cost', { ascending: false });
-
+            // ── Top ads ────────────────────────────────────────────────────
             const adMap = {};
-            adsData?.forEach(ad => {
-                // Use ad_group as identifier since most ads don't have ad_name
+            (adsData || []).forEach(ad => {
                 const adIdentifier = ad.ad_group || ad.ad_name || ad.campaign || 'Unknown';
                 if (!adIdentifier || adIdentifier.trim() === '' || adIdentifier === '--' || adIdentifier === '0') return;
                 if (!adMap[adIdentifier]) {
-                    adMap[adIdentifier] = {
-                        name: adIdentifier,
-                        cost: 0,
-                        clicks: 0
-                    };
+                    adMap[adIdentifier] = { name: adIdentifier, cost: 0, clicks: 0 };
                 }
                 adMap[adIdentifier].cost += parseFloat(ad.cost) || 0;
                 adMap[adIdentifier].clicks += parseInt(ad.interactions) || 0;
             });
+            setTopAds(Object.values(adMap).sort((a, b) => b.cost - a.cost));
 
-            const adArray = Object.values(adMap)
-                .sort((a, b) => b.cost - a.cost);
-
-            setTopAds(adArray);
-
-            const { data: competitorsData } = await supabase
-                .from('competitors')
-                .select('*')
-                .order('competitor_relevance', { ascending: false })
-                .limit(5);
-
+            // ── Competitors & keyword rankings ─────────────────────────────
             setTopCompetitors(competitorsData || []);
-
-            const { data: keywordRankingsData } = await supabase
-                .from('keyword_positions')
-                .select('*')
-                .order('position', { ascending: true })
-                .limit(5);
-
             setTopKeywordRankings(keywordRankingsData || []);
         } catch (error) {
             console.error('Error loading dashboard data:', error);

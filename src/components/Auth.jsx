@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { supabase } from '../lib/supabase';
+import { signIn, signUp } from '../lib/api';
 import './Auth.css';
 
 // Username validation
@@ -83,20 +83,10 @@ export default function Auth({ onAuthSuccess }) {
 
         try {
             if (isLogin) {
-                const { data, error } = await supabase.auth.signInWithPassword({
-                    email,
-                    password,
-                });
-
-                if (error) throw error;
+                const data = await signIn(email, password);
                 onAuthSuccess(data.user);
             } else {
-                const { data, error } = await supabase.auth.signUp({
-                    email,
-                    password,
-                });
-
-                if (error) throw error;
+                const data = await signUp(email, password, username);
                 onAuthSuccess(data.user);
             }
         } catch (err) {

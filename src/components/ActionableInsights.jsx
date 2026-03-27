@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Lightbulb, TrendingUp, AlertCircle, CheckCircle, RefreshCw } from 'lucide-react';
+import { getActionableInsights } from '../lib/api';
 import './ActionableInsights.css';
 
 function ActionableInsights() {
@@ -17,25 +18,11 @@ function ActionableInsights() {
     setError(null);
 
     try {
-      const apiUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/actionable-insights`;
+      const result = await getActionableInsights();
 
-      const response = await fetch(apiUrl, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
-          'Content-Type': 'application/json',
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to fetch insights');
-      }
-
-      const result = await response.json();
-
-      if (result.success) {
-        setInsights(result.data);
-        setDataStats(result.dataStats);
+      if (result.insights) {
+        setInsights(result);
+        setDataStats(result.dataStats || null);
       } else {
         throw new Error(result.error || 'Failed to generate insights');
       }

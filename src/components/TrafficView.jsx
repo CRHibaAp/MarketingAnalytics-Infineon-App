@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { TrendingUp, TrendingDown, BarChart3, DollarSign, MousePointer, Hash, AlertCircle } from 'lucide-react';
 import { LineChart, Line, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
-import { supabase } from '../lib/supabase';
+import { fetchTraffic } from '../lib/api';
 import { formatNumber, formatCurrency } from '../utils/formatters';
 import './TrafficView.css';
 
@@ -35,12 +35,7 @@ function TrafficView() {
         setError(null);
 
         try {
-            const { data, error } = await supabase
-                .from('traffic_analytics')
-                .select('*')
-                .order('month', { ascending: true });
-
-            if (error) throw error;
+            const data = await fetchTraffic();
 
             setTrafficData(data || []);
             calculateSummaries(data || []);

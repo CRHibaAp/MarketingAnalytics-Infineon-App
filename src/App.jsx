@@ -14,7 +14,7 @@ import DataExplorer from './components/DataExplorer';
 import LeadGenAssistant from './components/LeadGenAssistant';
 import BotTrafficView from './components/BotTrafficView';
 import Auth from './components/Auth';
-import { supabase } from './lib/supabase';
+import { getUser, getToken, signOut, fetchCampaigns } from './lib/api';
 import './App.css';
 
 function App() {
@@ -40,18 +40,13 @@ function App() {
     const [collapsedGroups, setCollapsedGroups] = useState({});
 
     useEffect(() => {
-        supabase.auth.getSession().then(({ data: { session } }) => {
-            setUser(session?.user ?? null);
-            setAuthLoading(false);
-        });
-
-        const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-            (async () => {
-                setUser(session?.user ?? null);
-            })();
-        });
-
-        return () => subscription.unsubscribe();
+        // Check for existing session from sessionStorage
+        const token = getToken();
+        const storedUser = getUser();
+        if (token && storedUser) {
+            setUser(storedUser);
+        }
+        setAuthLoading(false);
     }, []);
 
     useEffect(() => {
@@ -84,8 +79,8 @@ function App() {
 
         const resetTimer = () => {
             clearTimeout(inactivityTimer);
-            inactivityTimer = setTimeout(async () => {
-                await supabase.auth.signOut();
+            inactivityTimer = setTimeout(() => {
+                signOut();
                 setUser(null);
             }, INACTIVITY_TIMEOUT);
         };
@@ -120,10 +115,10 @@ function App() {
         }));
     };
 
-    const handleSignOut = async () => {
+    const handleSignOut = () => {
         setAuthTransition('logout');
-        setTimeout(async () => {
-            await supabase.auth.signOut();
+        setTimeout(() => {
+            signOut();
             setUser(null);
             setShowSettings(false);
             setAuthTransition('idle');
@@ -141,13 +136,7 @@ function App() {
     const loadStats = async () => {
         try {
             // Fetch campaigns data as the source of truth for totals
-            const { data: campaignsData, error } = await supabase
-                .from('campaigns')
-                .select('*');
-
-            if (error) throw error;
-
-            const campaigns = campaignsData || [];
+            const campaigns = await fetchCampaigns() || [];
 
             console.log('Campaigns data loaded:', campaigns.length);
 
