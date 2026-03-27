@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { TrendingUp, TrendingDown, DollarSign, Activity, BarChart3, Globe } from 'lucide-react';
-import { supabase } from '../lib/supabase';
+import { fetchCampaigns, fetchKeywords, fetchLocations, fetchAds } from '../lib/api';
 import './AnalysisCategories.css';
 
 function AnalysisCategories({ onCategoryClick, onNavigate }) {
@@ -20,50 +20,49 @@ function AnalysisCategories({ onCategoryClick, onNavigate }) {
 
     const loadCategoryData = async () => {
         try {
-            const [
-                topCampaignRoas,
-                topKeywordRoas,
-                topLocationRoas,
-                topAdRoas,
-                campaignsExpense,
-                keywordsExpense,
-                locationsExpense,
-                adsExpense,
-                campaignsGlobal,
-                keywordsGlobal,
-                locationsGlobal,
-                adsGlobal
-            ] = await Promise.all([
-                supabase.from('campaigns').select('*').not('roas', 'is', null).gt('roas', 0).order('roas', { ascending: false }).order('id', { ascending: true }).limit(1),
-                supabase.from('keywords').select('*').not('roas', 'is', null).gt('roas', 0).order('roas', { ascending: false }).order('id', { ascending: true }).limit(1),
-                supabase.from('locations').select('*').not('roas', 'is', null).gt('roas', 0).order('roas', { ascending: false }).order('id', { ascending: true }).limit(1),
-                supabase.from('ads').select('*').not('roas', 'is', null).gt('roas', 0).order('roas', { ascending: false }).order('id', { ascending: true }).limit(1),
-                supabase.from('campaigns').select('*').or('max_expenseindex.gt.0,min_expenseindex.gt.0').limit(500),
-                supabase.from('keywords').select('*').or('max_expenseindex.gt.0,min_expenseindex.gt.0').limit(500),
-                supabase.from('locations').select('*').or('max_expenseindex.gt.0,min_expenseindex.gt.0').limit(500),
-                supabase.from('ads').select('*').or('max_expenseindex.gt.0,min_expenseindex.gt.0').limit(500),
-                supabase.from('campaigns').select('*').not('global_average', 'is', null).gt('global_average', 0).order('global_average', { ascending: false }).limit(500),
-                supabase.from('keywords').select('*').not('global_average', 'is', null).gt('global_average', 0).order('global_average', { ascending: false }).limit(500),
-                supabase.from('locations').select('*').not('global_average', 'is', null).gt('global_average', 0).order('global_average', { ascending: false }).limit(500),
-                supabase.from('ads').select('*').not('global_average', 'is', null).gt('global_average', 0).order('global_average', { ascending: false }).limit(500)
+            // Fetch all entity data in parallel
+            const [campaignsAll, keywordsAll, locationsAll, adsAll] = await Promise.all([
+                fetchCampaigns(),
+                fetchKeywords(),
+                fetchLocations(),
+                fetchAds()
             ]);
 
+            // Helper: pick top-1 by ROAS
+            const topByRoas = (arr, type) => {
+                const sorted = (arr || [])
+                    .filter(d => d.roas != null && parseFloat(d.roas) > 0)
+                    .sort((a, b) => parseFloat(b.roas) - parseFloat(a.roas));
+                return sorted.length > 0 ? [{ ...sorted[0], type }] : [];
+            };
+
             const topROAS = [
-                ...(topCampaignRoas.data && topCampaignRoas.data.length > 0 ? [{ ...topCampaignRoas.data[0], type: 'campaign' }] : []),
-                ...(topKeywordRoas.data && topKeywordRoas.data.length > 0 ? [{ ...topKeywordRoas.data[0], type: 'keyword' }] : []),
-                ...(topLocationRoas.data && topLocationRoas.data.length > 0 ? [{ ...topLocationRoas.data[0], type: 'location' }] : []),
-                ...(topAdRoas.data && topAdRoas.data.length > 0 ? [{ ...topAdRoas.data[0], type: 'ad' }] : [])
-            ].filter(item => item.roas && item.roas > 0).sort((a, b) => (b.roas || 0) - (a.roas || 0));
+                ...topByRoas(campaignsAll, 'campaign'),
+                ...topByRoas(keywordsAll, 'keyword'),
+                ...topByRoas(locationsAll, 'location'),
+                ...topByRoas(adsAll, 'ad')
+            ].sort((a, b) => (parseFloat(b.roas) || 0) - (parseFloat(a.roas) || 0));
+
+            // Helper: filter records with expense index > 0 OR global_average > 0
+            const withExpense = (arr, type) =>
+                (arr || []).filter(d => (d.max_expenseindex && d.max_expenseindex > 0) || (d.min_expenseindex && d.min_expenseindex > 0))
+                    .map(d => ({ ...d, type }));
+
+            const withGlobal = (arr, type) =>
+                (arr || []).filter(d => d.global_average != null && d.global_average > 0)
+                    .sort((a, b) => b.global_average - a.global_average)
+                    .slice(0, 500)
+                    .map(d => ({ ...d, type }));
 
             const allData = [
-                ...(campaignsExpense.data || []).map(d => ({ ...d, type: 'campaign' })),
-                ...(keywordsExpense.data || []).map(d => ({ ...d, type: 'keyword' })),
-                ...(locationsExpense.data || []).map(d => ({ ...d, type: 'location' })),
-                ...(adsExpense.data || []).map(d => ({ ...d, type: 'ad' })),
-                ...(campaignsGlobal.data || []).map(d => ({ ...d, type: 'campaign' })),
-                ...(keywordsGlobal.data || []).map(d => ({ ...d, type: 'keyword' })),
-                ...(locationsGlobal.data || []).map(d => ({ ...d, type: 'location' })),
-                ...(adsGlobal.data || []).map(d => ({ ...d, type: 'ad' }))
+                ...withExpense(campaignsAll, 'campaign'),
+                ...withExpense(keywordsAll, 'keyword'),
+                ...withExpense(locationsAll, 'location'),
+                ...withExpense(adsAll, 'ad'),
+                ...withGlobal(campaignsAll, 'campaign'),
+                ...withGlobal(keywordsAll, 'keyword'),
+                ...withGlobal(locationsAll, 'location'),
+                ...withGlobal(adsAll, 'ad')
             ];
 
             const higherExpense = allData

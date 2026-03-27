@@ -1,8 +1,7 @@
 import { useState, useEffect } from 'react';
-import { Search, Filter, Download, X, Info, Network } from 'lucide-react';
-import { supabase } from '../lib/supabase';
+import { Search, Filter, Download, X, Info } from 'lucide-react';
+import { fetchCampaigns } from '../lib/api';
 import { formatValue, formatBoolean } from '../utils/formatters';
-import { loadCSV } from '../utils/csvLoader';
 import './TableView.css';
 
 function CampaignView({ selectedFilter, onClearFilter }) {
@@ -10,12 +9,6 @@ function CampaignView({ selectedFilter, onClearFilter }) {
   const [filteredCampaigns, setFilteredCampaigns] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
-  const [clusters, setClusters] = useState([]);
-  const [clusteringLoading, setClusteringLoading] = useState(false);
-  const [expandedCluster, setExpandedCluster] = useState(null);
-  const [insightsLoaded, setInsightsLoaded] = useState(false);
-  const [representativeSamples, setRepresentativeSamples] = useState([]);
-  const [samplesLoading, setSamplesLoading] = useState(false);
 
   const toggleSheetType = (type) => {
     setSelectedSheetTypes(prev =>
@@ -96,35 +89,33 @@ function CampaignView({ selectedFilter, onClearFilter }) {
 
   const loadCampaigns = async () => {
     try {
-      let query = supabase
-        .from('campaigns')
-        .select('*')
-        .order('cost', { ascending: false })
-        .limit(50);
+      const data = await fetchCampaigns({ limit: 50, order_by: 'cost' });
 
-      if (selectedFilter && selectedFilter.type === 'campaign') {
-        query = query.ilike('campaigns', `%${selectedFilter.value}%`);
-      }
-
-      const { data } = await query;
-
-      const campaignArray = data?.map(c => ({
-        name: c.campaigns || '',
+      let campaignArray = (data || []).map(c => ({
+        name: c.campaign || '',
         clicks: c.clicks ? parseFloat(c.clicks) : 0,
         cost: c.cost ? parseFloat(c.cost) : 0,
-        avgCost: c.avg_cost ? parseFloat(c.avg_cost) : 0,
+        avgCost: c.avgcost ? parseFloat(c.avgcost) : 0,
         conversions: c.conversions ? parseFloat(c.conversions) : 0,
-        conversionValue: c.conversion_value ? parseFloat(c.conversion_value) : 0,
+        conversionValue: c.convvalue ? parseFloat(c.convvalue) : 0,
         interactions: c.interactions ? parseFloat(c.interactions) : 0,
-        interactionsRate: c.interactions_rate ? parseFloat(c.interactions_rate) : 0,
+        interactionsRate: c.interactionrate ? parseFloat(c.interactionrate) : 0,
         engagements: c.engagements ? parseFloat(c.engagements) : 0,
-        engagementsRate: c.engagements_rate ? parseFloat(c.engagements_rate) : 0,
+        engagementsRate: c.engagementrate ? parseFloat(c.engagementrate) : 0,
         ctr: c.ctr ? parseFloat(c.ctr) : 0,
         revenue: c.revenue ? parseFloat(c.revenue) : 0,
-        avgCpc: c.avg_cpc ? parseFloat(c.avg_cpc) : 0,
+        avgCpc: c.avgcpc ? parseFloat(c.avgcpc) : 0,
         roas: c.roas ? parseFloat(c.roas) : 0,
-        roi: c.roi ? parseFloat(c.roi) : 0
-      })) || [];
+        roi: 0
+      }));
+
+      // Apply client-side filter if needed
+      if (selectedFilter && selectedFilter.type === 'campaign') {
+        const filterVal = selectedFilter.value.toLowerCase();
+        campaignArray = campaignArray.filter(c =>
+          c.name.toLowerCase().includes(filterVal)
+        );
+      }
 
       setCampaigns(campaignArray);
       setFilteredCampaigns(campaignArray);
@@ -185,233 +176,6 @@ function CampaignView({ selectedFilter, onClearFilter }) {
     if (onClearFilter) {
       onClearFilter();
     }
-  };
-
-  const handleClustering = async () => {
-    setClusteringLoading(true);
-
-    try {
-      const csvUrl = `${window.location.origin}/data/Clustering/campaigns_original_with_clusters.csv`;
-      const records = await loadCSV(csvUrl);
-
-      if (records.length === 0) {
-        throw new Error('No data loaded');
-      }
-
-      const headers = Object.keys(records[0]);
-      const clusterIndex = headers.length - 1;
-      const clusterKey = headers[clusterIndex];
-
-      const clusterData = {};
-
-      records.forEach(record => {
-                const clusterValue = record[clusterKey];
-                // Extract cluster number from values like "Pending: 0", "Average: 1", etc.
-                const clusterMatch = clusterValue.match(/(\d+)$/);
-                const cluster = clusterMatch ? clusterMatch[1] : clusterValue;
-                if (!clusterData[cluster]) {
-                    clusterData[cluster] = [];
-                }
-                clusterData[cluster].push(record);
-            });
-
-      const clusterNames = {
-        "0": {
-          name: "Needs Improvement",
-          description: "Campaigns with significant spend but underperforming returns",
-          characteristics: ["ROAS below threshold", "Poor conversion efficiency", "Requires attention"],
-          recommendation: "Pause or redesign these campaigns"
-        },
-        "1": {
-          name: "Top Performing Campaigns",
-          description: "Campaigns delivering exceptional ROAS",
-          characteristics: ["Highest returns in portfolio", "Proven performance", "Scale-ready"],
-          recommendation: "Maintain and increase budget allocation"
-        },
-        "2": {
-          name: "High Click-Through Campaigns",
-          description: "Campaigns with strong engagement and high CTR",
-          characteristics: ["CTR above 2%", "Strong audience interest", "Compelling messaging"],
-          recommendation: "Optimize landing pages and conversion funnels"
-        },
-        "3": {
-          name: "Efficient Performers",
-          description: "Cost-effective campaigns with solid returns",
-          characteristics: ["Above-median ROAS", "Below-average cost", "Scalable performance"],
-          recommendation: "Test budget increases"
-        },
-        "4": {
-          name: "High Investment Campaigns",
-          description: "Campaigns with substantial budget commitment",
-          characteristics: ["Major budget commitment", "Strategic importance", "Requires close monitoring"],
-          recommendation: "Review performance carefully"
-        },
-        "5": {
-          name: "Testing & Low Budget",
-          description: "Campaigns with minimal spend or in testing phase",
-          characteristics: ["Early stage testing", "Limited data available", "Potential for scaling"],
-          recommendation: "Allow more time to gather data"
-        },
-        "6": {
-          name: "Insufficient Revenue Data",
-          description: "Campaigns lacking revenue or ROAS tracking",
-          characteristics: ["No ROAS data available", "Missing revenue attribution", "Tracking issues"],
-          recommendation: "Verify tracking setup"
-        },
-        "7": {
-          name: "Moderate Performers",
-          description: "Campaigns with moderate performance metrics",
-          characteristics: ["Balanced cost and returns", "Stable performance", "Room for optimization"],
-          recommendation: "Monitor and optimize incrementally"
-        },
-        "8": {
-          name: "Underperforming Campaigns",
-          description: "Campaigns with low engagement and poor metrics",
-          characteristics: ["Low CTR and conversions", "High cost per acquisition", "Needs significant changes"],
-          recommendation: "Reevaluate targeting and creative"
-        },
-        "9": {
-          name: "High Potential Campaigns",
-          description: "Campaigns showing early signs of success",
-          characteristics: ["Improving metrics", "Growing engagement", "Scalable with adjustments"],
-          recommendation: "Increase budget gradually and monitor closely"
-        }
-      };
-
-      Object.keys(clusterData).forEach(clusterId => {
-        const campaigns = clusterData[clusterId];
-        
-        // Calculate aggregate metrics
-        const validRoas = campaigns.map(c => parseFloat(c['conv_value___cost'])).filter(r => !isNaN(r));
-        const validCosts = campaigns.map(c => parseFloat(c.cost)).filter(c => !isNaN(c) && c > 0);
-        const validCtr = campaigns.map(c => parseFloat(c.ctr)).filter(c => !isNaN(c) && c > 0);
-        const validConversions = campaigns.map(c => {
-            const convValue = c.conversions || c.Conversions || c.Total_Conversions || c.total_conversions || c['Total Conversions'] || 0;
-            return parseFloat(convValue);
-        }).filter(c => !isNaN(c));
-        
-        const avgRoas = validRoas.length > 0 ? (validRoas.reduce((a, b) => a + b, 0) / validRoas.length).toFixed(2) : 'N/A';
-        const avgCost = validCosts.length > 0 ? (validCosts.reduce((a, b) => a + b, 0) / validCosts.length).toFixed(2) : 'N/A';
-        const avgCtr = validCtr.length > 0 ? (validCtr.reduce((a, b) => a + b, 0) / validCtr.length * 100).toFixed(2) : 'N/A';
-        const totalConversions = validConversions.length > 0 ? validConversions.reduce((a, b) => a + b, 0).toFixed(2) : 'N/A';
-        
-        const clusterInfo = clusterNames[clusterId] || {
-          name: `Cluster ${clusterId}`,
-          description: `${campaigns.length} campaigns in this cluster`,
-          characteristics: ["TBD"],
-          recommendation: "Review performance"
-        };
-
-        // Create separate metrics and explanations
-        const metrics = [];
-        const explanations = [];
-
-        if (avgRoas !== 'N/A') {
-            metrics.push(`Average ROAS: ${avgRoas}`);
-            explanations.push(`Every €1 spent returns €${avgRoas} in revenue, indicating return on ad spend performance`);
-        } else {
-            explanations.push(`ROAS data not available for analysis`);
-        }
-
-        if (avgCost !== 'N/A') {
-            metrics.push(`Average cost: €${avgCost}`);
-            explanations.push(`Average cost per campaign in this cluster, showing budget efficiency`);
-        } else {
-            explanations.push(`Cost data not available for analysis`);
-        }
-
-        if (avgCtr !== 'N/A') {
-            metrics.push(`Average CTR: ${avgCtr}%`);
-            explanations.push(`Percentage of impressions that resulted in clicks, measuring ad engagement`);
-        } else {
-            explanations.push(`CTR data not available for analysis`);
-        }
-
-        if (totalConversions !== 'N/A') {
-            metrics.push(`Total Conversions: ${totalConversions}`);
-            explanations.push(`Total number of completed conversion actions (purchases, sign-ups, downloads) from all campaigns in this cluster`);
-        } else {
-            metrics.push(`Total Conversions: N/A`);
-            explanations.push(`Conversion data not available for this cluster`);
-        }
-
-        // Add top campaign names to metrics
-        const topCampaignNames = campaigns.slice(0, 5).map(c => c.campaign || 'Unknown').filter(name => name !== 'Unknown');
-        if (topCampaignNames.length > 0) {
-            // Combine all campaigns into one metric with bullet points
-            const campaignsList = topCampaignNames.map(name => `• ${name}`).join(' ');
-            metrics.push(`Top campaigns: ${campaignsList}`);
-            explanations.push(`Key campaigns in this cluster that contribute to the overall performance metrics`);
-            
-            // Calculate total cost of top campaigns (only those mentioned in the list)
-            const topCampaigns = campaigns.slice(0, 5)
-                .filter(c => {
-                    const campaignName = c.campaign || 'Unknown';
-                    return campaignName !== 'Unknown' && topCampaignNames.includes(campaignName);
-                });
-            const topCampaignsCost = topCampaigns
-                .map(c => {
-                    // Try multiple possible cost field names
-                    const costValue = c.cost || c.Cost || c.Total_Cost || c.total_cost || c['Total Cost'] || 0;
-                    return parseFloat(costValue);
-                })
-                .filter(c => !isNaN(c))
-                .reduce((sum, cost) => sum + cost, 0);
-            
-            if (topCampaignsCost > 0) {
-                metrics.push(`Total Cost by Campaign mention: €${topCampaignsCost.toFixed(2)}`);
-                explanations.push(`Combined advertising spend for the top campaigns listed above, showing the total investment in these key performers`);
-            }
-        }
-
-        clusters.push({
-          name: clusterInfo.name,
-          description: clusterInfo.description,
-          metrics: metrics,
-          explanations: explanations,
-          recommendation: clusterInfo.recommendation,
-        });
-      });
-
-      // If no clusters from data, add dummy for testing
-      if (clusters.length === 0) {
-        clusters.push({
-          name: "Test Cluster",
-          description: "This is a test cluster to verify UI works",
-          metrics: ["Average ROAS: 1.50", "Average cost: €100", "Average CTR: 2.5%"],
-          explanations: ["Every €1 spent returns €1.50 in revenue, indicating strong performance", "Average cost per campaign in this cluster", "Percentage of impressions that resulted in clicks"],
-          recommendation: "This is test data",
-          campaigns: [
-            { name: "Test Campaign 1", cost: 100, roas: 1.5 },
-            { name: "Test Campaign 2", cost: 200, roas: 1.2 }
-          ]
-        });
-      }
-
-      setClusters(clusters);
-      setInsightsLoaded(true);
-    } catch (error) {
-      console.error('Error loading clusters:', error);
-      setClusters([]);
-      setInsightsLoaded(true);
-    } finally {
-      setClusteringLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    // Load clustering independently
-    handleClustering();
-  }, []);
-
-  useEffect(() => {
-    loadRepresentativeSamples();
-  }, []);
-  const loadRepresentativeSamples = async () => {
-    setSamplesLoading(true);
-    const data = await loadCSV('/data/Kexamples/campaign_representative_samples.csv');
-    setRepresentativeSamples(data);
-    setSamplesLoading(false);
   };
 
   const getColumnMetadata = () => [
@@ -637,106 +401,9 @@ function CampaignView({ selectedFilter, onClearFilter }) {
         <div className="clustering-header">
           <h3>Campaign Insights</h3>
         </div>
-
-        {clusteringLoading ? (
-          <div className="clustering-loading">
-            <div className="spinner"></div>
-            <p>Analyzing campaigns and creating clusters...</p>
-          </div>
-        ) : clusters.length > 0 ? (
-          <div className="clusters-grid">
-            {clusters.map((cluster, index) => {
-              // Map cluster names to appropriate color classes based on their meaning
-              const getClusterColorClass = (name) => {
-                const lowerName = name.toLowerCase();
-                // Red/Warning - Bad performance, needs attention
-                if (lowerName.includes('needs improvement') || lowerName.includes('underperforming') || 
-                    lowerName.includes('needs optimization') || lowerName.includes('insufficient')) {
-                  return 'low-performers';
-                }
-                // Green - Good performance
-                if (lowerName.includes('top performing') || lowerName.includes('high-performing') || 
-                    lowerName.includes('high-value') || (lowerName.includes('efficient') && !lowerName.includes('needs')) ||
-                    lowerName.includes('high click-through') || lowerName.includes('rising stars') ||
-                    lowerName.includes('high click-through winners')) {
-                  return 'high-performers';
-                }
-                // Yellow - Moderate/Warning
-                if (lowerName.includes('moderate') || lowerName.includes('testing') || 
-                    lowerName.includes('high investment') || lowerName.includes('volume drivers') ||
-                    lowerName.includes('low budget')) {
-                  return 'moderate-performers';
-                }
-                // Default to moderate (yellow) for unknown clusters
-                return 'moderate-performers';
-              };
-              const clusterClass = getClusterColorClass(cluster.name);
-              const isExpanded = expandedCluster === index;
-              return (
-                <div key={index} className={`cluster-card ${clusterClass}`}>
-                  <div className="cluster-header">
-                    <div className="cluster-title-group">
-                      <h4>{cluster.name.replace(/\s*\(avg CTR: [\d.]+%\)/, '')}</h4>
-                      <button
-                        className={`info-toggle-button ${isExpanded ? 'expanded' : ''}`}
-                        onClick={() => setExpandedCluster(isExpanded ? null : index)}
-                        aria-label="Toggle cluster information"
-                      >
-                        <Info size={16} />
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="cluster-body">
-                    <div className={`cluster-details ${isExpanded ? 'expanded' : ''}`}>
-                      <div className="cluster-details-content">
-                        <div className="detail-section">
-                          <div className="detail-header">What this cluster means</div>
-                          <div className="detail-content">{cluster.description}</div>
-                        </div>
-                        <div className="detail-section">
-                          <div className="detail-header">Key characteristics</div>
-                          <div className="detail-content">
-                            <ul>
-                              {cluster.explanations.map((char, i) => (
-                                <li key={i}>{char}</li>
-                              ))}
-                            </ul>
-                          </div>
-                        </div>
-                        {cluster.recommendation && (
-                          <div className="detail-section">
-                            <div className="detail-header">Recommended action</div>
-                            <div className="detail-content">{cluster.recommendation}</div>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    <p className="cluster-description">{cluster.description}</p>
-
-                    <div className="cluster-characteristics">
-                      <div className="cluster-section-header">
-                        <strong>Key Metrics:</strong>
-                      </div>
-                      <ul>
-                        {cluster.metrics.map((char, i) => (
-                          <li key={i}>{char}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          insightsLoaded && (
-            <div className="clustering-empty">
-              <p>No insights available at this time.</p>
-            </div>
-          )
-        )}
+        <div className="clustering-empty">
+          <p>No insights available at this time.</p>
+        </div>
       </div>
 
       <div className="clustering-panel">
@@ -744,52 +411,9 @@ function CampaignView({ selectedFilter, onClearFilter }) {
           <h3>Representative Insights</h3>
           <p>Sample campaigns showing diverse performance patterns and strategic approaches across different market segments and product categories</p>
         </div>
-
-        {samplesLoading ? (
-          <div className="clustering-loading">
-            <div className="spinner"></div>
-            <p>Loading representative samples...</p>
-          </div>
-        ) : representativeSamples.length > 0 ? (
-          <div className="representative-samples">
-            <div className="samples-table-container">
-              <table className="samples-table">
-                <thead>
-                  <tr>
-                    <th>Campaign</th>
-                    <th>Ad Group</th>
-                    <th>Clicks</th>
-                    <th>CTR</th>
-                    <th>Cost</th>
-                    <th>Conversions</th>
-                    <th>ROAS</th>
-                    <th>CPC</th>
-                    <th>Conv Rate</th>
-                    <th>Cluster</th>
-                    <th>Type</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {representativeSamples.map((sample, index) => (
-                    <tr key={index}>
-                      <td className="campaign-cell" title={sample.Campaign}>{sample.Campaign}</td>
-                      <td title={sample.Ad_group_D}>{sample.Ad_group_D}</td>
-                      <td>{formatValue(sample.Clicks_D, 'integer')}</td>
-                      <td>{sample.CTR_D}</td>
-                      <td>{formatValue(sample.Total_Cost, 'currency')}</td>
-                      <td>{formatValue(sample.Total_Conversions, 'number')}</td>
-                      <td className="highlight-cell">{formatValue(sample.ROAS, 'number', 4)}</td>
-                      <td>{formatValue(sample.CPC, 'currency', 4)}</td>
-                      <td>{formatValue(sample.Conversion_Rate, 'number', 4)}</td>
-                      <td><span className="cluster-badge">{Number(sample.Cluster) + 1}</span></td>
-                      <td><span className="cluster-type-badge">{sample.Cluster_Type}</span></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        ) : null}
+        <div className="clustering-empty">
+          <p>No representative data available at this time.</p>
+        </div>
       </div>
     </div>
   );

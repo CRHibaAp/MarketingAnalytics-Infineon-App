@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { supabase } from '../lib/supabase';
+import { fetchKeywordRankings } from '../lib/api';
 import { Search, TrendingUp, TrendingDown, Award, Crown, Trophy, Target, ExternalLink, Filter, Eye, Sparkles, X } from 'lucide-react';
 import { formatNumber, formatCurrency } from '../utils/formatters';
 import './KeywordRankingView.css';
@@ -17,7 +17,7 @@ export default function KeywordRankingView({ selectedFilter, onClearFilter }) {
     const [stats, setStats] = useState(null);
 
     useEffect(() => {
-        fetchKeywords();
+        loadKeywordRankings();
     }, [sortBy, sortOrder]);
 
     useEffect(() => {
@@ -30,20 +30,22 @@ export default function KeywordRankingView({ selectedFilter, onClearFilter }) {
         applyFilters();
     }, [keywords, searchTerm, positionFilter, typeFilter, difficultyFilter]);
 
-    const fetchKeywords = async () => {
+    const loadKeywordRankings = async () => {
         setLoading(true);
         try {
-            const { data, error } = await supabase
-                .from('keyword_positions')
-                .select('*')
-                .order(sortBy, { ascending: sortOrder === 'asc' });
+            const data = await fetchKeywordRankings();
 
-            if (error) throw error;
+            // Client-side sort
+            const sorted = (data || []).sort((a, b) => {
+                const aVal = a[sortBy] ?? 0;
+                const bVal = b[sortBy] ?? 0;
+                return sortOrder === 'asc' ? aVal - bVal : bVal - aVal;
+            });
 
-            setKeywords(data || []);
-            calculateStats(data || []);
+            setKeywords(sorted);
+            calculateStats(sorted);
         } catch (error) {
-            console.error('Error fetching keywords:', error);
+            console.error('Error fetching keyword rankings:', error);
         } finally {
             setLoading(false);
         }
