@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { fetchCompetitors } from '../lib/api';
+import { supabase } from '../lib/supabase';
 import { Search, TrendingUp, TrendingDown, ExternalLink, Target, Globe, DollarSign, Users, X } from 'lucide-react';
 import { formatNumber, formatCurrency } from '../utils/formatters';
 import './CompetitorView.css';
@@ -13,7 +13,7 @@ export default function CompetitorView({ selectedFilter, onClearFilter }) {
     const [stats, setStats] = useState(null);
 
     useEffect(() => {
-        loadCompetitors();
+        fetchCompetitors();
     }, [sortBy, sortOrder]);
 
     useEffect(() => {
@@ -22,20 +22,19 @@ export default function CompetitorView({ selectedFilter, onClearFilter }) {
         }
     }, [selectedFilter]);
 
-    const loadCompetitors = async () => {
+    const fetchCompetitors = async () => {
         setLoading(true);
         try {
-            const data = await fetchCompetitors({ limit: 100 });
+            const { data, error } = await supabase
+                .from('competitors')
+                .select('*')
+                .order(sortBy, { ascending: sortOrder === 'asc' })
+                .limit(100);
 
-            // Client-side sort
-            const sorted = (data || []).sort((a, b) => {
-                const aVal = a[sortBy] ?? 0;
-                const bVal = b[sortBy] ?? 0;
-                return sortOrder === 'asc' ? aVal - bVal : bVal - aVal;
-            });
+            if (error) throw error;
 
-            setCompetitors(sorted);
-            calculateStats(sorted);
+            setCompetitors(data || []);
+            calculateStats(data || []);
         } catch (error) {
             console.error('Error fetching competitors:', error);
         } finally {

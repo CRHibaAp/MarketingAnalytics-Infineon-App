@@ -29,7 +29,7 @@ import {
   Info,
   Users
 } from 'lucide-react';
-import { fetchProductCategories, fetchProductSubcategories, searchLeads } from '../lib/api';
+import { supabase } from '../lib/supabase';
 import './LeadGenAssistant.css';
 
 const products = [
@@ -1073,7 +1073,11 @@ const LeadScoutModule = ({ onSuggestionClick }) => {
   const loadCategories = async () => {
     setLoadingCategories(true);
     try {
-      const data = await fetchProductCategories();
+      const { data, error } = await supabase
+        .from('product_categories')
+        .select('*')
+        .order('name');
+      if (error) throw error;
       setCategories(data || []);
     } catch (err) {
       console.error('Error loading categories:', err);
@@ -1086,7 +1090,12 @@ const LeadScoutModule = ({ onSuggestionClick }) => {
   const loadSubcategories = async (categoryId) => {
     setLoading(true);
     try {
-      const data = await fetchProductSubcategories(categoryId);
+      const { data, error } = await supabase
+        .from('product_subcategories')
+        .select('*')
+        .eq('category_id', categoryId)
+        .order('name');
+      if (error) throw error;
       setSubcategories(data || []);
       if (data && data.length > 0) {
         setSelectedSubcategory(data[0]);
@@ -1166,12 +1175,25 @@ const LeadScoutModule = ({ onSuggestionClick }) => {
       if (!productData) {
         throw new Error('Product data not found');
       }
-      const result = await searchLeads({
-        category: selectedCategory?.name || '',
-        subcategory: selectedSubcategory?.name || '',
-        product_name: productData.name,
-        product_description: productData.description
+      const apiUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/serper-lead-search`;
+      const response = await fetch(apiUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
+        },
+        body: JSON.stringify({
+          category: selectedCategory?.name || '',
+          subcategory: selectedSubcategory?.name || '',
+          productName: productData.name,
+          productDescription: productData.description
+        })
       });
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || `API error: ${response.status}`);
+      }
+      const result = await response.json();
       if (result.success) {
         setLeads(result.leads || []);
       } else {

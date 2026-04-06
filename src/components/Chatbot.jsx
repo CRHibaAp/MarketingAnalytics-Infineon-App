@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { MessageCircle, X, Send, Bot, User, Lightbulb, History, Trash2, RefreshCw, Loader } from 'lucide-react';
-import { createConversation, getConversations, getConversation, deleteConversation as apiDeleteConversation, updateConversationTitle, sendChatMessage } from '../lib/api';
+import { supabase } from '../lib/supabase';
 import { generateContextualSuggestions } from '../utils/chatSuggestions';
 // Charts disabled - ChartRenderer removed
 import './Chatbot.css';
@@ -69,10 +69,18 @@ function Chatbot() {
 
     const loadOrCreateConversation = async () => {
         try {
-            const newConversation = await createConversation('New Conversation');
+            // Create a new conversation
+            const { data: newConversation, error } = await supabase
+                .from('chat_conversations')
+                .insert({ title: 'New Conversation' })
+                .select()
+                .single();
+
+            if (error) throw error;
 
             setConversationId(newConversation.id);
 
+            // Add welcome message
             const welcomeMessage = {
                 id: Date.now(),
                 text: "Hello! I'm Marketing Chatbot, your intelligent analytics advisor. I can help you explore your campaign data and provide insights. What would you like to know?",
@@ -81,6 +89,15 @@ function Chatbot() {
             };
 
             setMessages([welcomeMessage]);
+
+            // Save welcome message to database
+            await supabase
+                .from('chat_messages')
+                .insert({
+                    conversation_id: newConversation.id,
+                    role: 'assistant',
+                    content: welcomeMessage.text
+                });
         } catch (error) {
             console.error('Error creating conversation:', error);
         }
@@ -88,7 +105,13 @@ function Chatbot() {
 
     const loadPastConversations = async () => {
         try {
-            const data = await getConversations(10);
+            const { data, error } = await supabase
+                .from('chat_conversations')
+                .select('*')
+                .order('updated_at', { ascending: false })
+                .limit(10);
+
+            if (error) throw error;
             setPastConversations(data || []);
         } catch (error) {
             console.error('Error loading conversations:', error);
@@ -97,10 +120,15 @@ function Chatbot() {
 
     const loadConversation = async (convId) => {
         try {
-            const conv = await getConversation(convId);
-            const msgs = conv.messages || [];
+            const { data: messages, error } = await supabase
+                .from('chat_messages')
+                .select('*')
+                .eq('conversation_id', convId)
+                .order('created_at', { ascending: true });
 
-            const loadedMessages = msgs.map((msg, index) => ({
+            if (error) throw error;
+
+            const loadedMessages = messages.map((msg, index) => ({
                 id: index + 1,
                 text: msg.content,
                 sender: msg.role === 'user' ? 'user' : 'bot',
@@ -112,7 +140,8 @@ function Chatbot() {
             setConversationId(convId);
             setShowHistory(false);
 
-            const history = msgs.map(msg => ({
+            // Rebuild conversation history for AI context
+            const history = messages.map(msg => ({
                 role: msg.role,
                 content: msg.content
             }));
@@ -130,11 +159,16 @@ function Chatbot() {
         loadOrCreateConversation();
     };
 
-    const handleDeleteConversation = async (convId, e) => {
+    const deleteConversation = async (convId, e) => {
         e.stopPropagation();
 
         try {
-            await apiDeleteConversation(convId);
+            const { error } = await supabase
+                .from('chat_conversations')
+                .delete()
+                .eq('id', convId);
+
+            if (error) throw error;
 
             if (convId === conversationId) {
                 startNewConversation();
@@ -162,30 +196,73 @@ function Chatbot() {
         setIsTyping(true);
 
         try {
-            // Send message to backend — the backend stores both user + AI messages
-            const data = await sendChatMessage(conversationId, messageText, conversationHistory);
+            // Save user message to database
+            await supabase
+                .from('chat_messages')
+                .insert({
+                    conversation_id: conversationId,
+                    role: 'user',
+                    content: messageText
+                });
+
+            const apiUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat-assistant`;
+
+            const response = await fetch(apiUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`
+                },
+                body: JSON.stringify({
+                    message: messageText,
+                    conversationHistory: conversationHistory
+                }),
+            });
+
+            if (!response.ok) {
+                throw new Error('Failed to get response from chatbot');
+            }
+
+            const data = await response.json();
+
+            console.log('Chatbot response data:', data);
 
             const newHistory = [
                 ...conversationHistory,
                 { role: 'user', content: messageText },
-                { role: 'assistant', content: data.content || data.response }
+                { role: 'assistant', content: data.response }
             ];
             setConversationHistory(newHistory.slice(-10));
 
             const botMessage = {
                 id: messages.length + 2,
-                text: data.content || data.response,
+                text: data.response,
                 sender: 'bot',
                 timestamp: new Date(),
                 chartData: null
             };
 
+            console.log('Bot message created:', botMessage);
+
             setMessages(prev => [...prev, botMessage]);
+
+            // Save bot message to database
+            await supabase
+                .from('chat_messages')
+                .insert({
+                    conversation_id: conversationId,
+                    role: 'assistant',
+                    content: data.response,
+                    chart_data: null
+                });
 
             // Update conversation title with first user message
             if (messages.length === 1) {
                 const title = messageText.substring(0, 50) + (messageText.length > 50 ? '...' : '');
-                await updateConversationTitle(conversationId, title);
+                await supabase
+                    .from('chat_conversations')
+                    .update({ title })
+                    .eq('id', conversationId);
             }
         } catch (error) {
             console.error('Chatbot error:', error);
@@ -328,7 +405,7 @@ function Chatbot() {
                                                 </p>
                                             </div>
                                             <button
-                                                onClick={(e) => handleDeleteConversation(conv.id, e)}
+                                                onClick={(e) => deleteConversation(conv.id, e)}
                                                 style={{
                                                     padding: '6px',
                                                     backgroundColor: 'transparent',

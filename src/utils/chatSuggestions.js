@@ -1,4 +1,4 @@
-import { fetchCampaigns, fetchAds, fetchKeywords, fetchLocations, fetchTraffic } from '../lib/api';
+import { supabase } from '../lib/supabase';
 
 export const generateContextualSuggestions = async (context = {}) => {
     const { viewType, conversationHistory } = context;
@@ -27,12 +27,15 @@ const analyzeDataForInsights = async (viewType) => {
     };
 
     try {
-        const fetchFn = getFetchForView(viewType);
-        if (!fetchFn) return insights;
+        const table = getTableForView(viewType);
+        if (!table) return insights;
 
-        const allData = await fetchFn({ limit: 1000 });
+        const { data: allData, error } = await supabase
+            .from(table)
+            .select('*')
+            .limit(1000);
 
-        if (!allData || allData.length === 0) return insights;
+        if (error || !allData || allData.length === 0) return insights;
 
         const validData = allData.filter(row =>
             row.roas !== null &&
@@ -83,16 +86,16 @@ const analyzeDataForInsights = async (viewType) => {
     return insights;
 };
 
-const getFetchForView = (viewType) => {
-    const fetchMap = {
-        campaign: fetchCampaigns,
-        ad: fetchAds,
-        keyword: fetchKeywords,
-        location: fetchLocations,
-        traffic: fetchTraffic,
-        general: fetchCampaigns
+const getTableForView = (viewType) => {
+    const tableMap = {
+        campaign: 'campaign_analytics',
+        ad: 'ad_analytics',
+        keyword: 'keyword_analytics',
+        location: 'location_analytics',
+        traffic: 'traffic_analytics',
+        general: 'campaign_analytics'
     };
-    return fetchMap[viewType] || fetchCampaigns;
+    return tableMap[viewType] || 'campaign_analytics';
 };
 
 const getNameFromRow = (row, viewType) => {

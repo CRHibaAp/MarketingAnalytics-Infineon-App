@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { AlertTriangle, AlertOctagon, ShieldAlert, Search, Download, Filter, X, Info } from 'lucide-react';
-import { fetchCampaigns, fetchKeywords, fetchLocations } from '../lib/api';
+import { supabase } from '../lib/supabase';
 import { formatCurrency, formatNumber, formatPercent } from '../utils/formatters';
 import './BotTrafficView.css';
 
@@ -92,26 +92,31 @@ function BotTrafficView() {
         setError(null);
 
         try {
+            // Fetch all data and filter in JavaScript since Supabase .gt() compares column to value, not two columns
             const [campaignsResult, keywordsResult, locationsResult] = await Promise.all([
-                fetchCampaigns(),
-                fetchKeywords(),
-                fetchLocations()
+                supabase.from('campaigns').select('*'),
+                supabase.from('keywords').select('*'),
+                supabase.from('locations').select('*')
             ]);
 
+            if (campaignsResult.error) throw campaignsResult.error;
+            if (keywordsResult.error) throw keywordsResult.error;
+            if (locationsResult.error) throw locationsResult.error;
+
             // Filter for records where conversions > clicks
-            const filteredCampaigns = (campaignsResult || []).filter(item => {
+            const filteredCampaigns = (campaignsResult.data || []).filter(item => {
                 const conversions = parseFloat(item.conversions) || 0;
                 const clicks = parseFloat(item.clicks) || 0;
                 return conversions > clicks;
             });
 
-            const filteredKeywords = (keywordsResult || []).filter(item => {
+            const filteredKeywords = (keywordsResult.data || []).filter(item => {
                 const conversions = parseFloat(item.conversions) || 0;
                 const clicks = parseFloat(item.clicks) || 0;
                 return conversions > clicks;
             });
 
-            const filteredLocations = (locationsResult || []).filter(item => {
+            const filteredLocations = (locationsResult.data || []).filter(item => {
                 const conversions = parseFloat(item.conversions) || 0;
                 const clicks = parseFloat(item.clicks) || 0;
                 return conversions > clicks;

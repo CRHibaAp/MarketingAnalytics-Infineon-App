@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { Database, TrendingUp, TrendingDown, AlertCircle, Info } from 'lucide-react';
-import { fetchCampaigns, fetchKeywords, fetchAds, fetchLocations } from '../lib/api';
+import { supabase } from '../lib/supabase';
 import { formatCurrency, formatNumber, formatPercent } from '../utils/formatters';
 import './DataExplorer.css';
 
@@ -84,23 +84,28 @@ function DataExplorer() {
         setLoading(true);
         setError(null);
 
-        const fetchFn = {
-            campaigns: fetchCampaigns,
-            keywords: fetchKeywords,
-            ads: fetchAds,
-            locations: fetchLocations,
-        }[dataType];
-
         try {
-            const allData = await fetchFn();
+            const [topResult, bottomResult] = await Promise.all([
+                supabase
+                    .from(dataType)
+                    .select('*')
+                    .not('cost', 'is', null)
+                    .order('cost', { ascending: false, nullsFirst: false })
+                    .limit(20),
+                supabase
+                    .from(dataType)
+                    .select('*')
+                    .not('cost', 'is', null)
+                    .gt('cost', 0)
+                    .order('cost', { ascending: true, nullsFirst: false })
+                    .limit(20),
+            ]);
 
-            // Filter out null/0 cost, then sort client-side
-            const withCost = (allData || []).filter(d => d.cost != null && parseFloat(d.cost) > 0);
-            const descending = [...withCost].sort((a, b) => parseFloat(b.cost) - parseFloat(a.cost));
-            const ascending = [...withCost].sort((a, b) => parseFloat(a.cost) - parseFloat(b.cost));
+            if (topResult.error) throw topResult.error;
+            if (bottomResult.error) throw bottomResult.error;
 
-            setTopData(descending.slice(0, 20));
-            setBottomData(ascending.slice(0, 20));
+            setTopData(topResult.data || []);
+            setBottomData(bottomResult.data || []);
         } catch (err) {
             console.error('Error fetching data:', err);
             setError(err.message);
